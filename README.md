@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Project Template
 
 Full-stack TypeScript template with:
@@ -98,3 +99,6 @@ npm run dev
 - [ ] Add your domain-specific routes in `App.tsx`
 - [ ] Update table schema in `setup-replication.sh`
 - [ ] Replace `AppName` in `Layout.tsx` with your app name
+=======
+# odp_C3S_tim_17
+>>>>>>> origin/main
