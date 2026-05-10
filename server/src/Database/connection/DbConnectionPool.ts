@@ -5,6 +5,7 @@ import { NodeStatus } from "../../Domain/enums/NodeStatus";
 import { HEALTH_CHECK_TIMEOUT, HEALTH_CHECK_INTERVAL_MS } from "../../Domain/constants/Constants";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 
+
 dotenv.config();
 
 const DB_NAME = process.env.DB_NAME ?? "project_db";
@@ -90,6 +91,7 @@ export class DbManager {
   }
 
   /** All writes (INSERT/UPDATE/DELETE) → Master only */
+  
   public async getWriteConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master is OFFLINE — write not possible");
@@ -140,9 +142,29 @@ export class DbManager {
       this.logger.error("DB", "Failed to connect to master for fallback read", err);
       return null;
     }
+    
   }
 
   public getNodes(): DbNode[] { return [this.master.node, ...this.slaves.map((s) => s.node)]; }
   public getSlaveRrIndex(): number { return this.slaveRrIndex; }
   public stop(): void { if (this.healthTimer) clearInterval(this.healthTimer); }
+
+ 
 }
+
+ class SimpleLogger implements ILoggerService{
+  info(context: string, message: string){console.log(`[INFO] ${context}: ${message}`);}
+  warn(context: string, message:string){console.warn(`[WARN] ${context}: ${message}`);}
+  error(context:string, message:string,err?:any){console.error(`[ERROR] ${context}: ${message}`,err);}
+  debug(context:string, message:string, err?: unknown){console.debug(`[DEBUG] ${context}: ${message}`);}
+ }
+
+ export const dbManager = new DbManager(new SimpleLogger());
+
+ export const getWriteConnection = async()=>{
+  return await dbManager.getWriteConnection();
+ };
+
+ export const getReadConnection = async() =>{
+  return await dbManager.getReadConnection();
+ };
