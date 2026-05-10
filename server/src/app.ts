@@ -16,6 +16,8 @@ import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
 import { EntityController } from "./WebAPI/controllers/EntityController";
 
+import { HealthController } from "./WebAPI/controllers/HealthController";
+
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
 
@@ -36,5 +38,6 @@ app.use(express.json());
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1", new EntityController(entityService).getRouter());
+app.use("/api/v1", new HealthController(db).getRouter());
 
 export default app;
