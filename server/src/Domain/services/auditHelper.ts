@@ -16,7 +16,7 @@ export const logAudit= async ({userId,action,metadata}:AuditData): Promise<void>
             return;
         }
         const {conn} = db;
-
+        //neki bezveze komentar
         await conn.execute(`INSERT INTO audits(user_id,action,metadata,created_at) VALUES(?,?,?,NOW())`,
             [userId||null, action, metadata?JSON.stringify(metadata):null,]
         );
