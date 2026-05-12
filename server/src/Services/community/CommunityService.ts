@@ -191,7 +191,7 @@ export class CommunityService implements ICommunityService {
         communityId: number,
         targetUserId: number,
         moderatorId: number,
-        status: "active" | "pending" | "banned"
+        status: "active" | "pending" | "banned" | "rejected"
     ): Promise<JoinCommunityResult> {
         const isModerator = await this.communityRepo.isModerator(
             communityId,
@@ -203,6 +203,27 @@ export class CommunityService implements ICommunityService {
                 success: false,
                 statusCode: 403,
                 message: "Only moderator can update member status",
+            };
+        }
+
+        if (status === "rejected") {
+            const removed = await this.communityRepo.removePendingMember(
+                communityId,
+                targetUserId
+            );
+
+            if (!removed) {
+                return {
+                    success: false,
+                    statusCode: 404,
+                    message: "Pending join request not found",
+                };
+            }
+
+            return {
+                success: true,
+                statusCode: 200,
+                message: "Join request rejected successfully",
             };
         }
 

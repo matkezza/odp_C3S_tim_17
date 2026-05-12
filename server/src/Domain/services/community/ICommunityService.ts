@@ -32,7 +32,7 @@ export interface ICommunityService {
       communityId: number,
       targetUserId: number,
       moderatorId: number,
-      status: "active" | "pending" | "banned"
+      status: "active" | "pending" | "banned" | "rejected"
     ): Promise<JoinCommunityResult>;
 }
 
