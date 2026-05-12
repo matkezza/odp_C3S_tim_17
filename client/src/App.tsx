@@ -1,5 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/protected_route/ProtectedRoute";
+import CommunitiesPage from "./pages/communities/CommunitiesPage";
+import CommunityDetailsPage from "./pages/communities/CommunityDetailsPage";
+
 
 import LoginPage    from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -25,6 +28,11 @@ export default function App() {
       <Route path="/"    element={<Navigate to="/login" replace />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
+
+      <Route path="/communities" element={<ProtectedRoute requiredRole="user"><CommunitiesPage /></ProtectedRoute>}/>
+
+      <Route path="/communities/:id"element={<ProtectedRoute requiredRole="user"><CommunityDetailsPage /></ProtectedRoute>}/>
+
     </Routes>
   );
 }

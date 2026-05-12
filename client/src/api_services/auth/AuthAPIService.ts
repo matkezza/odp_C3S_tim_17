@@ -2,9 +2,8 @@ import axios from "axios";
 import type { AuthResponse } from "../../types/auth/AuthResponse";
 import type { IAuthAPIService } from "./IAuthAPIService";
 
-const API_URL = String(import.meta.env.VITE_API_URL).replace(/\/$/, "");
-const BASE = `${API_URL}/auth`;
-
+const BASE = `${import.meta.env.VITE_API_URL}/auth`;
+console.log(BASE)
 const err = (e: unknown, fallback: string): AuthResponse => ({
   success: false,
   message: axios.isAxiosError(e)

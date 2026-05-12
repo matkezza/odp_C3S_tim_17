@@ -5,12 +5,14 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 // TODO: Update nav items to match your routes and roles
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
-  // add more user routes here
+  { to: "/communities", label: "Communities", icon: "◎" },
 ];
+  // add more user routes here
+
 const adminNav = [
-  { to: "/admin",       label: "Dashboard", icon: "⬡" },
-  { to: "/admin/users", label: "Users",     icon: "◎" },
-  // add more admin routes here
+  { to: "/admin", label: "Dashboard", icon: "⬡" },
+  { to: "/admin/users", label: "Users", icon: "◎" },
+  { to: "/communities", label: "Communities", icon: "◌" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -28,7 +30,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <div>
             {/* TODO: Replace with your app name */}
-            <p className="text-sm font-semibold text-white tracking-tight">AppName</p>
+            <p className="text-sm font-semibold text-white tracking-tight">PulseNet</p>
             <p className="text-[10px] text-white/25 uppercase tracking-widest">{user?.role}</p>
           </div>
         </div>
