@@ -21,18 +21,23 @@ export default function CommunitiesPage() {
   return (
     <>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold text-white">
-            Communities
-          </h1>
-          <p className="text-sm text-white/40">
-            Browse public communities and join discussions.
-          </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-white">Communities</h1>
+            <p className="text-sm text-white/40">
+              Browse public communities and join discussions.
+            </p>
+          </div>
+
+          <Link
+            to="/communities/create"
+            className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black"
+          >
+            Create community
+          </Link>
         </div>
 
-        {loading && (
-          <p className="text-white/40">Loading communities...</p>
-        )}
+        {loading && <p className="text-white/40">Loading communities...</p>}
 
         {!loading && communities.length === 0 && (
           <p className="text-white/40">No communities found.</p>
