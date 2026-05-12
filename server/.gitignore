@@ -6,6 +6,10 @@ yarn-debug.log*
 yarn-error.log*
 
 *lock.json
+
+# Ne saljemo slike na githab
+uploads/
+
 # Runtime data
 pids
 *.pid

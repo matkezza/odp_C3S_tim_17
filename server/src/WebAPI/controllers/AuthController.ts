@@ -1,45 +1,146 @@
 import { Request, Response, Router } from "express";
-import jwt from "jsonwebtoken";
 import { IAuthService } from "../../Domain/services/auth/IAuthService";
-import { ValidationResult } from "../../Domain/types/ValidationResult";
-import { validateLogin } from "../validators/auth/validateLogin";
-import { validateRegister } from "../validators/auth/validateRegister";
-
+import {
+  uploadProfileImage,
+  getProfileImagePath,
+} from "../../Middlewares/upload/ProfileImageUploadMiddleware";
 export class AuthController {
   private readonly router = Router();
 
   public constructor(private readonly authService: IAuthService) {
+    this.router.post(
+      "/auth/register",
+      uploadProfileImage,
+      this.register.bind(this),
+    );
+
     this.router.post("/auth/login", this.login.bind(this));
-    this.router.post("/auth/register", this.register.bind(this));
   }
 
   private async login(req: Request, res: Response): Promise<void> {
-    const { username, password } = req.body as { username?: string; password?: string };
-    const v: ValidationResult = validateLogin(username ?? "", password ?? "");
-    if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.login(username!, password!);
-    if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid username or password" }); return; }
-    const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
-      process.env.JWT_SECRET ?? "",
-      { expiresIn: "24h" }
-    );
-    res.status(200).json({ success: true, message: "Login successful", data: token });
+    try {
+      const identifier = this.getBodyString(
+        req,
+        "_email",
+        "email",
+        "_username",
+        "username",
+      );
+
+      const password = this.getBodyString(req, "_password", "password");
+
+      if (!identifier || !password) {
+        res.status(400).json({
+          success: false,
+          message: "Email/username and password are required.",
+        });
+        return;
+      }
+
+      console.log("EOOOOOOOOOOO GAAAAAAAAAA");
+      const result = await this.authService.login(identifier, password);
+      console.log(identifier, password);
+      console.log(result);
+      if (!result || result.id === 0) {
+        res.status(401).json({
+          success: false,
+          message: "Invalid credentials.",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "User logged in successfully.",
+        data: result,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Internal server error during login.",
+      });
+    }
   }
 
   private async register(req: Request, res: Response): Promise<void> {
-    const { username, email, password, role } = req.body as { username?: string; email?: string; password?: string; role?: string };
-    const v: ValidationResult = validateRegister(username ?? "", email ?? "", password ?? "");
-    if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.register(username!, email!, role ?? "user", password!);
-    if (result.id === 0) { res.status(409).json({ success: false, message: "Username or email already taken" }); return; }
-    const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
-      process.env.JWT_SECRET ?? "",
-      { expiresIn: "24h" }
-    );
-    res.status(201).json({ success: true, message: "Registration successful", data: token });
+    try {
+      // return void res.status(418).json({
+      //   success: false,
+      //   message: "REGISTER ROUTE HIT - TEST",
+      //   body: req.body,
+      //   hasFile: Boolean(req.file),
+      // });
+
+      console.log("REGISTER ROUTE HIT - TEST");
+      const username = this.getBodyString(req, "_username", "username");
+      console.log("REGISTER CONTROLLER HIT");
+      console.log("REQ BODY:", req.body);
+      console.log("REQ FILE:", req.file);
+      const fullName = this.getBodyString(
+        req,
+        "_fullName",
+        "fullName",
+        "full_name",
+      );
+      const email = this.getBodyString(req, "_email", "email");
+      const password = this.getBodyString(req, "_password", "password");
+      const bio = this.getBodyString(req, "_bio", "bio", "biography");
+      const role = this.getBodyString(req, "_role", "role") || "user";
+
+      const profilePicture = getProfileImagePath(req);
+
+      if (!username || !fullName || !email || !password) {
+        res.status(400).json({
+          success: false,
+          message: "Username, full name, email and password are required.",
+        });
+        return;
+      }
+
+      const result = await this.authService.register(
+        username,
+        fullName,
+        email,
+        password,
+        bio,
+        role,
+        profilePicture,
+      );
+
+      if (!result || result.id === 0) {
+        res.status(400).json({
+          success: false,
+          message: "Registration failed.",
+        });
+        return;
+      }
+
+      res.status(201).json({
+        success: true,
+        message: "User registered successfully.",
+        data: result,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Internal server error during registration.",
+      });
+    }
   }
 
-  public getRouter(): Router { return this.router; }
+  private getBodyString(req: Request, ...keys: string[]): string {
+    for (const key of keys) {
+      const value = req.body?.[key];
+
+      if (typeof value === "string" && value.trim() !== "") {
+        return value.trim();
+      }
+    }
+
+    return "";
+  }
+
+  public getRouter(): Router {
+    return this.router;
+  }
 }
