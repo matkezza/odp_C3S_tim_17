@@ -1,11 +1,32 @@
 import { User } from "../../models/User";
+import { UserRole } from "../../enums/UserRole";
+
+export type CreateRegisteredUserData = {
+  username: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  passwordHash: string;
+  bio: string;
+  profilePicture: string;
+};
 
 export interface IUserRepository {
-  findById(id: number): Promise<User>;
+  create(user: User): Promise<User>;
+  createRegisteredUser(data: CreateRegisteredUserData): Promise<User>;
+
+  //reads -> slave
   findByUsername(username: string): Promise<User>;
   findByEmail(email: string): Promise<User>;
+
+  findById(id: number): Promise<User>;
   findAll(): Promise<User[]>;
-  create(user: User): Promise<User>;
+
   update(user: User): Promise<boolean>;
   deactivate(id: number): Promise<boolean>;
+  exists(id: number): Promise<boolean>;
+
+  //reads -> slave
+  findByUsernameFromMaster(username: string): Promise<User>;
+  findByEmailFromMaster(email: string): Promise<User>;
 }

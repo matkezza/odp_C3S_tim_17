@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS pulse_net;
-USE pulse_net;
+CREATE DATABASE IF NOT EXISTS project_db;
+USE project_db;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     bio VARCHAR(300),
     role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
     profile_picture TEXT,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_username (username),
