@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Layout } from "../../components/layout/Layout";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type {
@@ -53,7 +53,7 @@ export default function CommunityDetailsPage() {
     const res = await communityApi.updateMemberStatus(
       communityId,
       member.userId,
-      "active"
+      "active",
     );
 
     setMessage(res.message);
@@ -64,7 +64,7 @@ export default function CommunityDetailsPage() {
     const res = await communityApi.updateMemberStatus(
       communityId,
       member.userId,
-      "banned"
+      "banned",
     );
 
     setMessage(res.message);
@@ -94,7 +94,7 @@ export default function CommunityDetailsPage() {
   const isNotMember = !membership;
 
   const pendingMembers = members.filter(
-    (member) => member.status === "pending"
+    (member) => member.status === "pending",
   );
 
   return (
@@ -145,9 +145,18 @@ export default function CommunityDetailsPage() {
               )}
 
               {isModerator && (
-                <span className="rounded-xl border border-yellow-500/30 px-4 py-2 text-sm text-yellow-300">
-                  Moderator
-                </span>
+                <div className="flex gap-2">
+                  <Link
+                    to={`/communities/${community.id}/edit`}
+                    className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black"
+                  >
+                    Edit
+                  </Link>
+
+                  <span className="rounded-xl border border-yellow-500/30 px-4 py-2 text-sm text-yellow-300">
+                    Moderator
+                  </span>
+                </div>
               )}
             </div>
           </div>
@@ -159,9 +168,7 @@ export default function CommunityDetailsPage() {
             </div>
           )}
 
-          {message && (
-            <p className="mt-4 text-sm text-white/50">{message}</p>
-          )}
+          {message && <p className="mt-4 text-sm text-white/50">{message}</p>}
         </div>
 
         {isModerator && (
@@ -175,9 +182,7 @@ export default function CommunityDetailsPage() {
             </p>
 
             {pendingMembers.length === 0 && (
-              <p className="mt-4 text-sm text-white/30">
-                No pending requests.
-              </p>
+              <p className="mt-4 text-sm text-white/30">No pending requests.</p>
             )}
 
             <div className="mt-4 space-y-3">
@@ -187,9 +192,7 @@ export default function CommunityDetailsPage() {
                   className="flex items-center justify-between rounded-xl border border-white/10 p-4"
                 >
                   <div>
-                    <p className="text-sm text-white">
-                      User #{member.userId}
-                    </p>
+                    <p className="text-sm text-white">User #{member.userId}</p>
                     <p className="text-xs text-white/30">
                       Status: {member.status}
                     </p>
@@ -217,9 +220,7 @@ export default function CommunityDetailsPage() {
         )}
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-          <h2 className="text-lg font-medium text-white">
-            Members
-          </h2>
+          <h2 className="text-lg font-medium text-white">Members</h2>
 
           <div className="mt-4 space-y-2">
             {members
