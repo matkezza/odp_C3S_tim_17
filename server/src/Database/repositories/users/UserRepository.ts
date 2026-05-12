@@ -81,29 +81,29 @@ export class UserRepository implements IUserRepository {
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `INSERT INTO users 
-        (
-          username,
-          full_name,
-          email,
-          role,
-          password_hash,
-          bio,
-          profile_picture,
-          is_active
-        )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          data.username,
-          data.fullName,
-          data.email,
-          data.role,
-          data.passwordHash,
-          data.bio,
-          data.profilePicture,
-          1,
-        ],
-      );
+      `INSERT INTO users 
+      (
+        username,
+        fullName,
+        email,
+        role,
+        passwordHash,
+        bio,
+        profilePicture,
+        isActive
+      )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.username,
+        data.fullName,
+        data.email,
+        data.role,
+        data.passwordHash,
+        data.bio,
+        data.profilePicture,
+        1,
+      ],
+    );
 
       if (result.insertId === 0) return new User();
 
@@ -134,13 +134,13 @@ export class UserRepository implements IUserRepository {
         `INSERT INTO users 
         (
           username,
-          full_name,
+          fullName,
           email,
           role,
-          password_hash,
+          passwordHash,
           bio,
-          profile_picture,
-          is_active
+          profilePicture,
+          isActive
         )
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
@@ -245,7 +245,7 @@ export class UserRepository implements IUserRepository {
     if (!res) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET username = ?, email = ?, role = ?, is_active = ? WHERE id = ?`,
+        `UPDATE users SET username = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
         [user.username, user.email, user.role, user.isActive, user.id],
       );
       return result.affectedRows > 0;
@@ -262,7 +262,7 @@ export class UserRepository implements IUserRepository {
     if (!res) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET is_active = 0 WHERE id = ?`,
+        `UPDATE users SET isActive = 0 WHERE id = ?`,
         [id],
       );
       return result.affectedRows > 0;

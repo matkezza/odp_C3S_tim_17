@@ -4,6 +4,8 @@ import {
   uploadProfileImage,
   getProfileImagePath,
 } from "../../Middlewares/upload/ProfileImageUploadMiddleware";
+import Jwt from "jsonwebtoken";
+
 export class AuthController {
   private readonly router = Router();
 
@@ -49,10 +51,12 @@ export class AuthController {
         return;
       }
 
+      const token = this.createToken(result);
+
       res.status(200).json({
         success: true,
         message: "User logged in successfully.",
-        data: result,
+        data: token,
       });
     } catch (error) {
       res.status(500).json({
@@ -115,10 +119,12 @@ export class AuthController {
         return;
       }
 
+      const token = this.createToken(result);
+
       res.status(201).json({
         success: true,
         message: "User registered successfully.",
-        data: result,
+        data: token,
       });
     } catch (error) {
       res.status(500).json({
@@ -138,6 +144,20 @@ export class AuthController {
     }
 
     return "";
+  }
+
+  private createToken(user: { id: number; username: string; role: string }): string {
+  return Jwt.sign(
+      {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+      },
+      process.env.JWT_SECRET ?? "",
+      {
+        expiresIn: "2h",
+      }
+    );
   }
 
   public getRouter(): Router {
