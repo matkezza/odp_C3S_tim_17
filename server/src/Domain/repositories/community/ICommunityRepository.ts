@@ -3,54 +3,45 @@ import { CommunityDto } from "../../DTOs/community/CommunityDto";
 import { CommunityMemberDTO } from "../../DTOs/community/CommunityMemberDTO";
 
 export interface ICommunityRepository {
-    getUserCommunities(
-        userId: number
-    ): Promise<Community[]>;
+  createCommunity(data: any): Promise<number | null>;
+  updateCommunity(communityId: number, data: any): Promise<boolean>;
+  deleteCommunity(communityId: number): Promise<boolean>;
 
-    isModerator(
-        communityId: number,
-        userId: number
-    ): Promise<boolean>;
+  getUserCommunities(userId: number): Promise<Community[]>;
 
-    updateMemberRole(
-        communityId: number,
-        userId: number,
-        role: string
-    ): Promise<boolean>;
+  isModerator(communityId: number, userId: number): Promise<boolean>;
 
-    findById(id:number): Promise<CommunityDto | null>;
+  updateMemberRole(
+    communityId: number,
+    userId: number,
+    role: string,
+  ): Promise<boolean>;
 
-    findMembership(
-        communityId:number,
-        userId:number,
-    ):Promise<CommunityMemberDTO|null>;
+  findById(id: number): Promise<CommunityDto | null>;
 
-    addMember(
-        communityId:number,
-        userId:number,
-        role:"moderator"|"member",
-        status:"active"|"pending"|"banned"
-    ):Promise<boolean>;
+  findMembership(
+    communityId: number,
+    userId: number,
+  ): Promise<CommunityMemberDTO | null>;
 
-    findAllPublic(): Promise<CommunityDto[]>;
+  addMember(
+    communityId: number,
+    userId: number,
+    role: "moderator" | "member",
+    status: "active" | "pending" | "banned",
+  ): Promise<boolean>;
 
-    findMembersByCommunityId(
-        communityId: number
-    ): Promise<CommunityMemberDTO[]>;
+  findAllPublic(): Promise<CommunityDto[]>;
 
-    removeMember(
-        communityId: number,
-        userId: number
-    ): Promise<boolean>;
+  findMembersByCommunityId(communityId: number): Promise<CommunityMemberDTO[]>;
 
-    updateMemberStatus(
-        communityId: number,
-        userId: number,
-        status: "active" | "pending" | "banned"
-    ): Promise<boolean>;
+  removeMember(communityId: number, userId: number): Promise<boolean>;
 
-    removePendingMember(
-        communityId: number,
-        userId: number
-    ): Promise<boolean>;
+  updateMemberStatus(
+    communityId: number,
+    userId: number,
+    status: "active" | "pending" | "banned",
+  ): Promise<boolean>;
+
+  removePendingMember(communityId: number, userId: number): Promise<boolean>;
 }
