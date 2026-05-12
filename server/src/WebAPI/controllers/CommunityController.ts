@@ -219,7 +219,7 @@ export class CommunityController {
                 return;
             }
 
-            if (!["active", "pending", "banned"].includes(status)) {
+            if (!["active", "pending", "banned", "rejected"].includes(status)) {
                 res.status(400).json({
                     success: false,
                     message: "Invalid status",

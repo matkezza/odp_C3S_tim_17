@@ -48,4 +48,9 @@ export interface ICommunityRepository {
         userId: number,
         status: "active" | "pending" | "banned"
     ): Promise<boolean>;
+
+    removePendingMember(
+        communityId: number,
+        userId: number
+    ): Promise<boolean>;
 }
