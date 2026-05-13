@@ -75,6 +75,11 @@ export class CommunityController {
       req.body,
       userId,
     );
+
+    res.status(result.statusCode).json({
+      success: result.success,
+      message: result.message,
+    });
   }
 
   private async updateCommunity(req: Request, res: Response): Promise<void> {

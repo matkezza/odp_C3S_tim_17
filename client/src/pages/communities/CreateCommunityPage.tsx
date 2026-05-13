@@ -22,8 +22,8 @@ export default function CreateCommunityPage() {
   };
 
   return (
-    <Layout>
+    <>
       <CommunityForm mode="create" onSubmit={handleCreate} />
-    </Layout>
+    </>
   );
 }
