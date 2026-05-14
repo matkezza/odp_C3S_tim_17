@@ -1,10 +1,17 @@
 import { Community } from "../../models/Community";
 import { CommunityDto } from "../../DTOs/community/CommunityDto";
 import { CommunityMemberDTO } from "../../DTOs/community/CommunityMemberDTO";
+import { CreateCommunityDto } from "../../DTOs/community/CreateCommunityDto";
+import { UpdateCommunityDto } from "../../DTOs/community/UpdateCommunityDto";
 
 export interface ICommunityRepository {
-  createCommunity(data: any): Promise<number | null>;
-  updateCommunity(communityId: number, data: any): Promise<boolean>;
+  createCommunity(data: CreateCommunityDto): Promise<number>;
+
+  updateCommunity(
+    communityId: number,
+    data: UpdateCommunityDto,
+  ): Promise<boolean>;
+
   deleteCommunity(communityId: number): Promise<boolean>;
 
   getUserCommunities(userId: number): Promise<Community[]>;
@@ -14,15 +21,15 @@ export interface ICommunityRepository {
   updateMemberRole(
     communityId: number,
     userId: number,
-    role: string,
+    role: "moderator" | "member",
   ): Promise<boolean>;
 
-  findById(id: number): Promise<CommunityDto | null>;
+  findById(id: number): Promise<CommunityDto>;
 
   findMembership(
     communityId: number,
     userId: number,
-  ): Promise<CommunityMemberDTO | null>;
+  ): Promise<CommunityMemberDTO>;
 
   addMember(
     communityId: number,

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Layout } from "../../components/layout/Layout";
+//import { Layout } from "../../components/layout/Layout";
 import { CommunityForm } from "../../components/communities/CommunityForm";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityFormData } from "../../api_services/communities/CommunityAPIServices";

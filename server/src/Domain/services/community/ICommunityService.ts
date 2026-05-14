@@ -1,48 +1,71 @@
 import { CommunityDto } from "../../DTOs/community/CommunityDto";
+import { CommunityMemberDTO } from "../../DTOs/community/CommunityMemberDTO";
+import { CreateCommunityDto } from "../../DTOs/community/CreateCommunityDto";
+import { UpdateCommunityDto } from "../../DTOs/community/UpdateCommunityDto";
+import { Result } from "../../common/Result";
+import { CommunityError } from "../../enums/CommunityError";
+
+export type CommunityMemberRole = "moderator" | "member";
+export type CommunityMemberStatus = "active" | "pending" | "banned";
+export type CommunityMemberStatusAction = CommunityMemberStatus | "rejected";
+export type JoinCommunityOutcome = "JOINED" | "REQUEST_SENT";
+
+export interface CommunityDetailsResult {
+  community: CommunityDto;
+  members: CommunityMemberDTO[];
+  membership?: CommunityMemberDTO;
+  isModerator: boolean;
+}
 
 export interface ICommunityService {
-  getMyCommunities(userId: number): Promise<CommunityDto[]>;
+  getMyCommunities(
+    userId: number,
+  ): Promise<Result<CommunityDto[], CommunityError>>;
 
   changeMemberRole(
     communityId: number,
     currentUserId: number,
     targetUserId: number,
-    role: string,
-  ): Promise<boolean>;
+    role: CommunityMemberRole,
+  ): Promise<Result<boolean, CommunityError>>;
 
   joinCommunity(
     communityId: number,
     userId: number,
-  ): Promise<JoinCommunityResult>;
+  ): Promise<Result<JoinCommunityOutcome, CommunityError>>;
 
-  getPublicCommunities(): Promise<CommunityDto[]>;
+  getPublicCommunities(): Promise<Result<CommunityDto[], CommunityError>>;
 
   getCommunityDetails(
     communityId: number,
-    currentUserId?: number,
-  ): Promise<any>;
+    currentUserId: number,
+  ): Promise<Result<CommunityDetailsResult, CommunityError>>;
 
   leaveCommunity(
     communityId: number,
     userId: number,
-  ): Promise<JoinCommunityResult>;
+  ): Promise<Result<boolean, CommunityError>>;
 
   updateMemberStatus(
     communityId: number,
     targetUserId: number,
     moderatorId: number,
-    status: "active" | "pending" | "banned" | "rejected",
-  ): Promise<JoinCommunityResult>;
+    status: CommunityMemberStatusAction,
+  ): Promise<Result<boolean, CommunityError>>;
 
-  createCommunity(data: any, creatorId: number): Promise<JoinCommunityResult>;
+  createCommunity(
+    data: CreateCommunityDto,
+    creatorId: number,
+  ): Promise<Result<number, CommunityError>>;
 
-  updateCommunity(communityId: number, data: any, userId: number): Promise<any>;
+  updateCommunity(
+    communityId: number,
+    data: UpdateCommunityDto,
+    userId: number,
+  ): Promise<Result<boolean, CommunityError>>;
 
-  deleteCommunity(communityId: number, userId: number): Promise<any>;
-}
-
-export interface JoinCommunityResult {
-  success: boolean;
-  statusCode: number;
-  message: string;
+  deleteCommunity(
+    communityId: number,
+    userId: number,
+  ): Promise<Result<boolean, CommunityError>>;
 }

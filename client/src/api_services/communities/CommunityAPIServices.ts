@@ -121,4 +121,16 @@ export const communityApi = {
 
     return response.data;
   },
+
+  async getMine() {
+    const response = await axios.get<{
+      success: boolean;
+      data: CommunityDto[];
+      message?: string;
+    }>(`${BASE}/mine`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
 };
