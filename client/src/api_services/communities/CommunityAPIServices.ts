@@ -133,4 +133,15 @@ export const communityApi = {
 
     return response.data;
   },
+
+  async removeMember(communityId: number, userId: number) {
+    const response = await axios.delete(
+      `${BASE}/${communityId}/members/${userId}`,
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
 };

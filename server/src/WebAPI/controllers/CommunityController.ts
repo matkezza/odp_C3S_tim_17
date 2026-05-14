@@ -72,6 +72,12 @@ export class CommunityController {
       authenticate,
       this.leaveCommunity.bind(this),
     );
+
+    this.router.delete(
+      "/communities/:id/members/:userId",
+      authenticate,
+      this.removeMemberFromCommunity.bind(this),
+    );
   }
 
   private async createCommunity(req: Request, res: Response): Promise<void> {
@@ -520,6 +526,54 @@ export class CommunityController {
   }
 }
 
+private async removeMemberFromCommunity(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  try {
+    const communityId = Number(req.params.id);
+    const targetUserId = Number(req.params.userId);
+    const moderatorId = req.user?.id;
+
+    if (!this.isValidId(communityId) || !this.isValidId(targetUserId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid ids",
+      });
+      return;
+    }
+
+    if (!moderatorId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.communityService.removeMemberFromCommunity(
+      communityId,
+      targetUserId,
+      moderatorId,
+    );
+
+    if (!result.isSuccess) {
+      this.sendCommunityError(res, result.error);
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Member removed from community successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to remove member from community",
+    });
+  }
+}
+
   private getCreateCommunityDto(body: unknown): CreateCommunityDto | null {
     if (!this.isObject(body)) return null;
 
@@ -609,6 +663,7 @@ export class CommunityController {
       case CommunityError.InvalidCommunityName:
       case CommunityError.InvalidMemberRole:
       case CommunityError.ModeratorCannotLeave:
+      case CommunityError.CannotRemoveModerator:
         return 400;
 
       case CommunityError.NotModerator:
@@ -680,6 +735,12 @@ export class CommunityController {
 
       case CommunityError.MemberRoleUpdateFailed:
         return "Member not found or failed to update role";
+
+      case CommunityError.CannotRemoveModerator:
+        return "Moderator cannot be removed from community";
+          
+      case CommunityError.MemberRemoveFailed:
+        return "Failed to remove member from community";
 
       default:
         return "Community operation failed";

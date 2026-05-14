@@ -11,6 +11,9 @@ export enum CommunityError {
   ModeratorCannotLeave = "MODERATOR_CANNOT_LEAVE",
   LeaveFailed = "LEAVE_FAILED",
 
+  CannotRemoveModerator = "CANNOT_REMOVE_MODERATOR",
+  MemberRemoveFailed = "MEMBER_REMOVE_FAILED",
+
   PrivateCommunityAccessDenied = "PRIVATE_COMMUNITY_ACCESS_DENIED",
 
   CreateCommunityFailed = "CREATE_COMMUNITY_FAILED",

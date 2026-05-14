@@ -95,6 +95,17 @@ export default function CommunityDetailsPage() {
     await loadDetails();
   };
 
+  const handleRemoveMember = async (userId: number) => {
+    try {
+      const res = await communityApi.removeMember(communityId, userId);
+      setMessage(res.message);
+      await loadDetails();
+    } catch (error) {
+      console.error("Failed to remove member:", error);
+      setMessage("Failed to remove member.");
+    }
+  };
+
   if (loading) {
     return (
       <Layout>
@@ -120,6 +131,8 @@ export default function CommunityDetailsPage() {
   const pendingMembers = members.filter(
     (member) => member.status === "pending",
   );
+
+  const activeMembers = members.filter((member) => member.status === "active");
 
   return (
     <>
@@ -258,6 +271,7 @@ export default function CommunityDetailsPage() {
                 >
                   <div>
                     <p className="text-sm text-white">User #{member.userId}</p>
+
                     <p className="text-xs text-white/30">
                       Status: {member.status}
                     </p>
@@ -273,7 +287,7 @@ export default function CommunityDetailsPage() {
 
                     <button
                       onClick={() => handleReject(member)}
-                      className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300"
+                      className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
                     >
                       Reject
                     </button>
@@ -287,17 +301,41 @@ export default function CommunityDetailsPage() {
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
           <h2 className="text-lg font-medium text-white">Members</h2>
 
-          <div className="mt-4 space-y-2">
-            {members
-              .filter((member) => member.status === "active")
-              .map((member) => (
-                <div
-                  key={member.userId}
-                  className="rounded-xl border border-white/10 px-4 py-3 text-sm text-white/50"
-                >
-                  User #{member.userId} — {member.role}
+          <p className="mt-1 text-sm text-white/40">
+            Active members of this community.
+          </p>
+
+          <div className="mt-4 space-y-3">
+            {activeMembers.length === 0 && (
+              <p className="text-sm text-white/30">No active members.</p>
+            )}
+
+            {activeMembers.map((member) => (
+              <div
+                key={member.userId}
+                className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3"
+              >
+                <div>
+                  <p className="text-sm text-white/70">
+                    User #{member.userId} — {member.role}
+                  </p>
+
+                  <p className="text-xs text-white/30">
+                    Status: {member.status}
+                  </p>
                 </div>
-              ))}
+
+                {isModerator && member.role !== "moderator" && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMember(member.userId)}
+                    className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       </div>
