@@ -6,10 +6,10 @@ import type { CommunityDto } from "../../models/community/CommunityTypes";
 export default function CommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [loading, setLoading] = useState(true);
-
+  
   useEffect(() => {
     communityApi
-      .getAll()
+      .getMine()
       .then((res) => {
         if (res.success) {
           setCommunities(res.data);

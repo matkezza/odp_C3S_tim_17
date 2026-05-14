@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Layout } from "../../components/layout/Layout";
+//import { Layout } from "../../components/layout/Layout";
 import { CommunityForm } from "../../components/communities/CommunityForm";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityFormData } from "../../api_services/communities/CommunityAPIServices";
@@ -52,27 +52,27 @@ export default function EditCommunityPage() {
 
   if (loading) {
     return (
-      <Layout>
+      <>
         <p className="text-white/40">Loading community...</p>
-      </Layout>
+      </>
     );
   }
 
   if (!initialData) {
     return (
-      <Layout>
+      <>
         <p className="text-white/40">Community not found.</p>
-      </Layout>
+      </>
     );
   }
 
   return (
-    <Layout>
+    <>
       <CommunityForm
         mode="edit"
         initialData={initialData}
         onSubmit={handleUpdate}
       />
-    </Layout>
+    </>
   );
 }

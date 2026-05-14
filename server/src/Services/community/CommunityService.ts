@@ -1,174 +1,172 @@
 import {
+  CommunityDetailsResult,
+  CommunityMemberRole,
+  CommunityMemberStatusAction,
   ICommunityService,
-  JoinCommunityResult,
+  JoinCommunityOutcome,
 } from "../../Domain/services/community/ICommunityService";
-import { CommunityRepository } from "../../Database/repositories/community/CommunityRepository";
+import { ICommunityRepository } from "../../Domain/repositories/community/ICommunityRepository";
 import { CommunityDto } from "../../Domain/DTOs/community/CommunityDto";
+import { CreateCommunityDto } from "../../Domain/DTOs/community/CreateCommunityDto";
+import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityDto";
+import { CommunityType } from "../../Domain/enums/CommunityType";
+import { Result } from "../../Domain/common/Result";
+import { CommunityError } from "../../Domain/enums/CommunityError";
 
 export class CommunityService implements ICommunityService {
-  public constructor(private readonly communityRepo: CommunityRepository) {}
+  public constructor(private readonly communityRepo: ICommunityRepository) {}
 
-  async deleteCommunity(communityId: number, userId: number): Promise<any> {
-    const isModerator = await this.communityRepo.isModerator(
-      communityId,
-      userId,
+  async getMyCommunities(
+    userId: number,
+  ): Promise<Result<CommunityDto[], CommunityError>> {
+    const communities = await this.communityRepo.getUserCommunities(userId);
+
+    const communityDtos = communities.map(
+      (community) =>
+        new CommunityDto(
+          community.id,
+          community.name,
+          community.description,
+          community.type,
+          community.avatarPicture,
+          community.rules,
+          community.createdAt,
+        ),
     );
 
-    if (!isModerator) {
-      return {
-        success: false,
-        statusCode: 403,
-        message: "Only moderator can delete community",
-      };
-    }
-
-    const deleted = await this.communityRepo.deleteCommunity(communityId);
-
-    if (!deleted) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "Community not found or failed to delete",
-      };
-    }
-
-    return {
-      success: true,
-      statusCode: 200,
-      message: "Community deleted successfully",
-    };
+    return Result.ok(communityDtos);
   }
 
-  async updateCommunity(
-    communityId: number,
-    data: any,
-    userId: number,
-  ): Promise<any> {
-    if (!data.name || data.name.trim().length < 3) {
-      return {
-        success: false,
-        statusCode: 400,
-        message: "Invalid community name",
-      };
-    }
-
-    const isModerator = await this.communityRepo.isModerator(
-      communityId,
-      userId,
-    );
-
-    if (!isModerator) {
-      return {
-        success: false,
-        statusCode: 403,
-        message: "Only moderator can update community",
-      };
-    }
-
-    const updated = await this.communityRepo.updateCommunity(communityId, data);
-
-    if (!updated) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "Community not found",
-      };
-    }
-
-    return {
-      success: true,
-      statusCode: 200,
-      message: "Community updated successfully",
-    };
+  async getPublicCommunities(): Promise<
+    Result<CommunityDto[], CommunityError>
+  > {
+    const communities = await this.communityRepo.findAllPublic();
+    return Result.ok(communities);
   }
 
   async createCommunity(
-    data: any,
+    data: CreateCommunityDto,
     creatorId: number,
-  ): Promise<JoinCommunityResult> {
-    if (!data.name || data.name.trim().length < 3) {
-      return {
-        success: false,
-        statusCode: 400,
-        message: "Invalid community name",
-      };
+  ): Promise<Result<number, CommunityError>> {
+    if (!this.isValidCommunityName(data.name)) {
+      return Result.fail(CommunityError.InvalidCommunityName);
     }
 
-    console.log("CREATE COMMUNITY SERVICE HIT");
-    const communnityId = await this.communityRepo.createCommunity(data);
+    const communityId = await this.communityRepo.createCommunity({
+      ...data,
+      name: data.name.trim(),
+    });
 
-    console.log("CREATED COMMUNITY ID:", communnityId);
-
-    if (!communnityId) {
-      return {
-        success: false,
-        statusCode: 500,
-        message: "Failed to create community",
-      };
+    if (communityId === 0) {
+      return Result.fail(CommunityError.CreateCommunityFailed);
     }
 
     const addedModerator = await this.communityRepo.addMember(
-      communnityId,
+      communityId,
       creatorId,
       "moderator",
       "active",
     );
 
-    console.log("ADDED MODERATOR:", addedModerator);
-
     if (!addedModerator) {
-      return {
-        success: false,
-        statusCode: 500,
-        message: "Failed to assign moderator role to community creator",
-      };
+      return Result.fail(CommunityError.AssignModeratorFailed);
     }
 
-    return {
-      success: true,
-      statusCode: 201,
-      message: "Community created successfully",
-    };
+    return Result.ok(communityId);
   }
 
-  async getMyCommunities(userId: number) {
-    return this.communityRepo.getUserCommunities(userId);
+  async updateCommunity(
+    communityId: number,
+    data: UpdateCommunityDto,
+    userId: number,
+  ): Promise<Result<boolean, CommunityError>> {
+    if (!this.isValidCommunityName(data.name)) {
+      return Result.fail(CommunityError.InvalidCommunityName);
+    }
+
+    const isModerator = await this.communityRepo.isModerator(
+      communityId,
+      userId,
+    );
+
+    if (!isModerator) {
+      return Result.fail(CommunityError.NotModerator);
+    }
+
+    const updated = await this.communityRepo.updateCommunity(communityId, {
+      ...data,
+      name: data.name.trim(),
+    });
+
+    if (!updated) {
+      return Result.fail(CommunityError.UpdateCommunityFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async deleteCommunity(
+    communityId: number,
+    userId: number,
+  ): Promise<Result<boolean, CommunityError>> {
+    const isModerator = await this.communityRepo.isModerator(
+      communityId,
+      userId,
+    );
+
+    if (!isModerator) {
+      return Result.fail(CommunityError.NotModerator);
+    }
+
+    const deleted = await this.communityRepo.deleteCommunity(communityId);
+
+    if (!deleted) {
+      return Result.fail(CommunityError.DeleteCommunityFailed);
+    }
+
+    return Result.ok(true);
   }
 
   async changeMemberRole(
     communityId: number,
     currentUserId: number,
     targetUserId: number,
-    role: string,
-  ): Promise<boolean> {
+    role: CommunityMemberRole,
+  ): Promise<Result<boolean, CommunityError>> {
+    if (!this.isValidMemberRole(role)) {
+      return Result.fail(CommunityError.InvalidMemberRole);
+    }
+
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       currentUserId,
     );
 
     if (!isModerator) {
-      return false;
+      return Result.fail(CommunityError.NotModerator);
     }
 
-    return await this.communityRepo.updateMemberRole(
+    const updated = await this.communityRepo.updateMemberRole(
       communityId,
       targetUserId,
       role,
     );
+
+    if (!updated) {
+      return Result.fail(CommunityError.MemberRoleUpdateFailed);
+    }
+
+    return Result.ok(true);
   }
 
   async joinCommunity(
     communityId: number,
     userId: number,
-  ): Promise<JoinCommunityResult> {
+  ): Promise<Result<JoinCommunityOutcome, CommunityError>> {
     const community = await this.communityRepo.findById(communityId);
 
-    if (!community) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "Community not found",
-      };
+    if (community.id === 0) {
+      return Result.fail(CommunityError.CommunityNotFound);
     }
 
     const existingMembership = await this.communityRepo.findMembership(
@@ -176,15 +174,12 @@ export class CommunityService implements ICommunityService {
       userId,
     );
 
-    if (existingMembership) {
-      return {
-        success: false,
-        statusCode: 409,
-        message: "You already joined this community or already sent a request",
-      };
+    if (existingMembership.userId !== 0) {
+      return Result.fail(CommunityError.AlreadyMember);
     }
 
-    const membershipStatus = community.type === "public" ? "active" : "pending";
+    const membershipStatus =
+      community.type === CommunityType.PUBLIC ? "active" : "pending";
 
     const created = await this.communityRepo.addMember(
       communityId,
@@ -194,141 +189,91 @@ export class CommunityService implements ICommunityService {
     );
 
     if (!created) {
-      return {
-        success: false,
-        statusCode: 500,
-        message: "Failed to join community",
-      };
+      return Result.fail(CommunityError.JoinFailed);
     }
 
-    return {
-      success: true,
-      statusCode: 200,
-      message:
-        community.type === "public"
-          ? "Joined community successfully"
-          : "Join request sent successfully",
-    };
-  }
-  async getPublicCommunities(): Promise<CommunityDto[]> {
-    return await this.communityRepo.findAllPublic();
+    return Result.ok(
+      community.type === CommunityType.PUBLIC ? "JOINED" : "REQUEST_SENT",
+    );
   }
 
   async getCommunityDetails(
     communityId: number,
-    currentUserId?: number,
-  ): Promise<any> {
+    currentUserId: number,
+  ): Promise<Result<CommunityDetailsResult, CommunityError>> {
     const community = await this.communityRepo.findById(communityId);
 
-    if (!community) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "Community not found",
-      };
+    if (community.id === 0) {
+      return Result.fail(CommunityError.CommunityNotFound);
     }
 
-    let membership = null;
-    let isModerator = false;
+    const membership = await this.communityRepo.findMembership(
+      communityId,
+      currentUserId,
+    );
 
-    if (currentUserId) {
-      membership = await this.communityRepo.findMembership(
-        communityId,
-        currentUserId,
-      );
-
-      isModerator = await this.communityRepo.isModerator(
-        communityId,
-        currentUserId,
-      );
-    }
+    const isModerator = await this.communityRepo.isModerator(
+      communityId,
+      currentUserId,
+    );
 
     if (
       community.type === "private" &&
-      (!membership || membership.status !== "active")
+      (membership.userId === 0 || membership.status !== "active")
     ) {
-      return {
-        success: false,
-        statusCode: 403,
-        message: "You do not have access to this private community",
-      };
+      return Result.fail(CommunityError.PrivateCommunityAccessDenied);
     }
 
     const members =
       await this.communityRepo.findMembersByCommunityId(communityId);
 
-    return {
-      success: true,
-      statusCode: 200,
-      data: {
-        community,
-        members,
-        membership,
-        isModerator,
-      },
-    };
+    return Result.ok({
+      community,
+      members,
+      membership,
+      isModerator,
+    });
   }
 
   async leaveCommunity(
     communityId: number,
     userId: number,
-  ): Promise<JoinCommunityResult> {
+  ): Promise<Result<boolean, CommunityError>> {
     const membership = await this.communityRepo.findMembership(
       communityId,
       userId,
     );
 
-    if (!membership) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "You are not a member of this community",
-      };
+    if (membership.userId === 0) {
+      return Result.fail(CommunityError.NotMember);
     }
 
     if (membership.role === "moderator") {
-      return {
-        success: false,
-        statusCode: 400,
-        message:
-          "Moderator cannot leave community before assigning another moderator",
-      };
+      return Result.fail(CommunityError.ModeratorCannotLeave);
     }
 
     const removed = await this.communityRepo.removeMember(communityId, userId);
 
     if (!removed) {
-      return {
-        success: false,
-        statusCode: 500,
-        message: "Failed to leave community",
-      };
+      return Result.fail(CommunityError.LeaveFailed);
     }
 
-    return {
-      success: true,
-      statusCode: 200,
-      message: "Left community successfully",
-    };
+    return Result.ok(true);
   }
 
   async updateMemberStatus(
     communityId: number,
     targetUserId: number,
     moderatorId: number,
-    status: "active" | "pending" | "banned" | "rejected",
-  ): Promise<JoinCommunityResult> {
+    status: CommunityMemberStatusAction,
+  ): Promise<Result<boolean, CommunityError>> {
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       moderatorId,
     );
 
     if (!isModerator) {
-      return {
-        success: false,
-        statusCode: 403,
-        message: "Only moderator can update member status",
-      };
+      return Result.fail(CommunityError.NotModerator);
     }
 
     if (status === "rejected") {
@@ -338,18 +283,10 @@ export class CommunityService implements ICommunityService {
       );
 
       if (!removed) {
-        return {
-          success: false,
-          statusCode: 404,
-          message: "Pending join request not found",
-        };
+        return Result.fail(CommunityError.PendingRequestNotFound);
       }
 
-      return {
-        success: true,
-        statusCode: 200,
-        message: "Join request rejected successfully",
-      };
+      return Result.ok(true);
     }
 
     const updated = await this.communityRepo.updateMemberStatus(
@@ -359,17 +296,18 @@ export class CommunityService implements ICommunityService {
     );
 
     if (!updated) {
-      return {
-        success: false,
-        statusCode: 404,
-        message: "Member request not found",
-      };
+      return Result.fail(CommunityError.MemberStatusUpdateFailed);
     }
 
-    return {
-      success: true,
-      statusCode: 200,
-      message: "Member status updated successfully",
-    };
+    return Result.ok(true);
+  }
+
+  private isValidCommunityName(name: string): boolean {
+    const trimmedName = name.trim();
+    return trimmedName.length >= 3 && trimmedName.length <= 80;
+  }
+
+  private isValidMemberRole(role: string): role is CommunityMemberRole {
+    return role === "moderator" || role === "member";
   }
 }
