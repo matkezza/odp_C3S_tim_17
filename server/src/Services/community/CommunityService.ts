@@ -14,7 +14,7 @@ import { Result } from "../../Domain/common/Result";
 import { CommunityError } from "../../Domain/enums/CommunityError";
 
 export class CommunityService implements ICommunityService {
-  public constructor(private readonly communityRepo: ICommunityRepository) {}
+  public constructor(private readonly communityRepo: ICommunityRepository) { }
 
   async getMyCommunities(
     userId: number,
@@ -309,5 +309,44 @@ export class CommunityService implements ICommunityService {
 
   private isValidMemberRole(role: string): role is CommunityMemberRole {
     return role === "moderator" || role === "member";
+  }
+
+  async removeMemberFromCommunity(
+    communityId: number,
+    targetUserId: number,
+    moderatorId: number,
+  ): Promise<Result<boolean, CommunityError>> {
+    const isModerator = await this.communityRepo.isModerator(
+      communityId,
+      moderatorId,
+    );
+
+    if (!isModerator) {
+      return Result.fail(CommunityError.NotModerator);
+    }
+
+    const targetMembership = await this.communityRepo.findMembership(
+      communityId,
+      targetUserId,
+    );
+
+    if (targetMembership.userId === 0) {
+      return Result.fail(CommunityError.NotMember);
+    }
+
+    if (targetMembership.role === "moderator") {
+      return Result.fail(CommunityError.CannotRemoveModerator);
+    }
+
+    const removed = await this.communityRepo.removeMember(
+      communityId,
+      targetUserId,
+    );
+
+    if (!removed) {
+      return Result.fail(CommunityError.MemberRemoveFailed);
+    }
+
+    return Result.ok(true);
   }
 }

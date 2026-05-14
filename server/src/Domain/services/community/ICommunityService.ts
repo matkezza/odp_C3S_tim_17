@@ -68,4 +68,10 @@ export interface ICommunityService {
     communityId: number,
     userId: number,
   ): Promise<Result<boolean, CommunityError>>;
+
+  removeMemberFromCommunity(
+    communityId: number,
+    targetUserId: number,
+    moderatorId: number,
+  ): Promise<Result<boolean, CommunityError>>;
 }

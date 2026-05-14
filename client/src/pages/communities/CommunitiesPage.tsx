@@ -6,7 +6,6 @@ import type { CommunityDto } from "../../models/community/CommunityTypes";
 export default function CommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [loading, setLoading] = useState(true);
-<<<<<<< HEAD
   const location = useLocation();
 
   const deletedCommunityId = (
@@ -38,19 +37,6 @@ export default function CommunitiesPage() {
   useEffect(() => {
     loadCommunities();
   }, [location.key, deletedCommunityId]);
-=======
-  
-  useEffect(() => {
-    communityApi
-      .getMine()
-      .then((res) => {
-        if (res.success) {
-          setCommunities(res.data);
-        }
-      })
-      .finally(() => setLoading(false));
-  }, []);
->>>>>>> main
 
   return (
     <>
