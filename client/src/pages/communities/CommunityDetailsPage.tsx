@@ -115,7 +115,7 @@ export default function CommunityDetailsPage() {
 
   const isActiveMember = membership?.status === "active";
   const isPending = membership?.status === "pending";
-  const isNotMember = !membership;
+  const isNotMember = membership?.communityId === 0 || membership?.userId === 0;
 
   const pendingMembers = members.filter(
     (member) => member.status === "pending",

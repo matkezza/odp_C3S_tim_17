@@ -96,10 +96,7 @@ CREATE TABLE IF NOT EXISTS community_members (
     community_id INT,
     user_id INT,
     role ENUM('moderator', 'member') NOT NULL DEFAULT 'member',
-<<<<<<< Updated upstream
     status ENUM('active','pending','banned') NOT NULL DEFAULT 'active',
-=======
->>>>>>> Stashed changes
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (community_id, user_id),
     FOREIGN KEY (community_id) REFERENCES communities(id) ON DELETE CASCADE,

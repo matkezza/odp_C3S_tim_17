@@ -6,6 +6,8 @@ import { Community } from "../../../Domain/models/Community";
 import { CommunityType } from "../../../Domain/enums/CommunityType";
 import { CommunityDto } from "../../../Domain/DTOs/community/CommunityDto";
 import { CommunityMemberDTO } from "../../../Domain/DTOs/community/CommunityMemberDTO";
+import { CreateCommunityDto } from "../../../Domain/DTOs/community/CreateCommunityDto";
+import { UpdateCommunityDto } from "../../../Domain/DTOs/community/UpdateCommunityDto";
 
 export class CommunityRepository implements ICommunityRepository {
   public constructor(
@@ -26,13 +28,13 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   private mapCommunity(row: RowDataPacket): CommunityDto {
-    return new CommunityDto(
+      return new CommunityDto(
       row.id,
       row.name,
       row.description,
-      row.type,
-      row.rules,
+      row.type as CommunityType,
       row.avatar_picture,
+      row.rules,
       new Date(row.created_at),
     );
   }
@@ -47,11 +49,33 @@ export class CommunityRepository implements ICommunityRepository {
     );
   }
 
-  async createCommunity(data: any): Promise<number | null> {
+    private emptyCommunity(): CommunityDto {
+    return new CommunityDto(
+      0,
+      "",
+      "",
+      "public" as CommunityType,
+      "",
+      "",
+      new Date(0),
+    );
+  }
+
+  private emptyMember(): CommunityMemberDTO {
+    return new CommunityMemberDTO(
+      0,
+      0,
+      "member",
+      "banned",
+      new Date(0),
+    );
+  }
+
+  async createCommunity(data: CreateCommunityDto): Promise<number> {
     const db = await this.db.getWriteConnection();
 
     if (!db) {
-      return null;
+      return 0;
     }
 
     try {
@@ -72,7 +96,7 @@ export class CommunityRepository implements ICommunityRepository {
       return result.insertId;
     } catch (err) {
       this.logger.error("CommunityRepository", "createCommunity failed", err);
-      return null;
+      return 0;
     } finally {
       db.conn.release();
     }
@@ -86,7 +110,7 @@ export class CommunityRepository implements ICommunityRepository {
     }
 
     try {
-      const [result]: any = await db.conn.execute(
+      const [result] = await db.conn.execute<ResultSetHeader>(
         `
       DELETE FROM communities
       WHERE id = ?
@@ -130,7 +154,7 @@ export class CommunityRepository implements ICommunityRepository {
                     `,
         [userId],
       );
-
+      console.log(rows);
       return rows.map((row) => this.map(row));
     } catch (err) {
       this.logger.error(
@@ -172,7 +196,7 @@ export class CommunityRepository implements ICommunityRepository {
     }
   }
 
-  async updateCommunity(communityId: number, data: any): Promise<boolean> {
+  async updateCommunity(communityId: number, data: UpdateCommunityDto,): Promise<boolean> {
     const db = await this.db.getWriteConnection();
 
     if (!db) {
@@ -180,7 +204,7 @@ export class CommunityRepository implements ICommunityRepository {
     }
 
     try {
-      const [result]: any = await db.conn.execute(
+      const [result] = await db.conn.execute<ResultSetHeader>(
         `
             UPDATE communities
             SET name = ?,
@@ -192,10 +216,10 @@ export class CommunityRepository implements ICommunityRepository {
             `,
         [
           data.name,
-          data.description ?? null,
-          data.rules ?? null,
-          data.type ?? "public",
-          data.avatarPicture ?? null,
+          data.description,
+          data.rules,
+          data.type,
+          data.avatarPicture,
           communityId,
         ],
       );
@@ -212,7 +236,7 @@ export class CommunityRepository implements ICommunityRepository {
   async updateMemberRole(
     communityId: number,
     userId: number,
-    role: string,
+    role: "moderator" | "member",
   ): Promise<boolean> {
     const res = await this.db.getWriteConnection();
     if (!res) {
@@ -237,50 +261,68 @@ export class CommunityRepository implements ICommunityRepository {
     }
   }
 
-  async findById(id: number): Promise<CommunityDto | null> {
+    async findById(id: number): Promise<CommunityDto> {
     const db = await this.db.getReadConnection();
-    if (!db) return null;
 
-    try {
-      const [rows] = await db.conn.execute<RowDataPacket[]>(
-        `SELECT * FROM communities WHERE id = ?`,
-        [id],
-      );
-
-      return rows.length > 0 ? this.mapCommunity(rows[0]) : null;
-    } catch (err) {
-      this.logger.error("CommunityRepository", "findById failed", err);
-      return null;
-    } finally {
-      db.conn.release();
+    if (!db) {
+      return this.emptyCommunity();
     }
-  }
-
-  async findMembership(
-    communityId: number,
-    userId: number,
-  ): Promise<CommunityMemberDTO | null> {
-    const db = await this.db.getReadConnection();
-    if (!db) return null;
 
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-            SELECT *
-            FROM community_members
-            WHERE community_id = ? AND user_id = ?
-            `,
-        [communityId, userId],
+        SELECT *
+        FROM communities
+        WHERE id = ?
+        `,
+        [id],
       );
 
-      return rows.length > 0 ? this.mapMember(rows[0]) : null;
+      if (rows.length === 0) {
+        return this.emptyCommunity();
+      }
+
+      return this.mapCommunity(rows[0]);
     } catch (err) {
-      this.logger.error("CommunityRepository", "findMembership failed", err);
-      return null;
+      this.logger.error("CommunityRepository", "findById failed", err);
+      return this.emptyCommunity();
     } finally {
       db.conn.release();
     }
   }
+
+ async findMembership(
+  communityId: number,
+  userId: number,
+): Promise<CommunityMemberDTO> {
+  const db = await this.db.getReadConnection();
+
+  if (!db) {
+    return this.emptyMember();
+  }
+
+  try {
+    const [rows] = await db.conn.execute<RowDataPacket[]>(
+      `
+      SELECT *
+      FROM community_members
+      WHERE community_id = ? AND user_id = ?
+      `,
+      [communityId, userId],
+    );
+
+    if (rows.length === 0) {
+      return this.emptyMember();
+    }
+
+    return this.mapMember(rows[0]);
+  } catch (err) {
+    this.logger.error("CommunityRepository", "findMembership failed", err);
+    return this.emptyMember();
+  } finally {
+    db.conn.release();
+  }
+}
 
   async addMember(
     communityId: number,

@@ -1,6 +1,14 @@
 import { Request, Response, Router } from "express";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
-import { ICommunityService } from "../../Domain/services/community/ICommunityService";
+import {
+  CommunityMemberRole,
+  CommunityMemberStatusAction,
+  ICommunityService,
+} from "../../Domain/services/community/ICommunityService";
+import { CommunityError } from "../../Domain/enums/CommunityError";
+import { CommunityType } from "../../Domain/enums/CommunityType";
+import { CreateCommunityDto } from "../../Domain/DTOs/community/CreateCommunityDto";
+import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityDto";
 
 export class CommunityController {
   private readonly router = Router();
@@ -18,7 +26,10 @@ export class CommunityController {
       this.changeMemberRole.bind(this),
     );
 
-    this.router.get("/communities", this.getCommunities.bind(this));
+    this.router.get(
+      "/communities",
+      this.getCommunities.bind(this)
+    );
 
     this.router.get(
       "/communities/:id",
@@ -55,143 +66,250 @@ export class CommunityController {
       authenticate,
       this.deleteCommunity.bind(this),
     );
+
+    this.router.delete(
+      "/communities/:id/leave",
+      authenticate,
+      this.leaveCommunity.bind(this),
+    );
   }
 
   private async createCommunity(req: Request, res: Response): Promise<void> {
-    console.log("CREATE COMMUNITY ROUTE HIT");
-    console.log("REQ USER:", req.user);
-    console.log("REQ BODY:", req.body);
-    const userId = req.user?.id;
+    try {
+      const userId = req.user?.id;
 
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const data = this.getCreateCommunityDto(req.body);
+
+      if (!data) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid community data",
+        });
+        return;
+      }
+
+      const result = await this.communityService.createCommunity(data, userId);
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      console.log(result.value);
+      res.status(201).json({
+        success: true,
+        message: "Community created successfully",
+        data: {
+          communityId: result.value,
+        },
       });
-      return;
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to create community",
+      });
     }
-
-    const result = await this.communityService.createCommunity(
-      req.body,
-      userId,
-    );
-
-    res.status(result.statusCode).json({
-      success: result.success,
-      message: result.message,
-    });
   }
 
   private async updateCommunity(req: Request, res: Response): Promise<void> {
-    const communityId = Number(req.params.id);
-    const userId = req.user?.id;
+    try {
+      const communityId = Number(req.params.id);
+      const userId = req.user?.id;
 
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(communityId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid community id",
+        });
+        return;
+      }
+
+      const data = this.getUpdateCommunityDto(req.body);
+
+      if (!data) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid community data",
+        });
+        return;
+      }
+
+      const result = await this.communityService.updateCommunity(
+        communityId,
+        data,
+        userId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Community updated successfully",
       });
-      return;
-    }
-
-    if (Number.isNaN(communityId)) {
-      res.status(400).json({
+    } catch (error) {
+      res.status(500).json({
         success: false,
-        message: "Invalid community id",
+        message: "Failed to update community",
       });
-      return;
     }
-
-    const result = await this.communityService.updateCommunity(
-      communityId,
-      req.body,
-      userId,
-    );
-
-    res.status(result.statusCode).json({
-      success: result.success,
-      message: result.message,
-    });
   }
 
   private async deleteCommunity(req: Request, res: Response): Promise<void> {
-    const communityId = Number(req.params.id);
-    const userId = req.user?.id;
+    try {
+      const communityId = Number(req.params.id);
+      const userId = req.user?.id;
 
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(communityId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid community id",
+        });
+        return;
+      }
+
+      const result = await this.communityService.deleteCommunity(
+        communityId,
+        userId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Community deleted successfully",
       });
-      return;
-    }
-
-    if (Number.isNaN(communityId)) {
-      res.status(400).json({
+    } catch (error) {
+      res.status(500).json({
         success: false,
-        message: "Invalid community id",
+        message: "Failed to delete community",
       });
-      return;
     }
-
-    const result = await this.communityService.deleteCommunity(
-      communityId,
-      userId,
-    );
-
-    res.status(result.statusCode).json({
-      success: result.success,
-      message: result.message,
-    });
   }
 
   private async getMyCommunities(req: Request, res: Response): Promise<void> {
-    const userId = (req as any).user.id;
-    const communities = await this.communityService.getMyCommunities(userId);
+  const userId = req.user?.id;
 
-    res.status(200).json({
-      success: true,
-      data: communities,
+  if (!userId) {
+    res.status(401).json({
+      success: false,
+      message: "Unauthorized",
     });
+    return;
   }
 
-  private async changeMemberRole(req: Request, res: Response): Promise<void> {
-    const communityId = Number(req.params.id);
+  const result = await this.communityService.getMyCommunities(userId);
 
-    const targetUserId = Number(req.params.userId);
-
-    const { role } = req.body;
-
-    const currentUserId = (req as any).user.id;
-
-    const success = await this.communityService.changeMemberRole(
-      communityId,
-      currentUserId,
-      targetUserId,
-      role,
-    );
-
-    if (!success) {
-      res.status(403).json({
-        success: false,
-        message: "Not allowed",
-      });
-
-      return;
-    }
-
-    res.status(200).json({
-      success: true,
+  if (!result.isSuccess) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to load communities",
     });
+    return;
+  }
+
+  res.status(200).json({
+    success: true,
+    data: result.value,
+  });
+}
+
+  private async changeMemberRole(req: Request, res: Response): Promise<void> {
+    try {
+      const communityId = Number(req.params.id);
+      const targetUserId = Number(req.params.userId);
+      const currentUserId = req.user?.id;
+      const role = String(req.body.role ?? "").trim() as CommunityMemberRole;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(communityId) || !this.isValidId(targetUserId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid ids",
+        });
+        return;
+      }
+
+      if (!this.isValidMemberRole(role)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid role",
+        });
+        return;
+      }
+
+      const result = await this.communityService.changeMemberRole(
+        communityId,
+        currentUserId,
+        targetUserId,
+        role,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Member role updated successfully",
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to update member role",
+      });
+    }
   }
 
   private async getCommunities(req: Request, res: Response): Promise<void> {
     try {
-      const communities = await this.communityService.getPublicCommunities();
+      const result = await this.communityService.getPublicCommunities();
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
 
       res.status(200).json({
         success: true,
-        data: communities,
+        data: result.value,
       });
     } catch (error) {
       res.status(500).json({
@@ -207,16 +325,15 @@ export class CommunityController {
   ): Promise<void> {
     try {
       const communityId = Number(req.params.id);
+      const userId = req.user?.id;
 
-      if (Number.isNaN(communityId)) {
+      if (!this.isValidId(communityId)) {
         res.status(400).json({
           success: false,
           message: "Invalid community id",
         });
         return;
       }
-
-      const userId = req.user?.id;
 
       if (!userId) {
         res.status(401).json({
@@ -231,7 +348,15 @@ export class CommunityController {
         userId,
       );
 
-      res.status(result.statusCode).json(result);
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
     } catch (error) {
       res.status(500).json({
         success: false,
@@ -243,16 +368,15 @@ export class CommunityController {
   private async joinCommunity(req: Request, res: Response): Promise<void> {
     try {
       const communityId = Number(req.params.id);
+      const userId = req.user?.id;
 
-      if (Number.isNaN(communityId)) {
+      if (!this.isValidId(communityId)) {
         res.status(400).json({
           success: false,
           message: "Invalid community id",
         });
         return;
       }
-
-      const userId = req.user?.id;
 
       if (!userId) {
         res.status(401).json({
@@ -267,9 +391,17 @@ export class CommunityController {
         userId,
       );
 
-      res.status(result.statusCode).json({
-        success: result.success,
-        message: result.message,
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message:
+          result.value === "JOINED"
+            ? "Joined community successfully"
+            : "Join request sent successfully",
       });
     } catch (error) {
       res.status(500).json({
@@ -284,9 +416,11 @@ export class CommunityController {
       const communityId = Number(req.params.id);
       const targetUserId = Number(req.params.userId);
       const moderatorId = req.user?.id;
-      const { status } = req.body;
+      const status = String(req.body.status ?? "")
+        .trim()
+        .toLowerCase() as CommunityMemberStatusAction;
 
-      if (Number.isNaN(communityId) || Number.isNaN(targetUserId)) {
+      if (!this.isValidId(communityId) || !this.isValidId(targetUserId)) {
         res.status(400).json({
           success: false,
           message: "Invalid ids",
@@ -302,7 +436,7 @@ export class CommunityController {
         return;
       }
 
-      if (!["active", "pending", "banned", "rejected"].includes(status)) {
+      if (!this.isValidMemberStatusAction(status)) {
         res.status(400).json({
           success: false,
           message: "Invalid status",
@@ -317,15 +451,238 @@ export class CommunityController {
         status,
       );
 
-      res.status(result.statusCode).json({
-        success: result.success,
-        message: result.message,
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message:
+          status === "rejected"
+            ? "Join request rejected successfully"
+            : "Member status updated successfully",
       });
     } catch (error) {
       res.status(500).json({
         success: false,
         message: "Failed to update member status",
       });
+    }
+  }
+
+  private async leaveCommunity(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  try {
+    const communityId = Number(req.params.id);
+    const userId = req.user?.id;
+
+    if (Number.isNaN(communityId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid community id",
+      });
+      return;
+    }
+
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.communityService.leaveCommunity(
+      communityId,
+      userId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getCommunityStatusCode(result.error)).json({
+        success: false,
+        message: this.getCommunityMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Left community successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to leave community",
+    });
+  }
+}
+
+  private getCreateCommunityDto(body: unknown): CreateCommunityDto | null {
+    if (!this.isObject(body)) return null;
+
+    const type = this.parseCommunityType(body.type);
+    if (!type) return null;
+
+    return {
+      name: this.getRequiredString(body.name),
+      description: this.getOptionalString(body.description),
+      type,
+      avatarPicture: this.getOptionalString(
+        body.avatarPicture ?? body.avatar_picture,
+      ),
+      rules: this.getOptionalString(body.rules),
+    };
+  }
+
+  private getUpdateCommunityDto(body: unknown): UpdateCommunityDto | null {
+    if (!this.isObject(body)) return null;
+
+    const type = this.parseCommunityType(body.type);
+    if (!type) return null;
+
+    return {
+      name: this.getRequiredString(body.name),
+      description: this.getOptionalString(body.description),
+      type,
+      avatarPicture: this.getOptionalString(
+        body.avatarPicture ?? body.avatar_picture,
+      ),
+      rules: this.getOptionalString(body.rules),
+    };
+  }
+
+  private parseCommunityType(value: unknown): CommunityType | null {
+    const type = String(value ?? "public").trim().toLowerCase();
+
+    if (type === CommunityType.PUBLIC) return CommunityType.PUBLIC;
+    if (type === CommunityType.PRIVATE) return CommunityType.PRIVATE;
+
+    return null;
+  }
+
+  private getRequiredString(value: unknown): string {
+    return typeof value === "string" ? value.trim() : "";
+  }
+
+  private getOptionalString(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+
+    const trimmedValue = value.trim();
+    return trimmedValue.length > 0 ? trimmedValue : null;
+  }
+
+  private isObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+  }
+
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
+  }
+
+  private isValidMemberRole(role: string): role is CommunityMemberRole {
+    return role === "moderator" || role === "member";
+  }
+
+  private isValidMemberStatusAction(
+    status: string,
+  ): status is CommunityMemberStatusAction {
+    return (
+      status === "active" ||
+      status === "pending" ||
+      status === "banned" ||
+      status === "rejected"
+    );
+  }
+
+  private sendCommunityError(res: Response, error: CommunityError): void {
+    res.status(this.getCommunityStatusCode(error)).json({
+      success: false,
+      message: this.getCommunityMessage(error),
+    });
+  }
+
+  private getCommunityStatusCode(error: CommunityError): number {
+    switch (error) {
+      case CommunityError.InvalidCommunityName:
+      case CommunityError.InvalidMemberRole:
+      case CommunityError.ModeratorCannotLeave:
+        return 400;
+
+      case CommunityError.NotModerator:
+      case CommunityError.PrivateCommunityAccessDenied:
+        return 403;
+
+      case CommunityError.CommunityNotFound:
+      case CommunityError.NotMember:
+      case CommunityError.PendingRequestNotFound:
+        return 404;
+
+      case CommunityError.AlreadyMember:
+        return 409;
+
+      default:
+        return 500;
+    }
+  }
+
+  private getCommunityMessage(error: CommunityError): string {
+    switch (error) {
+      case CommunityError.InvalidCommunityName:
+        return "Community name must contain between 3 and 80 characters";
+
+      case CommunityError.InvalidMemberRole:
+        return "Invalid member role";
+
+      case CommunityError.CommunityNotFound:
+        return "Community not found";
+
+      case CommunityError.AlreadyMember:
+        return "You already joined this community or already sent a request";
+
+      case CommunityError.JoinFailed:
+        return "Failed to join community";
+
+      case CommunityError.NotModerator:
+        return "Only moderator can perform this action";
+
+      case CommunityError.NotMember:
+        return "You are not a member of this community";
+
+      case CommunityError.ModeratorCannotLeave:
+        return "Moderator cannot leave community before assigning another moderator";
+
+      case CommunityError.LeaveFailed:
+        return "Failed to leave community";
+
+      case CommunityError.PrivateCommunityAccessDenied:
+        return "You do not have access to this private community";
+
+      case CommunityError.CreateCommunityFailed:
+        return "Failed to create community";
+
+      case CommunityError.AssignModeratorFailed:
+        return "Failed to assign moderator role to community creator";
+
+      case CommunityError.UpdateCommunityFailed:
+        return "Community not found or failed to update";
+
+      case CommunityError.DeleteCommunityFailed:
+        return "Community not found or failed to delete";
+
+      case CommunityError.PendingRequestNotFound:
+        return "Pending join request not found";
+
+      case CommunityError.MemberStatusUpdateFailed:
+        return "Member request not found or failed to update";
+
+      case CommunityError.MemberRoleUpdateFailed:
+        return "Member not found or failed to update role";
+
+      default:
+        return "Community operation failed";
     }
   }
 
