@@ -67,12 +67,12 @@ export default function EditCommunityPage() {
   }
 
   return (
-    <Layout>
+    <>
       <CommunityForm
         mode="edit"
         initialData={initialData}
         onSubmit={handleUpdate}
       />
-    </Layout>
+    </>
   );
 }
