@@ -78,9 +78,7 @@ export function CommunityForm({
       </div>
 
       <div>
-        <label className="block text-sm text-white/60 mb-1">
-          Description
-        </label>
+        <label className="block text-sm text-white/60 mb-1">Description</label>
         <textarea
           value={description}
           onChange={(event) => setDescription(event.target.value)}
@@ -126,7 +124,7 @@ export function CommunityForm({
       <button
         type="submit"
         disabled={loading}
-        className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-50"
+        className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-50 cursor-pointer"
       >
         {loading
           ? "Saving..."
