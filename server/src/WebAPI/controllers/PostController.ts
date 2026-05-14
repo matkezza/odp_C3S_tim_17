@@ -17,6 +17,13 @@ export class PostController {
       authenticate,
       this.getCommunityPosts.bind(this),
     );
+    this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
+    this.router.delete("/:id", authenticate, this.deletePost.bind(this));
+    this.router.post(
+      "/:id/comments",
+      authenticate,
+      this.addComment.bind(this),
+    );
   }
 
   private async getCommunityPosts(
@@ -70,10 +77,183 @@ export class PostController {
       });
     }
   }
+  
+  private async getPostDetails(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const postId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const result = await this.postService.getPostDetails(
+        postId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        res.status(this.getPostStatusCode(result.error)).json({
+          success: false,
+          message: this.getPostMessage(result.error),
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load post details",
+      });
+    }
+  }
+
+  private async deletePost(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const postId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const result = await this.postService.deletePost(
+        postId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        res.status(this.getPostStatusCode(result.error)).json({
+          success: false,
+          message: this.getPostMessage(result.error),
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+        message: "Post deleted successfully",
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to delete post",
+      });
+    }
+  }
+
+  private async addComment(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const postId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+      const content = typeof req.body.content === "string"
+        ? req.body.content
+        : "";
+
+      const parentId =
+        req.body.parentId === undefined ||
+        req.body.parentId === null ||
+        req.body.parentId === ""
+          ? null
+          : Number(req.body.parentId);
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (parentId !== null && !this.isValidId(parentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid parent comment id",
+        });
+        return;
+      }
+
+      const result = await this.postService.addComment(
+        postId,
+        currentUserId,
+        content,
+        parentId,
+      );
+
+      if (!result.isSuccess) {
+        res.status(this.getPostStatusCode(result.error)).json({
+          success: false,
+          message: this.getPostMessage(result.error),
+        });
+        return;
+      }
+
+      res.status(201).json({
+        success: true,
+        data: {
+          commentId: result.value,
+        },
+        message: "Comment added successfully",
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to add comment",
+      });
+    }
+  }
 
   private getPostsQueryDto(query: Request["query"]): GetCommunityPostsQueryDto {
     const sortBy = this.parseSortBy(query.sortBy);
     const sortDirection = this.parseSortDirection(query.sortDirection);
+
+    
 
     return {
       search: this.getOptionalString(query.search),
@@ -152,23 +332,31 @@ export class PostController {
     return Number.isInteger(id) && id > 0;
   }
 
-  private getPostStatusCode(error: PostError): number {
+    private getPostStatusCode(error: PostError): number {
     switch (error) {
       case PostError.CommunityNotFound:
+      case PostError.PostNotFound:
         return 404;
 
       case PostError.PrivateCommunityAccessDenied:
+      case PostError.AccessDenied:
+      case PostError.DeleteForbidden:
         return 403;
 
       case PostError.InvalidCommunityId:
+      case PostError.InvalidPostId:
+      case PostError.InvalidCommentContent:
+      case PostError.InvalidParentComment:
         return 400;
 
+      case PostError.DeleteFailed:
+      case PostError.CommentCreateFailed:
       default:
         return 500;
     }
   }
 
-  private getPostMessage(error: PostError): string {
+    private getPostMessage(error: PostError): string {
     switch (error) {
       case PostError.CommunityNotFound:
         return "Community not found";
@@ -179,8 +367,32 @@ export class PostController {
       case PostError.InvalidCommunityId:
         return "Invalid community id";
 
+      case PostError.InvalidPostId:
+        return "Invalid post id";
+
+      case PostError.PostNotFound:
+        return "Post not found";
+
+      case PostError.AccessDenied:
+        return "You do not have access to this post";
+
+      case PostError.DeleteForbidden:
+        return "You are not allowed to delete this post";
+
+      case PostError.DeleteFailed:
+        return "Failed to delete post";
+
+      case PostError.InvalidCommentContent:
+        return "Comment content must be between 1 and 2000 characters";
+
+      case PostError.InvalidParentComment:
+        return "Invalid parent comment";
+
+      case PostError.CommentCreateFailed:
+        return "Failed to create comment";
+
       default:
-        return "Failed to load community posts";
+        return "Post operation failed";
     }
   }
 
