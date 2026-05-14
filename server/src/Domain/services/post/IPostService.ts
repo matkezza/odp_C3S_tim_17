@@ -1,10 +1,17 @@
 import { Result } from "../../common/Result";
 import { PostError } from "../../enums/PostError";
 import { PostDto } from "../../DTOs/post/PostDto";
+import { CreatePostDto } from "../../DTOs/post/CreatePostDto";
+import { UpdatePostDto } from "../../DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../DTOs/post/GetCommunityPostsQueryDto";
 import { PostDetailsDto } from "../../DTOs/post/PostDetailsDto";
 
 export interface IPostService {
+  createPost(
+    data: CreatePostDto,
+    authorId: number,
+  ): Promise<Result<number, PostError>>;
+
   getCommunityPosts(
     communityId: number,
     currentUserId: number,
@@ -15,6 +22,12 @@ export interface IPostService {
     postId: number,
     currentUserId: number,
   ): Promise<Result<PostDetailsDto, PostError>>;
+
+  updatePost(
+    postId: number,
+    data: UpdatePostDto,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostError>>;
 
   deletePost(
     postId: number,
@@ -27,5 +40,4 @@ export interface IPostService {
     content: string,
     parentId: number | null,
   ): Promise<Result<number, PostError>>;
-
 }

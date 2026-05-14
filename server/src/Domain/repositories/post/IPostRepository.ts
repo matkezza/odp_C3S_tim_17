@@ -1,8 +1,12 @@
 import { PostDto } from "../../DTOs/post/PostDto";
+import { CreatePostDto } from "../../DTOs/post/CreatePostDto";
+import { UpdatePostDto } from "../../DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../DTOs/post/GetCommunityPostsQueryDto";
 import { PostDetailsWithAccessDto } from "../../DTOs/post/PostDetailsDto";
 
 export interface IPostRepository {
+  createPost(data: CreatePostDto, authorId: number): Promise<number>;
+
   findByCommunityId(
     communityId: number,
     query: GetCommunityPostsQueryDto,
@@ -12,6 +16,8 @@ export interface IPostRepository {
     postId: number,
     currentUserId: number,
   ): Promise<PostDetailsWithAccessDto | null>;
+
+  updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 
   deletePost(postId: number): Promise<boolean>;
 
