@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { Layout } from "../../components/layout/Layout";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type {
@@ -10,10 +10,13 @@ import type {
 export default function CommunityDetailsPage() {
   const { id } = useParams();
   const communityId = Number(id);
+  const navigate = useNavigate();
 
   const [details, setDetails] = useState<CommunityDetailsDto | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadDetails = async () => {
     if (Number.isNaN(communityId)) return;
@@ -36,6 +39,27 @@ export default function CommunityDetailsPage() {
   useEffect(() => {
     loadDetails();
   }, [communityId]);
+
+  const handleDelete = async () => {
+    setDeleting(true);
+
+    const res = await communityApi.delete(communityId);
+
+    setDeleting(false);
+
+    if (!res.success) {
+      setMessage(res.message || "Failed to delete community.");
+      setShowDeleteConfirm(false);
+      return;
+    }
+
+    navigate("/communities", {
+      replace: true,
+      state: {
+        deletedCommunityId: communityId,
+      },
+    });
+  };
 
   const handleJoin = async () => {
     const res = await communityApi.join(communityId);
@@ -153,6 +177,14 @@ export default function CommunityDetailsPage() {
                     Edit
                   </Link>
 
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="rounded-xl border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10 cursor-pointer"
+                  >
+                    Delete
+                  </button>
+
                   <span className="rounded-xl border border-yellow-500/30 px-4 py-2 text-sm text-yellow-300">
                     Moderator
                   </span>
@@ -169,6 +201,39 @@ export default function CommunityDetailsPage() {
           )}
 
           {message && <p className="mt-4 text-sm text-white/50">{message}</p>}
+
+          {showDeleteConfirm && (
+            <div className="mt-4 rounded-2xl border border-red-500/20 bg-red-500/10 p-4">
+              <h3 className="text-sm font-semibold text-red-200">
+                Delete community?
+              </h3>
+
+              <p className="mt-1 text-sm text-white/50">
+                This action cannot be undone. All related community data will be
+                removed.
+              </p>
+
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {deleting ? "Deleting..." : "Yes, delete"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  disabled={deleting}
+                  className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/5 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {isModerator && (
