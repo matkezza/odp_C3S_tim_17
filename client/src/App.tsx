@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/protected_route/ProtectedRoute";
 import CommunitiesPage from "./pages/communities/CommunitiesPage";
 import CommunityDetailsPage from "./pages/communities/CommunityDetailsPage";
+import PostDetailsPage from "./pages/posts/PostDetailsPage";
 
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -26,6 +27,14 @@ export default function App() {
         element={
           <ProtectedRoute requiredRole="user">
             <UserDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/posts/:id"
+        element={
+          <ProtectedRoute requiredRole="user">
+            <PostDetailsPage />
           </ProtectedRoute>
         }
       />
