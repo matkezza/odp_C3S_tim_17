@@ -10,6 +10,7 @@ import { UserRepository } from "./Database/repositories/users/UserRepository";
 import { EntityRepository } from "./Database/repositories/entity/EntityRepository";
 import { CommunityRepository } from "./Database/repositories/community/CommunityRepository";
 import { PostRepository } from "./Database/repositories/post/PostRepository";
+import { AuditRepository } from "./Database/audit/AuditRepository";
 
 import { AuthService } from "./Services/auth/AuthService";
 import { UserService } from "./Services/users/UserService";
@@ -33,14 +34,18 @@ const userRepo = new UserRepository(db, logger);
 const entityRepo = new EntityRepository(db, logger);
 const communityRepo = new CommunityRepository(db, logger);
 const postRepository = new PostRepository(db, logger);
-
+const auditRepository = new AuditRepository(db, logger);
 
 // Services
 const authService = new AuthService(userRepo);
 const userService = new UserService(userRepo);
 const entityService = new EntityService(entityRepo);
 const communityService = new CommunityService(communityRepo);
-const postService = new PostService(postRepository, communityRepo);
+const postService = new PostService(
+  postRepository,
+  communityRepo,
+  auditRepository,
+);
 
 
 // Express

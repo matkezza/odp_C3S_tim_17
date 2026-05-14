@@ -6,6 +6,8 @@ import {
   PostSortBy,
   SortDirection,
 } from "../../Domain/DTOs/post/GetCommunityPostsQueryDto";
+import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
+import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
 
 export class PostController {
@@ -17,13 +19,68 @@ export class PostController {
       authenticate,
       this.getCommunityPosts.bind(this),
     );
+
+    this.router.post("/", authenticate, this.createPost.bind(this));
+
     this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
+
+    this.router.put("/:id", authenticate, this.updatePost.bind(this));
+
     this.router.delete("/:id", authenticate, this.deletePost.bind(this));
+
+    // OVO PROVERITI 
     this.router.post(
       "/:id/comments",
       authenticate,
       this.addComment.bind(this),
     );
+  }
+
+  private async createPost(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const data = this.getCreatePostDto(req.body);
+
+      if (!data || !this.isValidId(data.communityId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post data",
+        });
+        return;
+      }
+
+      const result = await this.postService.createPost(data, currentUserId);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(201).json({
+        success: true,
+        message: "Post created successfully",
+        data: {
+          postId: result.value,
+        },
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to create post",
+      });
+    }
   }
 
   private async getCommunityPosts(
@@ -59,10 +116,7 @@ export class PostController {
       );
 
       if (!result.isSuccess) {
-        res.status(this.getPostStatusCode(result.error)).json({
-          success: false,
-          message: this.getPostMessage(result.error),
-        });
+        this.sendPostError(res, result.error);
         return;
       }
 
@@ -77,7 +131,7 @@ export class PostController {
       });
     }
   }
-  
+
   private async getPostDetails(
     req: Request,
     res: Response,
@@ -108,10 +162,7 @@ export class PostController {
       );
 
       if (!result.isSuccess) {
-        res.status(this.getPostStatusCode(result.error)).json({
-          success: false,
-          message: this.getPostMessage(result.error),
-        });
+        this.sendPostError(res, result.error);
         return;
       }
 
@@ -123,6 +174,63 @@ export class PostController {
       res.status(500).json({
         success: false,
         message: "Failed to load post details",
+      });
+    }
+  }
+
+  private async updatePost(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const postId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const data = this.getUpdatePostDto(req.body);
+
+      if (!data) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post data",
+        });
+        return;
+      }
+
+      const result = await this.postService.updatePost(
+        postId,
+        data,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Post updated successfully",
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to update post",
       });
     }
   }
@@ -157,10 +265,7 @@ export class PostController {
       );
 
       if (!result.isSuccess) {
-        res.status(this.getPostStatusCode(result.error)).json({
-          success: false,
-          message: this.getPostMessage(result.error),
-        });
+        this.sendPostError(res, result.error);
         return;
       }
 
@@ -227,10 +332,7 @@ export class PostController {
       );
 
       if (!result.isSuccess) {
-        res.status(this.getPostStatusCode(result.error)).json({
-          success: false,
-          message: this.getPostMessage(result.error),
-        });
+        this.sendPostError(res, result.error);
         return;
       }
 
@@ -249,11 +351,36 @@ export class PostController {
     }
   }
 
+  private getCreatePostDto(body: unknown): CreatePostDto | null {
+    if (!this.isObject(body)) {
+      return null;
+    }
+
+    return {
+      communityId: Number(body.communityId ?? body.community_id),
+      title: this.getRequiredString(body.title),
+      content: this.getRequiredString(body.content),
+      mediaUrl: this.getOptionalString(body.mediaUrl ?? body.media_url),
+      tags: this.getStringArray(body.tags),
+    };
+  }
+
+  private getUpdatePostDto(body: unknown): UpdatePostDto | null {
+    if (!this.isObject(body)) {
+      return null;
+    }
+
+    return {
+      title: this.getRequiredString(body.title),
+      content: this.getRequiredString(body.content),
+      mediaUrl: this.getOptionalString(body.mediaUrl ?? body.media_url),
+      tags: this.getStringArray(body.tags),
+    };
+  }
+
   private getPostsQueryDto(query: Request["query"]): GetCommunityPostsQueryDto {
     const sortBy = this.parseSortBy(query.sortBy);
     const sortDirection = this.parseSortDirection(query.sortDirection);
-
-    
 
     return {
       search: this.getOptionalString(query.search),
@@ -286,12 +413,31 @@ export class PostController {
     return "desc";
   }
 
+  private isObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+  }
+
+  private getRequiredString(value: unknown): string {
+    return typeof value === "string" ? value.trim() : "";
+  }
+
   private getOptionalString(value: unknown): string {
     if (typeof value !== "string") {
       return "";
     }
 
     return value.trim();
+  }
+
+  private getStringArray(value: unknown): string[] {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    return value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
   }
 
   private getPositiveNumber(value: unknown): number {
@@ -332,7 +478,14 @@ export class PostController {
     return Number.isInteger(id) && id > 0;
   }
 
-    private getPostStatusCode(error: PostError): number {
+  private sendPostError(res: Response, error: PostError): void {
+    res.status(this.getPostStatusCode(error)).json({
+      success: false,
+      message: this.getPostMessage(error),
+    });
+  }
+
+  private getPostStatusCode(error: PostError): number {
     switch (error) {
       case PostError.CommunityNotFound:
       case PostError.PostNotFound:
@@ -340,23 +493,29 @@ export class PostController {
 
       case PostError.PrivateCommunityAccessDenied:
       case PostError.AccessDenied:
+      case PostError.NotCommunityMember:
+      case PostError.UpdateForbidden:
       case PostError.DeleteForbidden:
         return 403;
 
       case PostError.InvalidCommunityId:
       case PostError.InvalidPostId:
+      case PostError.InvalidPostData:
       case PostError.InvalidCommentContent:
       case PostError.InvalidParentComment:
         return 400;
 
+      case PostError.CreateFailed:
+      case PostError.UpdateFailed:
       case PostError.DeleteFailed:
+      case PostError.AuditLogFailed:
       case PostError.CommentCreateFailed:
       default:
         return 500;
     }
   }
 
-    private getPostMessage(error: PostError): string {
+  private getPostMessage(error: PostError): string {
     switch (error) {
       case PostError.CommunityNotFound:
         return "Community not found";
@@ -370,17 +529,35 @@ export class PostController {
       case PostError.InvalidPostId:
         return "Invalid post id";
 
+      case PostError.InvalidPostData:
+        return "Post title or content is invalid";
+
       case PostError.PostNotFound:
         return "Post not found";
 
       case PostError.AccessDenied:
         return "You do not have access to this post";
 
+      case PostError.NotCommunityMember:
+        return "Only active community members can create posts";
+
+      case PostError.UpdateForbidden:
+        return "You are not allowed to update this post";
+
       case PostError.DeleteForbidden:
         return "You are not allowed to delete this post";
 
+      case PostError.CreateFailed:
+        return "Failed to create post";
+
+      case PostError.UpdateFailed:
+        return "Failed to update post";
+
       case PostError.DeleteFailed:
         return "Failed to delete post";
+
+      case PostError.AuditLogFailed:
+        return "Action completed, but audit log failed";
 
       case PostError.InvalidCommentContent:
         return "Comment content must be between 1 and 2000 characters";
