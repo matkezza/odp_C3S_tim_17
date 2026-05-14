@@ -67,6 +67,16 @@ export const communityApi = {
     return response.data;
   },
 
+  async delete(id: number) {
+    const response = await axios.delete<{
+      success: boolean;
+      message: string;
+    }>(`${BASE}/${id}`, {
+      headers: authHeader(),
+    });
+    return response.data;
+  },
+
   async join(id: number) {
     const response = await axios.post<{
       success: boolean;

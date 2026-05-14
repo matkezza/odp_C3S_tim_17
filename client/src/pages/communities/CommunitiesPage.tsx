@@ -1,22 +1,42 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityDto } from "../../models/community/CommunityTypes";
 
 export default function CommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+
+  const deletedCommunityId = (
+    location.state as { deletedCommunityId?: number } | null
+  )?.deletedCommunityId;
+
+  const loadCommunities = async () => {
+    setLoading(true);
+
+    try {
+      const res = await communityApi.getAll();
+
+      if (res.success) {
+        const filteredCommunities = deletedCommunityId
+          ? res.data.filter((community) => community.id !== deletedCommunityId)
+          : res.data;
+
+        setCommunities(filteredCommunities);
+      }
+    } finally {
+      setLoading(false);
+
+      if (deletedCommunityId) {
+        window.history.replaceState({}, "");
+      }
+    }
+  };
 
   useEffect(() => {
-    communityApi
-      .getAll()
-      .then((res) => {
-        if (res.success) {
-          setCommunities(res.data);
-        }
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    loadCommunities();
+  }, [location.key, deletedCommunityId]);
 
   return (
     <>
