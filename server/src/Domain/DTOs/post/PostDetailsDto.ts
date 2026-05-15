@@ -11,9 +11,21 @@ export interface PostCommentDto {
   content: string;
   parentId: number | null;
   isDeleted: boolean;
+  isProblematic: boolean;
   likeCount: number;
+  canDelete: boolean;
+  canMarkProblematic: boolean;
   createdAt: Date;
   replies: PostCommentDto[];
+}
+
+export interface CommentAccessDto {
+  id: number;
+  postId: number;
+  authorId: number;
+  parentId: number | null;
+  isDeleted: boolean;
+  isProblematic: boolean;
 }
 
 export interface PostDetailsDto {

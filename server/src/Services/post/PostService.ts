@@ -8,7 +8,11 @@ import { PostDto } from "../../Domain/DTOs/post/PostDto";
 import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../Domain/DTOs/post/GetCommunityPostsQueryDto";
-import { PostDetailsDto } from "../../Domain/DTOs/post/PostDetailsDto";
+import {
+  CommentAccessDto,
+  PostDetailsDto,
+  PostDetailsWithAccessDto,
+} from "../../Domain/DTOs/post/PostDetailsDto";
 import { CommunityType } from "../../Domain/enums/CommunityType";
 
 export class PostService implements IPostService {
@@ -22,7 +26,10 @@ export class PostService implements IPostService {
     data: CreatePostDto,
     authorId: number,
   ): Promise<Result<number, PostError>> {
-    if (!this.isValidId(data.communityId) || !this.isValidPostData(data.title, data.content)) {
+    if (
+      !this.isValidId(data.communityId) ||
+      !this.isValidPostData(data.title, data.content)
+    ) {
       return Result.fail(PostError.InvalidPostData);
     }
 
@@ -132,7 +139,10 @@ export class PostService implements IPostService {
     data: UpdatePostDto,
     currentUserId: number,
   ): Promise<Result<boolean, PostError>> {
-    if (!this.isValidId(postId) || !this.isValidPostData(data.title, data.content)) {
+    if (
+      !this.isValidId(postId) ||
+      !this.isValidPostData(data.title, data.content)
+    ) {
       return Result.fail(PostError.InvalidPostData);
     }
 
@@ -280,6 +290,132 @@ export class PostService implements IPostService {
     }
 
     return Result.ok(commentId);
+  }
+
+  async softDeleteComment(
+    postId: number,
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostError>> {
+    const validation = await this.validateCommentAction(
+      postId,
+      commentId,
+      currentUserId,
+    );
+
+    if (!validation.isSuccess) {
+      return validation;
+    }
+
+    const comment = validation.value.comment;
+
+    if (comment.authorId !== currentUserId) {
+      return Result.fail(PostError.CommentDeleteForbidden);
+    }
+
+    const deleted = await this.postRepo.softDeleteComment(commentId);
+
+    if (!deleted) {
+      return Result.fail(PostError.CommentDeleteFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "SOFT_DELETE_COMMENT",
+      "comment",
+      commentId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostError.AuditLogFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async markCommentProblematic(
+    postId: number,
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostError>> {
+    const validation = await this.validateCommentAction(
+      postId,
+      commentId,
+      currentUserId,
+    );
+
+    if (!validation.isSuccess) {
+      return validation;
+    }
+
+    const post = validation.value.post;
+    const isModerator = await this.communityRepo.isModerator(
+      post.communityId,
+      currentUserId,
+    );
+
+    if (!isModerator) {
+      return Result.fail(PostError.CommentMarkForbidden);
+    }
+
+    const marked = await this.postRepo.markCommentProblematic(commentId);
+
+    if (!marked) {
+      return Result.fail(PostError.CommentMarkFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "MARK_COMMENT_PROBLEMATIC",
+      "comment",
+      commentId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostError.AuditLogFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  private async validateCommentAction(
+    postId: number,
+    commentId: number,
+    currentUserId: number,
+  ): Promise<
+    Result<
+      { post: PostDetailsWithAccessDto; comment: CommentAccessDto },
+      PostError
+    >
+  > {
+    if (!this.isValidId(postId)) {
+      return Result.fail(PostError.InvalidPostId);
+    }
+
+    if (!this.isValidId(commentId)) {
+      return Result.fail(PostError.CommentNotFound);
+    }
+
+    const post = await this.postRepo.findDetailsById(postId, currentUserId);
+
+    if (!post) {
+      return Result.fail(PostError.PostNotFound);
+    }
+
+    if (
+      post.communityType === CommunityType.PRIVATE &&
+      post.currentMemberStatus !== "active"
+    ) {
+      return Result.fail(PostError.AccessDenied);
+    }
+
+    const comment = await this.postRepo.findCommentById(commentId);
+
+    if (!comment || comment.postId !== postId) {
+      return Result.fail(PostError.CommentNotFound);
+    }
+
+    return Result.ok({ post, comment });
   }
 
   private isValidId(id: number): boolean {
