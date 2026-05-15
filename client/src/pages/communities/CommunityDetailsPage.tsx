@@ -181,6 +181,15 @@ export default function CommunityDetailsPage() {
                 </button>
               )}
 
+              {(isActiveMember || isModerator) && (
+                <Link
+                  to={`/communities/${community.id}/posts/create`}
+                  className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black ml-2"
+                >
+                  Create post
+                </Link>
+              )}
+
               {isModerator && (
                 <div className="flex gap-2">
                   <Link

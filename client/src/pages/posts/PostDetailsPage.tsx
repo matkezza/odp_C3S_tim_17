@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
-import type { PostDetailsDto, PostCommentDto } from "../../models/posts/PostTypes";
+import type {
+  PostDetailsDto,
+  PostCommentDto,
+} from "../../models/posts/PostTypes";
 
 function CommentCard({ comment }: { comment: PostCommentDto }) {
   return (
@@ -20,9 +23,7 @@ function CommentCard({ comment }: { comment: PostCommentDto }) {
         {comment.content}
       </p>
 
-      <p className="mt-2 text-xs text-white/40">
-        Likes: {comment.likeCount}
-      </p>
+      <p className="mt-2 text-xs text-white/40">Likes: {comment.likeCount}</p>
 
       {comment.replies.length > 0 && (
         <div className="mt-4 space-y-3 border-l border-white/10 pl-4">
@@ -130,11 +131,7 @@ export default function PostDetailsPage() {
   };
 
   if (loading) {
-    return (
-      <main className="p-6 text-white">
-        Loading post...
-      </main>
-    );
+    return <main className="p-6 text-white">Loading post...</main>;
   }
 
   if (error && !post) {
@@ -146,11 +143,7 @@ export default function PostDetailsPage() {
   }
 
   if (!post) {
-    return (
-      <main className="p-6 text-white">
-        Post not found.
-      </main>
-    );
+    return <main className="p-6 text-white">Post not found.</main>;
   }
 
   return (
@@ -162,9 +155,7 @@ export default function PostDetailsPage() {
               Community: {post.communityName}
             </p>
 
-            <h1 className="mt-2 text-3xl font-bold">
-              {post.title}
-            </h1>
+            <h1 className="mt-2 text-3xl font-bold">{post.title}</h1>
 
             <p className="mt-2 text-sm text-white/50">
               Posted by @{post.authorUsername} ·{" "}
@@ -187,7 +178,7 @@ export default function PostDetailsPage() {
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="rounded-lg bg-red-500/80 px-4 py-2 text-sm text-white hover:bg-red-500"
+                  className="rounded-lg bg-red-500/80 px-4 py-2 text-sm text-white hover:bg-red-500 cursor-pointer"
                 >
                   Delete
                 </button>
@@ -219,9 +210,7 @@ export default function PostDetailsPage() {
               </span>
             ))
           ) : (
-            <span className="text-sm text-white/40">
-              No tags
-            </span>
+            <span className="text-sm text-white/40">No tags</span>
           )}
         </div>
 
@@ -232,15 +221,9 @@ export default function PostDetailsPage() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold">
-          Comments
-        </h2>
+        <h2 className="text-xl font-semibold">Comments</h2>
 
-        {error && (
-          <p className="mt-3 text-sm text-red-400">
-            {error}
-          </p>
-        )}
+        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
         <div className="mt-4">
           <textarea
@@ -265,9 +248,7 @@ export default function PostDetailsPage() {
               <CommentCard key={comment.id} comment={comment} />
             ))
           ) : (
-            <p className="text-sm text-white/40">
-              No comments yet.
-            </p>
+            <p className="text-sm text-white/40">No comments yet.</p>
           )}
         </div>
       </section>

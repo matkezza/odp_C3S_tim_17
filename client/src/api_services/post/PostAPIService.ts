@@ -9,7 +9,39 @@ const authHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+export interface PostFormData {
+  communityId: number;
+  title: string;
+  content: string;
+  mediaUrl: string;
+  tags: string[];
+}
+
 export const postApi = {
+  async create(data: PostFormData) {
+    const response = await axios.post<{
+      success: boolean;
+      data?: {
+        postId: number;
+      };
+      message?: string;
+    }>(BASE, data, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
+  async update(id: number, data: Omit<PostFormData, "communityId">) {
+    const response = await axios.put<{
+      success: boolean;
+      message?: string;
+    }>(`${BASE}/${id}`, data, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
   async getById(id: number) {
     const response = await axios.get<{
       success: boolean;
@@ -34,11 +66,7 @@ export const postApi = {
     return response.data;
   },
 
-  async addComment(
-    postId: number,
-    content: string,
-    parentId: number | null,
-  ) {
+  async addComment(postId: number, content: string, parentId: number | null) {
     const response = await axios.post<{
       success: boolean;
       data: {
