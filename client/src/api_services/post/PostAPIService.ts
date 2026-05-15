@@ -1,6 +1,6 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
-import type { PostDetailsDto } from "../../models/posts/PostTypes";
+import type { PostDetailsDto, PostDto } from "../../models/posts/PostTypes";
 
 const BASE = import.meta.env.VITE_API_URL + "/posts";
 
@@ -37,6 +37,17 @@ export const postApi = {
       success: boolean;
       message?: string;
     }>(`${BASE}/${id}`, data, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+  async getByCommunity(communityId: number) {
+    const response = await axios.get<{
+      success: boolean;
+      data: PostDto[];
+      message?: string;
+    }>(`${BASE}/community/${communityId}`, {
       headers: authHeader(),
     });
 

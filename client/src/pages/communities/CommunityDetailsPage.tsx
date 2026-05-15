@@ -1,11 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Layout } from "../../components/layout/Layout";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
+import { postApi } from "../../api_services/post/PostAPIService";
 import type {
   CommunityDetailsDto,
   CommunityMemberDto,
 } from "../../models/community/CommunityTypes";
+import type { PostDto } from "../../models/posts/PostTypes";
+
+type PostSortBy = "createdAt" | "title" | "likes" | "comments";
+type PostSortDirection = "asc" | "desc";
 
 export default function CommunityDetailsPage() {
   const { id } = useParams();
@@ -17,6 +22,40 @@ export default function CommunityDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [posts, setPosts] = useState<PostDto[]>([]);
+  const [postsLoading, setPostsLoading] = useState(false);
+  const [postsMessage, setPostsMessage] = useState("");
+  const [activeTagIds, setActiveTagIds] = useState<number[]>([]);
+  const [postSortBy, setPostSortBy] = useState<PostSortBy>("createdAt");
+  const [postSortDirection, setPostSortDirection] =
+    useState<PostSortDirection>("desc");
+
+  const loadPosts = async () => {
+    if (!Number.isInteger(communityId) || communityId <= 0) {
+      return;
+    }
+
+    setPostsLoading(true);
+    setPostsMessage("");
+
+    try {
+      const res = await postApi.getByCommunity(communityId);
+
+      if (res.success) {
+        setPosts(res.data);
+        return;
+      }
+
+      setPosts([]);
+      setPostsMessage(res.message || "Failed to load posts.");
+    } catch (error) {
+      console.error("Failed to load community posts:", error);
+      setPosts([]);
+      setPostsMessage("Failed to load posts.");
+    } finally {
+      setPostsLoading(false);
+    }
+  };
 
   const loadDetails = async () => {
     if (Number.isNaN(communityId)) return;
@@ -28,6 +67,14 @@ export default function CommunityDetailsPage() {
 
       if (res.success) {
         setDetails(res.data);
+
+        if (res.data.membership?.status === "active") {
+          await loadPosts();
+        } else {
+          setPosts([]);
+          setActiveTagIds([]);
+          setPostsMessage("");
+        }
       } else {
         setMessage(res.message || "Failed to load community.");
       }
@@ -106,6 +153,78 @@ export default function CommunityDetailsPage() {
     }
   };
 
+  const availablePostTags = useMemo(() => {
+    const tagMap = new Map<number, string>();
+
+    posts.forEach((post) => {
+      post.tags.forEach((tag) => {
+        tagMap.set(tag.id, tag.name);
+      });
+    });
+
+    return Array.from(tagMap.entries())
+      .map(([tagId, name]) => ({ id: tagId, name }))
+      .sort((firstTag, secondTag) => firstTag.name.localeCompare(secondTag.name));
+  }, [posts]);
+
+  const filteredPosts = useMemo(() => {
+    if (activeTagIds.length === 0) {
+      return posts;
+    }
+
+    return posts.filter((post) =>
+      post.tags.some((tag) => activeTagIds.includes(tag.id)),
+    );
+  }, [posts, activeTagIds]);
+
+  const sortedFilteredPosts = useMemo(() => {
+    const directionMultiplier = postSortDirection === "asc" ? 1 : -1;
+
+    return [...filteredPosts].sort((firstPost, secondPost) => {
+      let comparison = 0;
+
+      if (postSortBy === "title") {
+        comparison = firstPost.title.localeCompare(secondPost.title);
+      }
+
+      if (postSortBy === "likes") {
+        comparison = firstPost.likeCount - secondPost.likeCount;
+      }
+
+      if (postSortBy === "comments") {
+        comparison = firstPost.commentCount - secondPost.commentCount;
+      }
+
+      if (postSortBy === "createdAt") {
+        comparison =
+          new Date(firstPost.createdAt).getTime() -
+          new Date(secondPost.createdAt).getTime();
+      }
+
+      if (comparison === 0) {
+        comparison = firstPost.id - secondPost.id;
+      }
+
+      return comparison * directionMultiplier;
+    });
+  }, [filteredPosts, postSortBy, postSortDirection]);
+
+  const toggleTagFilter = (tagId: number) => {
+    setActiveTagIds((previousTags) =>
+      previousTags.includes(tagId)
+        ? previousTags.filter((activeTagId) => activeTagId !== tagId)
+        : [...previousTags, tagId],
+    );
+  };
+
+  const clearTagFilters = () => {
+    setActiveTagIds([]);
+  };
+
+  const activeTags = availablePostTags.filter((tag) =>
+    activeTagIds.includes(tag.id),
+  );
+
   if (loading) {
     return (
       <Layout>
@@ -133,6 +252,7 @@ export default function CommunityDetailsPage() {
   );
 
   const activeMembers = members.filter((member) => member.status === "active");
+
 
   return (
     <>
@@ -173,12 +293,21 @@ export default function CommunityDetailsPage() {
               )}
 
               {isActiveMember && !isModerator && (
-                <button
-                  onClick={handleLeave}
-                  className="rounded-xl border border-red-500/30 px-4 py-2 text-sm text-red-300"
-                >
-                  Leave
-                </button>
+                <div className="flex gap-2">
+                  <Link
+                    to={`/communities/${community.id}/posts/create`}
+                    className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black"
+                  >
+                    Create post
+                  </Link>
+
+                  <button
+                    onClick={handleLeave}
+                    className="rounded-xl border border-red-500/30 px-4 py-2 text-sm text-red-300"
+                  >
+                    Leave
+                  </button>
+                </div>
               )}
 
               {isModerator && (
@@ -257,6 +386,229 @@ export default function CommunityDetailsPage() {
             </div>
           )}
         </div>
+
+        {isActiveMember && (
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h2 className="text-lg font-medium text-white">Posts</h2>
+                <p className="mt-1 text-sm text-white/40">
+                  Tag filter and sorting work over already loaded posts, without a new request.
+                </p>
+              </div>
+
+              {posts.length > 0 && (
+                <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/40">
+                  Showing {sortedFilteredPosts.length} of {posts.length}
+                </span>
+              )}
+            </div>
+
+            {postsMessage && (
+              <p className="mt-4 text-sm text-red-300">{postsMessage}</p>
+            )}
+
+            {posts.length > 0 && (
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <h3 className="text-sm font-medium text-white">
+                      Sort posts
+                    </h3>
+                    <p className="mt-1 text-xs text-white/35">
+                      Sorting is applied locally to the currently loaded posts.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <select
+                      value={postSortBy}
+                      onChange={(event) =>
+                        setPostSortBy(event.target.value as PostSortBy)
+                      }
+                      className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none hover:bg-white/5"
+                    >
+                      <option value="createdAt">Date created</option>
+                      <option value="title">Title</option>
+                      <option value="likes">Likes</option>
+                      <option value="comments">Comments</option>
+                    </select>
+
+                    <div className="flex rounded-xl border border-white/10 bg-black/30 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setPostSortDirection("asc")}
+                        className={`rounded-lg px-3 py-1.5 text-xs transition cursor-pointer ${
+                          postSortDirection === "asc"
+                            ? "bg-white text-black"
+                            : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                        }`}
+                      >
+                        ASC ↑
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPostSortDirection("desc")}
+                        className={`rounded-lg px-3 py-1.5 text-xs transition cursor-pointer ${
+                          postSortDirection === "desc"
+                            ? "bg-white text-black"
+                            : "text-white/50 hover:bg-white/5 hover:text-white/80"
+                        }`}
+                      >
+                        DESC ↓
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {availablePostTags.length > 0 && (
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <h3 className="text-sm font-medium text-white">
+                      Filter by tags
+                    </h3>
+                    <p className="mt-1 text-xs text-white/35">
+                      Click a tag to filter the posts already loaded on this page.
+                    </p>
+                  </div>
+
+                  {activeTagIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearTagFilters}
+                      className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-white/60 hover:bg-white/5 cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {availablePostTags.map((tag) => {
+                    const isActive = activeTagIds.includes(tag.id);
+
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => toggleTagFilter(tag.id)}
+                        className={`rounded-full border px-3 py-1 text-xs transition cursor-pointer ${
+                          isActive
+                            ? "border-white bg-white text-black"
+                            : "border-white/10 text-white/50 hover:bg-white/5 hover:text-white/80"
+                        }`}
+                      >
+                        #{tag.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeTags.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+                    <span className="text-xs text-white/35">Active:</span>
+
+                    {activeTags.map((tag) => (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => toggleTagFilter(tag.id)}
+                        className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-red-500/20 hover:text-red-200 cursor-pointer"
+                      >
+                        #{tag.name} ×
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-5 space-y-3">
+              {postsLoading && (
+                <p className="text-sm text-white/40">Loading posts...</p>
+              )}
+
+              {!postsLoading && posts.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center">
+                  <p className="text-sm font-medium text-white/70">
+                    No posts yet.
+                  </p>
+                  <p className="mt-1 text-sm text-white/35">
+                    Create the first post in this community.
+                  </p>
+                </div>
+              )}
+
+              {!postsLoading &&
+                posts.length > 0 &&
+                filteredPosts.length === 0 && (
+                  <div className="rounded-2xl border border-dashed border-white/10 p-6 text-center">
+                    <p className="text-sm font-medium text-white/70">
+                      No posts match selected tags.
+                    </p>
+                    <p className="mt-1 text-sm text-white/35">
+                      Turn off the filter to see all loaded posts.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearTagFilters}
+                      className="mt-4 rounded-xl bg-white px-4 py-2 text-sm font-medium text-black cursor-pointer"
+                    >
+                      Clear tag filters
+                    </button>
+                  </div>
+                )}
+
+              {!postsLoading &&
+                sortedFilteredPosts.map((post) => (
+                  <Link
+                    key={post.id}
+                    to={`/posts/${post.id}`}
+                    className="block rounded-2xl border border-white/10 bg-black/20 p-5 transition hover:bg-white/[0.06]"
+                  >
+                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <h3 className="text-base font-semibold text-white">
+                          {post.title}
+                        </h3>
+                        <p className="mt-1 text-xs text-white/35">
+                          @{post.authorUsername} · {new Date(post.createdAt).toLocaleString()}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 gap-3 text-xs text-white/40">
+                        <span>{post.likeCount} likes</span>
+                        <span>{post.commentCount} comments</span>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 line-clamp-2 text-sm leading-6 text-white/50">
+                      {post.content}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {post.tags.length > 0 ? (
+                        post.tags.map((tag) => (
+                          <span
+                            key={tag.id}
+                            className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/55"
+                          >
+                            #{tag.name}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-white/30">No tags</span>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+            </div>
+          </div>
+        )}
 
         {isModerator && (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
