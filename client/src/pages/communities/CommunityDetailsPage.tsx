@@ -181,15 +181,6 @@ export default function CommunityDetailsPage() {
                 </button>
               )}
 
-              {(isActiveMember || isModerator) && (
-                <Link
-                  to={`/communities/${community.id}/posts/create`}
-                  className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black ml-2"
-                >
-                  Create post
-                </Link>
-              )}
-
               {isModerator && (
                 <div className="flex gap-2">
                   <Link
@@ -210,6 +201,15 @@ export default function CommunityDetailsPage() {
                   <span className="rounded-xl border border-yellow-500/30 px-4 py-2 text-sm text-yellow-300">
                     Moderator
                   </span>
+
+                  {(isActiveMember || isModerator) && (
+                    <Link
+                      to={`/communities/${community.id}/posts/create`}
+                      className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black ml-2"
+                    >
+                      Create post
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
