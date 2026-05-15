@@ -34,3 +34,18 @@ export interface PostDetailsDto {
   canEdit: boolean;
   canDelete: boolean;
 }
+
+export interface PostDto {
+  id: number;
+  communityId: number;
+  authorId: number;
+  authorUsername: string;
+  title: string;
+  content: string;
+  mediaUrl: string | null;
+  tags: PostTagDto[];
+  likeCount: number;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}

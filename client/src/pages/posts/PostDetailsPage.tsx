@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
-import type {
-  PostDetailsDto,
-  PostCommentDto,
-} from "../../models/posts/PostTypes";
+import type { PostDetailsDto, PostCommentDto } from "../../models/posts/PostTypes";
 
 function CommentCard({ comment }: { comment: PostCommentDto }) {
   return (
@@ -23,7 +20,9 @@ function CommentCard({ comment }: { comment: PostCommentDto }) {
         {comment.content}
       </p>
 
-      <p className="mt-2 text-xs text-white/40">Likes: {comment.likeCount}</p>
+      <p className="mt-2 text-xs text-white/40">
+        Likes: {comment.likeCount}
+      </p>
 
       {comment.replies.length > 0 && (
         <div className="mt-4 space-y-3 border-l border-white/10 pl-4">
@@ -44,6 +43,8 @@ export default function PostDetailsPage() {
   const [commentText, setCommentText] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const postId = Number(id);
 
@@ -81,25 +82,24 @@ export default function PostDetailsPage() {
       return;
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this post?",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
     try {
+      setDeleting(true);
+      setError("");
+
       const response = await postApi.delete(post.id);
 
       if (!response.success) {
         setError(response.message ?? "Failed to delete post");
+        setShowDeleteConfirm(false);
         return;
       }
 
       navigate(`/communities/${post.communityId}`);
     } catch {
       setError("Failed to delete post");
+      setShowDeleteConfirm(false);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -131,7 +131,11 @@ export default function PostDetailsPage() {
   };
 
   if (loading) {
-    return <main className="p-6 text-white">Loading post...</main>;
+    return (
+      <main className="p-6 text-white">
+        Loading post...
+      </main>
+    );
   }
 
   if (error && !post) {
@@ -143,7 +147,11 @@ export default function PostDetailsPage() {
   }
 
   if (!post) {
-    return <main className="p-6 text-white">Post not found.</main>;
+    return (
+      <main className="p-6 text-white">
+        Post not found.
+      </main>
+    );
   }
 
   return (
@@ -155,7 +163,9 @@ export default function PostDetailsPage() {
               Community: {post.communityName}
             </p>
 
-            <h1 className="mt-2 text-3xl font-bold">{post.title}</h1>
+            <h1 className="mt-2 text-3xl font-bold">
+              {post.title}
+            </h1>
 
             <p className="mt-2 text-sm text-white/50">
               Posted by @{post.authorUsername} ·{" "}
@@ -177,8 +187,8 @@ export default function PostDetailsPage() {
               {post.canDelete && (
                 <button
                   type="button"
-                  onClick={handleDelete}
-                  className="rounded-lg bg-red-500/80 px-4 py-2 text-sm text-white hover:bg-red-500 cursor-pointer"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10 cursor-pointer"
                 >
                   Delete
                 </button>
@@ -210,7 +220,9 @@ export default function PostDetailsPage() {
               </span>
             ))
           ) : (
-            <span className="text-sm text-white/40">No tags</span>
+            <span className="text-sm text-white/40">
+              No tags
+            </span>
           )}
         </div>
 
@@ -218,12 +230,51 @@ export default function PostDetailsPage() {
           <span>Likes: {post.likeCount}</span>
           <span>Comments: {post.commentCount}</span>
         </div>
+
+        {showDeleteConfirm && (
+          <div className="mt-4 rounded-2xl border border-red-500/20 bg-red-500/10 p-4">
+            <h3 className="text-sm font-semibold text-red-200">
+              Delete post?
+            </h3>
+
+            <p className="mt-1 text-sm text-white/50">
+              This action cannot be undone. The post, its comments, likes and tag
+              connections will be removed.
+            </p>
+
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {deleting ? "Deleting..." : "Yes, delete"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deleting}
+                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/5 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold">Comments</h2>
+        <h2 className="text-xl font-semibold">
+          Comments
+        </h2>
 
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        {error && (
+          <p className="mt-3 text-sm text-red-400">
+            {error}
+          </p>
+        )}
 
         <div className="mt-4">
           <textarea
@@ -248,7 +299,9 @@ export default function PostDetailsPage() {
               <CommentCard key={comment.id} comment={comment} />
             ))
           ) : (
-            <p className="text-sm text-white/40">No comments yet.</p>
+            <p className="text-sm text-white/40">
+              No comments yet.
+            </p>
           )}
         </div>
       </section>
