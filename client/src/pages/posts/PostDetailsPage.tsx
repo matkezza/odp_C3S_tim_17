@@ -78,7 +78,7 @@ export default function PostDetailsPage() {
   }, [postId]);
 
   const handleDelete = async () => {
-    if (!post) {
+    if (!post || post.id === 0) {
       return;
     }
 
@@ -104,7 +104,7 @@ export default function PostDetailsPage() {
   };
 
   const handleAddComment = async () => {
-    if (!post) {
+    if (!post || post.id === 0) {
       return;
     }
 
@@ -146,7 +146,7 @@ export default function PostDetailsPage() {
     );
   }
 
-  if (!post) {
+  if (!post || post.id === 0) {
     return (
       <main className="p-6 text-white">
         Post not found.

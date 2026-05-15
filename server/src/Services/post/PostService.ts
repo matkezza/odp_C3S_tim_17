@@ -111,7 +111,7 @@ export class PostService implements IPostService {
 
     const post = await this.postRepo.findDetailsById(postId, currentUserId);
 
-    if (!post) {
+    if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
     }
 
@@ -138,7 +138,7 @@ export class PostService implements IPostService {
 
     const post = await this.postRepo.findDetailsById(postId, currentUserId);
 
-    if (!post) {
+    if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
     }
 
@@ -189,7 +189,7 @@ export class PostService implements IPostService {
 
     const post = await this.postRepo.findDetailsById(postId, currentUserId);
 
-    if (!post) {
+    if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
     }
 
@@ -242,7 +242,7 @@ export class PostService implements IPostService {
 
     const post = await this.postRepo.findDetailsById(postId, authorId);
 
-    if (!post) {
+    if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
     }
 

@@ -19,6 +19,29 @@ export class PostRepository implements IPostRepository {
         private readonly logger: ILoggerService,
     ) { }
 
+    private emptyPostDetails(): PostDetailsWithAccessDto {
+        return {
+            id: 0,
+            communityId: 0,
+            communityName: "",
+            communityType: "public",
+            currentMemberStatus: null,
+            authorId: 0,
+            authorUsername: "",
+            title: "",
+            content: "",
+            mediaUrl: null,
+            createdAt: new Date(0),
+            updatedAt: new Date(0),
+            likeCount: 0,
+            commentCount: 0,
+            tags: [],
+            comments: [],
+            canEdit: false,
+            canDelete: false,
+        };
+    }
+
     private mapPost(row: RowDataPacket): PostDto {
         return new PostDto(
             Number(row.id),
@@ -212,11 +235,11 @@ export class PostRepository implements IPostRepository {
     async findDetailsById(
         postId: number,
         currentUserId: number,
-    ): Promise<PostDetailsWithAccessDto | null> {
+    ): Promise<PostDetailsWithAccessDto> {
         const db = await this.db.getReadConnection();
 
         if (!db) {
-            return null;
+            return this.emptyPostDetails();
         }
 
         try {
@@ -255,7 +278,7 @@ export class PostRepository implements IPostRepository {
             );
 
             if (rows.length === 0) {
-                return null;
+                return this.emptyPostDetails();
             }
 
             const row = rows[0];
@@ -288,7 +311,7 @@ export class PostRepository implements IPostRepository {
             };
         } catch (err) {
             this.logger.error("PostRepository", "findDetailsById failed", err);
-            return null;
+            return this.emptyPostDetails();
         } finally {
             db.conn.release();
         }
