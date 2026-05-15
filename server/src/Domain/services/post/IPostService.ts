@@ -40,4 +40,16 @@ export interface IPostService {
     content: string,
     parentId: number | null,
   ): Promise<Result<number, PostError>>;
+
+  softDeleteComment(
+    postId: number,
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostError>>;
+
+  markCommentProblematic(
+    postId: number,
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostError>>;
 }
