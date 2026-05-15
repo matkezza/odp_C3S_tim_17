@@ -97,4 +97,31 @@ export const postApi = {
 
     return response.data;
   },
+  async deleteComment(postId: number, commentId: number) {
+    const response = await axios.delete<{
+      success: boolean;
+      data?: boolean;
+      message?: string;
+    }>(`${BASE}/${postId}/comments/${commentId}`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
+  async markCommentProblematic(postId: number, commentId: number) {
+    const response = await axios.patch<{
+      success: boolean;
+      data?: boolean;
+      message?: string;
+    }>(
+      `${BASE}/${postId}/comments/${commentId}/problematic`,
+      {},
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
 };

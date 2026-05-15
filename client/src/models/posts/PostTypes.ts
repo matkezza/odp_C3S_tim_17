@@ -14,6 +14,9 @@ export interface PostCommentDto {
   likeCount: number;
   createdAt: string;
   replies: PostCommentDto[];
+  isProblematic: boolean;
+  canDelete: boolean;
+  canMarkProblematic: boolean;
 }
 
 export interface PostDetailsDto {

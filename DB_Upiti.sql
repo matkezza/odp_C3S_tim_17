@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS comments (
     author_id INT NOT NULL,
     parent_id INT DEFAULT NULL,
     is_deleted BOOLEAN DEFAULT FALSE,
+    is_problematic BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
