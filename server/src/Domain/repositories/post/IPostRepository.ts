@@ -18,7 +18,7 @@ export interface IPostRepository {
   findDetailsById(
     postId: number,
     currentUserId: number,
-  ): Promise<PostDetailsWithAccessDto | null>;
+  ): Promise<PostDetailsWithAccessDto>;
 
   updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 

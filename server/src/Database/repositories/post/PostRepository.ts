@@ -16,33 +16,49 @@ import {
 } from "../../../Domain/DTOs/post/PostDetailsDto";
 
 export class PostRepository implements IPostRepository {
-  public constructor(
-    private readonly db: DbManager,
-    private readonly logger: ILoggerService,
-  ) {}
+    public constructor(
+        private readonly db: DbManager,
+        private readonly logger: ILoggerService,
+    ) { }
 
-  private mapPost(row: RowDataPacket): PostDto {
-    return new PostDto(
-      Number(row.id),
-      Number(row.community_id),
-      Number(row.author_id),
-      row.author_username ?? "",
-      row.title,
-      row.content,
-      row.media_url ?? null,
-      this.parseTags(row.tags),
-      Number(row.like_count ?? 0),
-      Number(row.comment_count ?? 0),
-      new Date(row.created_at),
-      new Date(row.updated_at),
-    );
-  }
+    private emptyPostDetails(): PostDetailsWithAccessDto {
+        return {
+            id: 0,
+            communityId: 0,
+            communityName: "",
+            communityType: "public",
+            currentMemberStatus: null,
+            authorId: 0,
+            authorUsername: "",
+            title: "",
+            content: "",
+            mediaUrl: null,
+            createdAt: new Date(0),
+            updatedAt: new Date(0),
+            likeCount: 0,
+            commentCount: 0,
+            tags: [],
+            comments: [],
+            canEdit: false,
+            canDelete: false,
+        };
+    }
 
-  async createPost(data: CreatePostDto, authorId: number): Promise<number> {
-    const db = await this.db.getWriteConnection();
-
-    if (!db) {
-      return 0;
+    private mapPost(row: RowDataPacket): PostDto {
+        return new PostDto(
+            Number(row.id),
+            Number(row.community_id),
+            Number(row.author_id),
+            row.author_username ?? "",
+            row.title,
+            row.content,
+            row.media_url ?? null,
+            this.parseTags(row.tags),
+            Number(row.like_count ?? 0),
+            Number(row.comment_count ?? 0),
+            new Date(row.created_at),
+            new Date(row.updated_at),
+        );
     }
 
     try {
@@ -210,15 +226,15 @@ export class PostRepository implements IPostRepository {
     }
   }
 
-  async findDetailsById(
-    postId: number,
-    currentUserId: number,
-  ): Promise<PostDetailsWithAccessDto | null> {
-    const db = await this.db.getReadConnection();
+    async findDetailsById(
+        postId: number,
+        currentUserId: number,
+    ): Promise<PostDetailsWithAccessDto> {
+        const db = await this.db.getReadConnection();
 
-    if (!db) {
-      return null;
-    }
+        if (!db) {
+            return this.emptyPostDetails();
+        }
 
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
@@ -256,52 +272,47 @@ export class PostRepository implements IPostRepository {
         WHERE p.id = ?
         LIMIT 1
         `,
-        [currentUserId, currentUserId, postId],
-      );
+                [currentUserId, currentUserId, postId],
+            );
 
-      if (rows.length === 0) {
-        return null;
-      }
+            if (rows.length === 0) {
+                return this.emptyPostDetails();
+            }
 
-      const row = rows[0];
+            const row = rows[0];
 
-      const tags = await this.findTagsByPostId(db.conn, postId);
-      const canManage = Number(row.can_manage) === 1;
-      const isModerator = Number(row.is_moderator) === 1;
-      const comments = await this.findCommentsByPostId(
-        db.conn,
-        postId,
-        currentUserId,
-        isModerator,
-      );
-      const likeCount = await this.countPostLikes(db.conn, postId);
-      const commentCount = this.countComments(comments);
+            const tags = await this.findTagsByPostId(db.conn, postId);
+            const comments = await this.findCommentsByPostId(db.conn, postId);
+            const likeCount = await this.countPostLikes(db.conn, postId);
+            const commentCount = this.countComments(comments);
+            const canManage = Number(row.can_manage) === 1;
 
-      return {
-        id: Number(row.id),
-        communityId: Number(row.community_id),
-        communityName: row.community_name,
-        communityType: row.community_type,
-        currentMemberStatus: row.current_member_status ?? null,
-        authorId: Number(row.author_id),
-        authorUsername: row.author_username ?? "",
-        title: row.title,
-        content: row.content,
-        mediaUrl: row.media_url ?? null,
-        createdAt: new Date(row.created_at),
-        updatedAt: new Date(row.updated_at),
-        likeCount,
-        commentCount,
-        tags,
-        comments,
-        canEdit: canManage,
-        canDelete: canManage,
-      };
-    } catch (err) {
-      this.logger.error("PostRepository", "findDetailsById failed", err);
-      return null;
-    } finally {
-      db.conn.release();
+            return {
+                id: Number(row.id),
+                communityId: Number(row.community_id),
+                communityName: row.community_name,
+                communityType: row.community_type,
+                currentMemberStatus: row.current_member_status ?? null,
+                authorId: Number(row.author_id),
+                authorUsername: row.author_username ?? "",
+                title: row.title,
+                content: row.content,
+                mediaUrl: row.media_url ?? null,
+                createdAt: new Date(row.created_at),
+                updatedAt: new Date(row.updated_at),
+                likeCount,
+                commentCount,
+                tags,
+                comments,
+                canEdit: canManage,
+                canDelete: canManage,
+            };
+        } catch (err) {
+            this.logger.error("PostRepository", "findDetailsById failed", err);
+            return this.emptyPostDetails();
+        } finally {
+            db.conn.release();
+        }
     }
   }
 
