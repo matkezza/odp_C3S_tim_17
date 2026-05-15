@@ -18,13 +18,17 @@ import { EntityService } from "./Services/entity/EntityService";
 import { CommunityService } from "./Services/community/CommunityService";
 import { PostService } from "./Services/post/PostService";
 
-
 import { AuthController } from "./WebAPI/controllers/AuthController";
 import { UserController } from "./WebAPI/controllers/UserController";
 import { EntityController } from "./WebAPI/controllers/EntityController";
 import { HealthController } from "./WebAPI/controllers/HealthController";
 import { CommunityController } from "./WebAPI/controllers/CommunityController";
 import { PostController } from "./WebAPI/controllers/PostController";
+
+// import { ITagRepository } from "./Domain/repositories/tag/ITagRepository";
+import { TagService } from "./Services/tag/TagService";
+import { TagController } from "./WebAPI/controllers/TagController";
+import { TagRepository } from "./Database/repositories/tag/TagRepository";
 
 export const logger = new ConsoleLoggerService();
 export const db = new DbManager(logger);
@@ -35,6 +39,7 @@ const entityRepo = new EntityRepository(db, logger);
 const communityRepo = new CommunityRepository(db, logger);
 const postRepository = new PostRepository(db, logger);
 const auditRepository = new AuditRepository(db, logger);
+const tagRepository = new TagRepository(db, logger);
 
 // Services
 const authService = new AuthService(userRepo);
@@ -46,7 +51,7 @@ const postService = new PostService(
   communityRepo,
   auditRepository,
 );
-
+const tagService = new TagService(tagRepository);
 
 // Express
 const app = express();
@@ -72,4 +77,5 @@ app.use("/api/v1", new EntityController(entityService).getRouter());
 app.use("/api/v1", new HealthController(db).getRouter());
 app.use("/api/v1", new CommunityController(communityService).getRouter());
 app.use("/api/v1/posts", new PostController(postService).getRouter());
+app.use("/api/v1", new TagController(tagService).getRouter());
 export default app;
