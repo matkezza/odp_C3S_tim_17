@@ -1,0 +1,296 @@
+import { ResultSetHeader, RowDataPacket } from "mysql2";
+import { DbManager } from "../../connection/DbConnectionPool";
+import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
+import { ICommentRepository } from "../../../Domain/repositories/comment/ICommentRepository";
+import {
+  CommentAccessDto,
+  PostCommentDto,
+} from "../../../Domain/DTOs/post/PostDetailsDto";
+
+export class CommentRepository implements ICommentRepository {
+  public constructor(
+    private readonly db: DbManager,
+    private readonly logger: ILoggerService,
+  ) {}
+
+  private emptyCommentAccess(): CommentAccessDto {
+    return {
+      id: 0,
+      postId: 0,
+      authorId: 0,
+      parentId: null,
+      isDeleted: false,
+      isProblematic: false,
+    };
+  }
+
+  async findByPostId(
+    postId: number,
+    currentUserId: number,
+    isModerator: boolean,
+  ): Promise<PostCommentDto[]> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return [];
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT
+          c.id,
+          c.post_id,
+          c.author_id,
+          u.username AS author_username,
+          c.content,
+          c.parent_id,
+          c.is_deleted,
+          c.is_problematic,
+          c.created_at,
+          COUNT(cl.user_id) AS like_count
+        FROM comments c
+        INNER JOIN users u
+          ON u.id = c.author_id
+        LEFT JOIN comment_likes cl
+          ON cl.comment_id = c.id
+        WHERE c.post_id = ?
+        GROUP BY
+          c.id,
+          c.post_id,
+          c.author_id,
+          u.username,
+          c.content,
+          c.parent_id,
+          c.is_deleted,
+          c.is_problematic,
+          c.created_at
+        ORDER BY c.created_at ASC, c.id ASC
+        `,
+        [postId],
+      );
+
+      const flatComments: PostCommentDto[] = rows.map((row) => {
+        const authorId = Number(row.author_id);
+        const isDeleted = Boolean(row.is_deleted);
+        const isProblematic = Boolean(row.is_problematic);
+
+        return {
+          id: Number(row.id),
+          postId: Number(row.post_id),
+          authorId,
+          authorUsername: row.author_username ?? "",
+          content: isDeleted ? "[komentar obrisan]" : row.content,
+          parentId: row.parent_id === null ? null : Number(row.parent_id),
+          isDeleted,
+          isProblematic,
+          likeCount: Number(row.like_count ?? 0),
+          canDelete: authorId === currentUserId && !isDeleted,
+          canMarkProblematic: isModerator && !isDeleted && !isProblematic,
+          createdAt: new Date(row.created_at),
+          replies: [],
+        };
+      });
+
+      return this.buildCommentTree(flatComments);
+    } catch (err) {
+      this.logger.error("CommentRepository", "findByPostId failed", err);
+      return [];
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async addComment(
+    postId: number,
+    authorId: number,
+    content: string,
+    parentId: number | null,
+  ): Promise<number> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return 0;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        INSERT INTO comments
+        (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
+        VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
+        `,
+        [postId, authorId, content, parentId],
+      );
+
+      return result.insertId;
+    } catch (err) {
+      this.logger.error("CommentRepository", "addComment failed", err);
+      return 0;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async findCommentById(commentId: number): Promise<CommentAccessDto> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return this.emptyCommentAccess();
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT
+          id,
+          post_id,
+          author_id,
+          parent_id,
+          is_deleted,
+          is_problematic
+        FROM comments
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [commentId],
+      );
+
+      if (rows.length === 0) {
+        return this.emptyCommentAccess();
+      }
+
+      const row = rows[0];
+
+      return {
+        id: Number(row.id),
+        postId: Number(row.post_id),
+        authorId: Number(row.author_id),
+        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        isDeleted: Boolean(row.is_deleted),
+        isProblematic: Boolean(row.is_problematic),
+      };
+    } catch (err) {
+      this.logger.error("CommentRepository", "findCommentById failed", err);
+      return this.emptyCommentAccess();
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async isRootCommentOnPost(
+    commentId: number,
+    postId: number,
+  ): Promise<boolean> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT id
+        FROM comments
+        WHERE id = ?
+          AND post_id = ?
+          AND parent_id IS NULL
+        LIMIT 1
+        `,
+        [commentId, postId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("CommentRepository", "isRootCommentOnPost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async softDeleteComment(commentId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        UPDATE comments
+        SET content = '[komentar obrisan]',
+            is_deleted = TRUE
+        WHERE id = ?
+          AND is_deleted = FALSE
+        `,
+        [commentId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("CommentRepository", "softDeleteComment failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async markCommentProblematic(commentId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        UPDATE comments
+        SET is_problematic = TRUE
+        WHERE id = ?
+        `,
+        [commentId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error(
+        "CommentRepository",
+        "markCommentProblematic failed",
+        err,
+      );
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  private buildCommentTree(comments: PostCommentDto[]): PostCommentDto[] {
+    const byId = new Map<number, PostCommentDto>();
+    const rootComments: PostCommentDto[] = [];
+
+    for (const comment of comments) {
+      byId.set(comment.id, comment);
+    }
+
+    for (const comment of comments) {
+      if (comment.parentId === null) {
+        rootComments.push(comment);
+        continue;
+      }
+
+      const parent = byId.get(comment.parentId);
+
+      if (parent) {
+        parent.replies.push(comment);
+      } else {
+        rootComments.push(comment);
+      }
+    }
+
+    return rootComments;
+  }
+}

@@ -1,7 +1,4 @@
 import { Request, Response, Router } from "express";
-import { IPostRepository } from "../../Domain/repositories/post/IPostRepository";
-import { ICommunityRepository } from "../../Domain/repositories/community/ICommunityRepository";
-import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { IPostService } from "../../Domain/services/post/IPostService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import {
@@ -30,21 +27,6 @@ export class PostController {
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
 
     this.router.delete("/:id", authenticate, this.deletePost.bind(this));
-
-    // OVO PROVERITI
-    this.router.post("/:id/comments", authenticate, this.addComment.bind(this));
-
-    this.router.delete(
-      "/:id/comments/:commentId",
-      authenticate,
-      this.softDeleteComment.bind(this),
-    );
-
-    this.router.patch(
-      "/:id/comments/:commentId/problematic",
-      authenticate,
-      this.markCommentProblematic.bind(this),
-    );
   }
 
   private async createPost(req: Request, res: Response): Promise<void> {
@@ -87,85 +69,6 @@ export class PostController {
       res.status(500).json({
         success: false,
         message: "Failed to create post",
-      });
-    }
-  }
-
-  private async softDeleteComment(req: Request, res: Response): Promise<void> {
-    try {
-      const postId = Number(req.params.id);
-      const commentId = Number(req.params.commentId);
-      const currentUserId = req.user?.id;
-
-      if (!currentUserId) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
-      const result = await this.postService.softDeleteComment(
-        postId,
-        commentId,
-        currentUserId,
-      );
-
-      if (!result.isSuccess) {
-        this.sendPostError(res, result.error);
-        return;
-      }
-
-      res.status(200).json({
-        success: true,
-        data: result.value,
-        message: "Comment deleted successfully",
-      });
-    } catch {
-      res.status(500).json({
-        success: false,
-        message: "Failed to delete comment",
-      });
-    }
-  }
-
-  private async markCommentProblematic(
-    req: Request,
-    res: Response,
-  ): Promise<void> {
-    try {
-      const postId = Number(req.params.id);
-      const commentId = Number(req.params.commentId);
-      const currentUserId = req.user?.id;
-
-      if (!currentUserId) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
-      const result = await this.postService.markCommentProblematic(
-        postId,
-        commentId,
-        currentUserId,
-      );
-
-      if (!result.isSuccess) {
-        this.sendPostError(res, result.error);
-        return;
-      }
-
-      res.status(200).json({
-        success: true,
-        data: result.value,
-        message: "Comment marked as problematic",
-      });
-    } catch {
-      res.status(500).json({
-        success: false,
-        message: "Failed to mark comment",
       });
     }
   }
@@ -354,71 +257,6 @@ export class PostController {
     }
   }
 
-  private async addComment(req: Request, res: Response): Promise<void> {
-    try {
-      const postId = Number(req.params.id);
-      const currentUserId = req.user?.id;
-      const content =
-        typeof req.body.content === "string" ? req.body.content : "";
-
-      const parentId =
-        req.body.parentId === undefined ||
-        req.body.parentId === null ||
-        req.body.parentId === ""
-          ? null
-          : Number(req.body.parentId);
-
-      if (!this.isValidId(postId)) {
-        res.status(400).json({
-          success: false,
-          message: "Invalid post id",
-        });
-        return;
-      }
-
-      if (!currentUserId) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
-      if (parentId !== null && !this.isValidId(parentId)) {
-        res.status(400).json({
-          success: false,
-          message: "Invalid parent comment id",
-        });
-        return;
-      }
-
-      const result = await this.postService.addComment(
-        postId,
-        currentUserId,
-        content,
-        parentId,
-      );
-
-      if (!result.isSuccess) {
-        this.sendPostError(res, result.error);
-        return;
-      }
-
-      res.status(201).json({
-        success: true,
-        data: {
-          commentId: result.value,
-        },
-        message: "Comment added successfully",
-      });
-    } catch (error) {
-      res.status(500).json({
-        success: false,
-        message: "Failed to add comment",
-      });
-    }
-  }
-
   private getCreatePostDto(body: unknown): CreatePostDto | null {
     if (!this.isObject(body)) {
       return null;
@@ -557,7 +395,6 @@ export class PostController {
     switch (error) {
       case PostError.CommunityNotFound:
       case PostError.PostNotFound:
-      case PostError.CommentNotFound:
         return 404;
 
       case PostError.PrivateCommunityAccessDenied:
@@ -565,24 +402,17 @@ export class PostController {
       case PostError.NotCommunityMember:
       case PostError.UpdateForbidden:
       case PostError.DeleteForbidden:
-      case PostError.CommentDeleteForbidden:
-      case PostError.CommentMarkForbidden:
         return 403;
 
       case PostError.InvalidCommunityId:
       case PostError.InvalidPostId:
       case PostError.InvalidPostData:
-      case PostError.InvalidCommentContent:
-      case PostError.InvalidParentComment:
         return 400;
 
       case PostError.CreateFailed:
       case PostError.UpdateFailed:
       case PostError.DeleteFailed:
       case PostError.AuditLogFailed:
-      case PostError.CommentCreateFailed:
-      case PostError.CommentDeleteFailed:
-      case PostError.CommentMarkFailed:
       default:
         return 500;
     }
@@ -631,33 +461,6 @@ export class PostController {
 
       case PostError.AuditLogFailed:
         return "Action completed, but audit log failed";
-
-      case PostError.InvalidCommentContent:
-        return "Comment content must be between 1 and 2000 characters";
-
-      case PostError.InvalidParentComment:
-        return "Invalid parent comment";
-
-      case PostError.CommentCreateFailed:
-        return "Failed to create comment";
-
-      case PostError.InvalidParentComment:
-        return "Invalid parent comment. Replies are allowed only on root comments from the same post";
-
-      case PostError.CommentNotFound:
-        return "Comment not found";
-
-      case PostError.CommentDeleteForbidden:
-        return "You can delete only your own comment";
-
-      case PostError.CommentDeleteFailed:
-        return "Failed to delete comment";
-
-      case PostError.CommentMarkForbidden:
-        return "Only a moderator can mark a comment as problematic";
-
-      case PostError.CommentMarkFailed:
-        return "Failed to mark comment as problematic";
 
       default:
         return "Post operation failed";

@@ -10,6 +10,7 @@ import { UserRepository } from "./Database/repositories/users/UserRepository";
 import { EntityRepository } from "./Database/repositories/entity/EntityRepository";
 import { CommunityRepository } from "./Database/repositories/community/CommunityRepository";
 import { PostRepository } from "./Database/repositories/post/PostRepository";
+import { CommentRepository } from "./Database/repositories/comment/CommentRepository";
 import { AuditRepository } from "./Database/audit/AuditRepository";
 
 import { AuthService } from "./Services/auth/AuthService";
@@ -17,6 +18,7 @@ import { UserService } from "./Services/users/UserService";
 import { EntityService } from "./Services/entity/EntityService";
 import { CommunityService } from "./Services/community/CommunityService";
 import { PostService } from "./Services/post/PostService";
+import { CommentService } from "./Services/comment/CommentService";
 
 import { AuthController } from "./WebAPI/controllers/AuthController";
 import { UserController } from "./WebAPI/controllers/UserController";
@@ -24,6 +26,7 @@ import { EntityController } from "./WebAPI/controllers/EntityController";
 import { HealthController } from "./WebAPI/controllers/HealthController";
 import { CommunityController } from "./WebAPI/controllers/CommunityController";
 import { PostController } from "./WebAPI/controllers/PostController";
+import { CommentController } from "./WebAPI/controllers/CommentController";
 
 // import { ITagRepository } from "./Domain/repositories/tag/ITagRepository";
 import { TagService } from "./Services/tag/TagService";
@@ -38,6 +41,7 @@ const userRepo = new UserRepository(db, logger);
 const entityRepo = new EntityRepository(db, logger);
 const communityRepo = new CommunityRepository(db, logger);
 const postRepository = new PostRepository(db, logger);
+const commentRepository = new CommentRepository(db, logger);
 const auditRepository = new AuditRepository(db, logger);
 const tagRepository = new TagRepository(db, logger);
 
@@ -52,6 +56,12 @@ const postService = new PostService(
   auditRepository,
 );
 const tagService = new TagService(tagRepository);
+const commentService = new CommentService(
+  commentRepository,
+  postRepository,
+  communityRepo,
+  auditRepository,
+);
 
 // Express
 const app = express();
@@ -77,5 +87,6 @@ app.use("/api/v1", new EntityController(entityService).getRouter());
 app.use("/api/v1", new HealthController(db).getRouter());
 app.use("/api/v1", new CommunityController(communityService).getRouter());
 app.use("/api/v1/posts", new PostController(postService).getRouter());
+app.use("/api/v1/comments", new CommentController(commentService).getRouter());
 app.use("/api/v1", new TagController(tagService).getRouter());
 export default app;
