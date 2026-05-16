@@ -18,6 +18,7 @@ export interface PostCommentDto {
   isProblematic: boolean;
   canDelete: boolean;
   canMarkProblematic: boolean;
+  canEdit: boolean;
 }
 
 export interface PostDetailsDto {
