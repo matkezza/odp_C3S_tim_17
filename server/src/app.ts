@@ -78,13 +78,12 @@ app.get("/__debug", (req, res) => {
   });
 });
 
-//kasnije bekend koristi sliku na ovaj nacin <img src={`http://localhost:4000${user.profilePicture}`} />
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1", new EntityController(entityService).getRouter());
-app.use("/api/v1", new HealthController(db).getRouter());
+app.use("/api/v1", new HealthController(db, auditRepository).getRouter());
 app.use("/api/v1", new CommunityController(communityService).getRouter());
 app.use("/api/v1/posts", new PostController(postService).getRouter());
 app.use("/api/v1/comments", new CommentController(commentService).getRouter());

@@ -45,9 +45,35 @@ const slave2Pool: Pool = mysql.createPool({
 
 interface NodeInfo { name: string; pool: Pool; node: DbNode; }
 
+export interface DbClusterNodeState {
+  name: string;
+  host: string;
+  port: number;
+  status: NodeStatus;
+  role: "writer" | "reader";
+  lastCheck: Date;
+  successfulWrites: number;
+  failedWrites: number;
+}
+
+export interface DbClusterState {
+  activeWriter: string;
+  readMode: "replica-round-robin" | "writer-only-after-failover";
+  nodes: DbClusterNodeState[];
+}
+
+export interface FailoverResult {
+  success: boolean;
+  message: string;
+  previousWriter: string;
+  activeWriter: string;
+  state: DbClusterState;
+}
+
 export class DbManager {
   private readonly master: NodeInfo;
   private readonly slaves: NodeInfo[];
+  private activeWriter: NodeInfo;
   private slaveRrIndex: number = 0;
   private healthTimer: NodeJS.Timeout | null = null;
 
@@ -60,6 +86,15 @@ export class DbManager {
       { name: "slave1", pool: slave1Pool, node: new DbNode("slave1", process.env.DB_SLAVE1_HOST ?? "localhost", parseInt(process.env.DB_SLAVE1_PORT ?? "3307", 10)) },
       { name: "slave2", pool: slave2Pool, node: new DbNode("slave2", process.env.DB_SLAVE2_HOST ?? "localhost", parseInt(process.env.DB_SLAVE2_PORT ?? "3308", 10)) },
     ];
+    this.activeWriter = this.master;
+  }
+
+  private getAllNodeInfos(): NodeInfo[] {
+    return [this.master, ...this.slaves];
+  }
+
+  private findNodeInfo(nodeName: string): NodeInfo | undefined {
+    return this.getAllNodeInfos().find((node) => node.name === nodeName);
   }
 
   private async checkNode(info: NodeInfo): Promise<void> {
@@ -80,9 +115,43 @@ export class DbManager {
     }
   }
 
+  private async promoteNode(info: NodeInfo): Promise<void> {
+    if (info.name === "master") {
+      return;
+    }
+
+    let conn: PoolConnection | null = null;
+
+    try {
+      conn = await info.pool.getConnection();
+
+      try {
+        await conn.query("STOP REPLICA");
+      } catch (err) {
+        this.logger.warn("DB", `Could not stop replica on ${info.name}; continuing failover`);
+      }
+
+      try {
+        await conn.query("SET GLOBAL read_only = OFF");
+      } catch (err) {
+        this.logger.warn("DB", `Could not disable read_only on ${info.name}; continuing failover`);
+      }
+
+      try {
+        await conn.query("SET GLOBAL super_read_only = OFF");
+      } catch (err) {
+        this.logger.warn("DB", `Could not disable super_read_only on ${info.name}; continuing failover`);
+      }
+    } finally {
+      if (conn) {
+        conn.release();
+      }
+    }
+  }
+
   public async runHealthCheck(): Promise<void> {
-    await Promise.all([this.master, ...this.slaves].map((n) => this.checkNode(n)));
-    this.logger.info("DB", [this.master, ...this.slaves].map((n) => `${n.name}=${n.node.status}`).join(" | "));
+    await Promise.all(this.getAllNodeInfos().map((n) => this.checkNode(n)));
+    this.logger.info("DB", this.getAllNodeInfos().map((n) => `${n.name}=${n.node.status}`).join(" | "));
   }
 
   public async init(): Promise<void> {
@@ -90,27 +159,103 @@ export class DbManager {
     this.healthTimer = setInterval(() => void this.runHealthCheck(), HEALTH_CHECK_INTERVAL_MS);
   }
 
-  /** All writes (INSERT/UPDATE/DELETE) → Master only */
-  
+  public async manualFailover(targetNodeName: string): Promise<FailoverResult> {
+    const target = this.findNodeInfo(targetNodeName);
+    const previousWriter = this.activeWriter.name;
+
+    if (!target) {
+      return {
+        success: false,
+        message: `Database node '${targetNodeName}' does not exist`,
+        previousWriter,
+        activeWriter: this.activeWriter.name,
+        state: this.getClusterState(),
+      };
+    }
+
+    if (target.name === this.activeWriter.name) {
+      return {
+        success: false,
+        message: `${target.name} is already the active writer`,
+        previousWriter,
+        activeWriter: this.activeWriter.name,
+        state: this.getClusterState(),
+      };
+    }
+
+    await this.checkNode(target);
+
+    if (target.node.status === NodeStatus.OFFLINE) {
+      return {
+        success: false,
+        message: `${target.name} is offline and cannot be promoted`,
+        previousWriter,
+        activeWriter: this.activeWriter.name,
+        state: this.getClusterState(),
+      };
+    }
+
+    try {
+      await this.promoteNode(target);
+      this.activeWriter = target;
+      this.slaveRrIndex = 0;
+      this.logger.warn("DB", `Manual failover executed: ${previousWriter} -> ${target.name}`);
+
+      return {
+        success: true,
+        message: `Manual failover executed: ${previousWriter} -> ${target.name}`,
+        previousWriter,
+        activeWriter: this.activeWriter.name,
+        state: this.getClusterState(),
+      };
+    } catch (err) {
+      this.logger.error("DB", `Manual failover to ${target.name} failed`, err);
+
+      return {
+        success: false,
+        message: `Manual failover to ${target.name} failed`,
+        previousWriter,
+        activeWriter: this.activeWriter.name,
+        state: this.getClusterState(),
+      };
+    }
+  }
+
+  /** All writes (INSERT/UPDATE/DELETE) → active writer node */
   public async getWriteConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
-    if (this.master.node.status === NodeStatus.OFFLINE) {
-      this.logger.error("DB", "Master is OFFLINE — write not possible");
+    const writer = this.activeWriter;
+
+    if (writer.node.status === NodeStatus.OFFLINE) {
+      this.logger.error("DB", `${writer.name} is OFFLINE — write not possible`);
       return null;
     }
+
     try {
-      const conn = await this.master.pool.getConnection();
-      this.master.node.successfulWrites++;
-      return { conn, nodeName: this.master.name };
+      const conn = await writer.pool.getConnection();
+      writer.node.successfulWrites++;
+      return { conn, nodeName: writer.name };
     } catch (err) {
-      this.master.node.status = NodeStatus.OFFLINE;
-      this.master.node.failedWrites++;
-      this.logger.error("DB", "Failed to connect to master", err);
+      writer.node.status = NodeStatus.OFFLINE;
+      writer.node.failedWrites++;
+      this.logger.error("DB", `Failed to connect to active writer ${writer.name}`, err);
       return null;
     }
   }
 
-  /** All reads (SELECT) → Round-Robin slaves, fallback to Master */
+  /** Reads → slave round-robin while master is writer; after failover reads use active writer to avoid stale replicas */
   public async getReadConnection(): Promise<{ conn: PoolConnection; nodeName: string } | null> {
+    if (this.activeWriter.name !== this.master.name) {
+      try {
+        const conn = await this.activeWriter.pool.getConnection();
+        return { conn, nodeName: this.activeWriter.name };
+      } catch (err) {
+        this.activeWriter.node.status = NodeStatus.OFFLINE;
+        this.activeWriter.node.failedWrites++;
+        this.logger.error("DB", `Failed to connect to active writer ${this.activeWriter.name} for read`, err);
+        return null;
+      }
+    }
+
     const n = this.slaves.length;
     for (let i = 0; i < n; i++) {
       const idx = (this.slaveRrIndex + i) % n;
@@ -127,44 +272,63 @@ export class DbManager {
         this.logger.warn("DB", `Slave ${info.name} unreachable, trying next`);
       }
     }
-    // Fallback to master
-    this.logger.warn("DB", "All slaves offline — falling back to master for read");
-    if (this.master.node.status === NodeStatus.OFFLINE) {
-      this.logger.error("DB", "Master also offline — read not possible");
-      return null;
-    }
+
+    this.logger.warn("DB", "All slaves offline — falling back to active writer for read");
+
     try {
-      const conn = await this.master.pool.getConnection();
-      this.master.node.successfulWrites++;
-      return { conn, nodeName: this.master.name };
+      const conn = await this.activeWriter.pool.getConnection();
+      return { conn, nodeName: this.activeWriter.name };
     } catch (err) {
-      this.master.node.status = NodeStatus.OFFLINE;
-      this.logger.error("DB", "Failed to connect to master for fallback read", err);
+      this.activeWriter.node.status = NodeStatus.OFFLINE;
+      this.logger.error("DB", `Failed to connect to active writer ${this.activeWriter.name} for fallback read`, err);
       return null;
     }
-    
   }
 
-  public getNodes(): DbNode[] { return [this.master.node, ...this.slaves.map((s) => s.node)]; }
+  public getNodes(): DbNode[] { return this.getAllNodeInfos().map((n) => n.node); }
   public getSlaveRrIndex(): number { return this.slaveRrIndex; }
-  public stop(): void { if (this.healthTimer) clearInterval(this.healthTimer); }
+  public getActiveWriterName(): string { return this.activeWriter.name; }
+  public getFailoverCandidates(): string[] {
+    return this.getAllNodeInfos()
+      .filter((node) => node.name !== this.activeWriter.name && node.node.status !== NodeStatus.OFFLINE)
+      .map((node) => node.name);
+  }
 
- 
+  public getClusterState(): DbClusterState {
+    return {
+      activeWriter: this.activeWriter.name,
+      readMode: this.activeWriter.name === this.master.name
+        ? "replica-round-robin"
+        : "writer-only-after-failover",
+      nodes: this.getAllNodeInfos().map((info) => ({
+        name: info.node.name,
+        host: info.node.host,
+        port: info.node.port,
+        status: info.node.status,
+        role: info.name === this.activeWriter.name ? "writer" : "reader",
+        lastCheck: info.node.lastCheck,
+        successfulWrites: info.node.successfulWrites,
+        failedWrites: info.node.failedWrites,
+      })),
+    };
+  }
+
+  public stop(): void { if (this.healthTimer) clearInterval(this.healthTimer); }
 }
 
- class SimpleLogger implements ILoggerService{
+class SimpleLogger implements ILoggerService{
   info(context: string, message: string){console.log(`[INFO] ${context}: ${message}`);}
   warn(context: string, message:string){console.warn(`[WARN] ${context}: ${message}`);}
   error(context:string, message:string,err?:any){console.error(`[ERROR] ${context}: ${message}`,err);}
   debug(context:string, message:string, err?: unknown){console.debug(`[DEBUG] ${context}: ${message}`);}
- }
+}
 
- export const dbManager = new DbManager(new SimpleLogger());
+export const dbManager = new DbManager(new SimpleLogger());
 
- export const getWriteConnection = async()=>{
+export const getWriteConnection = async()=>{
   return await dbManager.getWriteConnection();
- };
+};
 
- export const getReadConnection = async() =>{
+export const getReadConnection = async() =>{
   return await dbManager.getReadConnection();
- };
+};

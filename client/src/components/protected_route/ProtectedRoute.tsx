@@ -28,11 +28,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  const hasAccess =
+  const hasPermission =
     user?.role === requiredRole ||
     (requiredRole === "user" && user?.role === "admin");
 
-  if (!hasAccess) {
+  if (!hasPermission) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#080808]">
         <div className="max-w-sm rounded-2xl border border-red-500/20 bg-red-500/10 p-10 text-center">
