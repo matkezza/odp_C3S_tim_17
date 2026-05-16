@@ -47,7 +47,7 @@ const tagRepository = new TagRepository(db, logger);
 
 // Services
 const authService = new AuthService(userRepo);
-const userService = new UserService(userRepo);
+const userService = new UserService(userRepo, auditRepository);
 const entityService = new EntityService(entityRepo);
 const communityService = new CommunityService(communityRepo);
 const postService = new PostService(

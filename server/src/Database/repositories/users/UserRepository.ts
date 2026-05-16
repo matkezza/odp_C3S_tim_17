@@ -81,7 +81,7 @@ export class UserRepository implements IUserRepository {
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-      `INSERT INTO users 
+        `INSERT INTO users 
       (
         username,
         fullName,
@@ -93,17 +93,17 @@ export class UserRepository implements IUserRepository {
         isActive
       )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        data.username,
-        data.fullName,
-        data.email,
-        data.role,
-        data.passwordHash,
-        data.bio,
-        data.profilePicture,
-        1,
-      ],
-    );
+        [
+          data.username,
+          data.fullName,
+          data.email,
+          data.role,
+          data.passwordHash,
+          data.bio,
+          data.profilePicture,
+          1,
+        ],
+      );
 
       if (result.insertId === 0) return new User();
 
@@ -251,6 +251,26 @@ export class UserRepository implements IUserRepository {
       return result.affectedRows > 0;
     } catch (err) {
       this.logger.error("UserRepository", "update failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async updateRole(id: number, role: UserRole): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `UPDATE users SET role = ? WHERE id = ?`,
+        [role, id],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "updateRole failed", err);
       return false;
     } finally {
       res.conn.release();

@@ -23,6 +23,7 @@ export interface IUserRepository {
   findAll(): Promise<User[]>;
 
   update(user: User): Promise<boolean>;
+  updateRole(id: number, role: UserRole): Promise<boolean>;
   deactivate(id: number): Promise<boolean>;
   exists(id: number): Promise<boolean>;
 
