@@ -178,6 +178,57 @@ export class CommentService implements ICommentService {
     return Result.ok(true);
   }
 
+  async likeComment(
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, CommentError>> {
+    const validation = await this.validateCommentAction(
+      commentId,
+      currentUserId,
+    );
+
+    if (!validation.isSuccess) {
+      return validation;
+    }
+
+    if (validation.value.comment.isDeleted) {
+      return Result.fail(CommentError.CommentNotFound);
+    }
+
+    const liked = await this.commentRepo.likeComment(commentId, currentUserId);
+
+    if (!liked) {
+      return Result.fail(CommentError.CommentLikeFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async unlikeComment(
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, CommentError>> {
+    const validation = await this.validateCommentAction(
+      commentId,
+      currentUserId,
+    );
+
+    if (!validation.isSuccess) {
+      return validation;
+    }
+
+    const unliked = await this.commentRepo.unlikeComment(
+      commentId,
+      currentUserId,
+    );
+
+    if (!unliked) {
+      return Result.fail(CommentError.CommentUnlikeFailed);
+    }
+
+    return Result.ok(true);
+  }
+
   private async validateCommentAction(
     commentId: number,
     currentUserId: number,

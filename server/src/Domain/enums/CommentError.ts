@@ -12,6 +12,8 @@ export enum CommentError {
   CommentDeleteFailed = "COMMENT_DELETE_FAILED",
   CommentMarkForbidden = "COMMENT_MARK_FORBIDDEN",
   CommentMarkFailed = "COMMENT_MARK_FAILED",
+  CommentLikeFailed = "COMMENT_LIKE_FAILED",
+  CommentUnlikeFailed = "COMMENT_UNLIKE_FAILED",
 
   AuditLogFailed = "AUDIT_LOG_FAILED",
 }

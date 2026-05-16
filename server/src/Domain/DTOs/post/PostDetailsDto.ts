@@ -13,6 +13,7 @@ export interface PostCommentDto {
   isDeleted: boolean;
   isProblematic: boolean;
   likeCount: number;
+  isLiked: boolean;
   canDelete: boolean;
   canMarkProblematic: boolean;
   createdAt: Date;

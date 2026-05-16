@@ -19,6 +19,7 @@ type CommentCardProps = {
   onSubmitReply: (commentId: number) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
   onMarkProblematic: (commentId: number) => Promise<void>;
+  onToggleLike: (comment: PostCommentDto) => Promise<void>;
 };
 
 function CommentCard({
@@ -33,11 +34,12 @@ function CommentCard({
   onSubmitReply,
   onDelete,
   onMarkProblematic,
+  onToggleLike,
 }: CommentCardProps) {
   const isReply = depth > 0;
   const isReplyFormOpen = replyingToId === comment.id;
   const isLoading = actionLoadingId === comment.id;
-  const canReply = !isReply;
+  const canReply = !isReply && !comment.isDeleted;
 
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 p-4">
@@ -67,6 +69,19 @@ function CommentCard({
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => onToggleLike(comment)}
+            disabled={isLoading || comment.isDeleted}
+            className={`rounded-lg border px-3 py-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+              comment.isLiked
+                ? "border-pink-500/40 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20"
+                : "border-white/10 text-white/60 hover:bg-white/10"
+            }`}
+          >
+            {comment.isLiked ? "Unlike" : "Like"} · {comment.likeCount}
+          </button>
+
           {canReply && (
             <button
               type="button"
@@ -103,7 +118,9 @@ function CommentCard({
       </div>
 
       <p
-        className={`mt-3 whitespace-pre-wrap text-sm leading-6 ${comment.isDeleted ? "italic text-white/40" : "text-white/70"}`}
+        className={`mt-3 whitespace-pre-wrap text-sm leading-6 ${
+          comment.isDeleted ? "italic text-white/40" : "text-white/70"
+        }`}
       >
         {comment.content}
       </p>
@@ -155,6 +172,7 @@ function CommentCard({
               onSubmitReply={onSubmitReply}
               onDelete={onDelete}
               onMarkProblematic={onMarkProblematic}
+              onToggleLike={onToggleLike}
             />
           ))}
         </div>
@@ -167,6 +185,23 @@ function countComments(comments: PostCommentDto[]): number {
   return comments.reduce((total, comment) => {
     return total + 1 + countComments(comment.replies);
   }, 0);
+}
+
+function updateCommentTree(
+  comments: PostCommentDto[],
+  commentId: number,
+  updater: (comment: PostCommentDto) => PostCommentDto,
+): PostCommentDto[] {
+  return comments.map((comment) => {
+    if (comment.id === commentId) {
+      return updater(comment);
+    }
+
+    return {
+      ...comment,
+      replies: updateCommentTree(comment.replies, commentId, updater),
+    };
+  });
 }
 
 export default function PostDetailsPage() {
@@ -265,6 +300,8 @@ export default function PostDetailsPage() {
     }
 
     try {
+      setError("");
+
       const response = await commentApi.add(post.id, trimmedComment, null);
 
       if (!response.success) {
@@ -366,6 +403,53 @@ export default function PostDetailsPage() {
     }
   };
 
+  
+
+  const handleToggleCommentLike = async (comment: PostCommentDto) => {
+    if (!post || comment.isDeleted) {
+      return;
+    }
+
+    try {
+      setActionLoadingId(comment.id);
+      setError("");
+
+      const response = comment.isLiked
+        ? await commentApi.unlike(comment.id)
+        : await commentApi.like(comment.id);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to update comment like");
+        return;
+      }
+
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments,
+            comment.id,
+            (currentComment) => ({
+              ...currentComment,
+              isLiked: !comment.isLiked,
+              likeCount: comment.isLiked
+                ? Math.max(0, currentComment.likeCount - 1)
+                : currentComment.likeCount + 1,
+            }),
+          ),
+        };
+      });
+    } catch {
+      setError("Failed to update comment like");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
   if (loading) {
     return <main className="p-6 text-white">Loading post...</main>;
   }
@@ -414,7 +498,7 @@ export default function PostDetailsPage() {
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10 cursor-pointer"
+                  className="cursor-pointer rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
                 >
                   Delete
                 </button>
@@ -469,7 +553,7 @@ export default function PostDetailsPage() {
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                className="cursor-pointer rounded-xl bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {deleting ? "Deleting..." : "Yes, delete"}
               </button>
@@ -478,7 +562,7 @@ export default function PostDetailsPage() {
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deleting}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/5 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -531,6 +615,7 @@ export default function PostDetailsPage() {
                 onSubmitReply={handleSubmitReply}
                 onDelete={handleDeleteComment}
                 onMarkProblematic={handleMarkProblematic}
+                onToggleLike={handleToggleCommentLike}
               />
             ))
           ) : (
