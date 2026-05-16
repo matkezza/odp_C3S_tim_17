@@ -3,7 +3,7 @@ import type { IUsersAPIService, ApiResponse } from "./IUsersAPIService";
 import type { UserDto } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
 
-const BASE = import.meta.env.VITE_API_URL + "users";
+const BASE = import.meta.env.VITE_API_URL + "/users";
 
 const authHeader = () => {
   const token = readItem("authToken");
