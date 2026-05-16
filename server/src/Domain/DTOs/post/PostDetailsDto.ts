@@ -3,6 +3,7 @@ export interface PostTagDto {
   name: string;
 }
 
+
 export interface PostCommentDto {
   id: number;
   postId: number;
@@ -17,6 +18,7 @@ export interface PostCommentDto {
   canDelete: boolean;
   canMarkProblematic: boolean;
   createdAt: Date;
+  canEdit: boolean;
   replies: PostCommentDto[];
 }
 
