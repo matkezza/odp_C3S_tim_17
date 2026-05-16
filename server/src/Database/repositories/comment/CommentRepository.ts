@@ -11,7 +11,7 @@ export class CommentRepository implements ICommentRepository {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
-  ) {}
+  ) { }
 
   private emptyCommentAccess(): CommentAccessDto {
     return {
@@ -183,7 +183,7 @@ export class CommentRepository implements ICommentRepository {
     }
   }
 
-  async isRootCommentOnPost(
+  async isCommentOnPost(
     commentId: number,
     postId: number,
   ): Promise<boolean> {
@@ -196,19 +196,19 @@ export class CommentRepository implements ICommentRepository {
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-        SELECT id
-        FROM comments
-        WHERE id = ?
-          AND post_id = ?
-          AND parent_id IS NULL
-        LIMIT 1
-        `,
+      SELECT id
+      FROM comments
+      WHERE id = ?
+        AND post_id = ?
+        AND is_deleted = FALSE
+      LIMIT 1
+      `,
         [commentId, postId],
       );
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("CommentRepository", "isRootCommentOnPost failed", err);
+      this.logger.error("CommentRepository", "isCommentOnPost failed", err);
       return false;
     } finally {
       db.conn.release();
