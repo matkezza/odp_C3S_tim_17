@@ -33,23 +33,4 @@ export interface IPostService {
     postId: number,
     currentUserId: number,
   ): Promise<Result<boolean, PostError>>;
-
-  addComment(
-    postId: number,
-    authorId: number,
-    content: string,
-    parentId: number | null,
-  ): Promise<Result<number, PostError>>;
-
-  softDeleteComment(
-    postId: number,
-    commentId: number,
-    currentUserId: number,
-  ): Promise<Result<boolean, PostError>>;
-
-  markCommentProblematic(
-    postId: number,
-    commentId: number,
-    currentUserId: number,
-  ): Promise<Result<boolean, PostError>>;
 }

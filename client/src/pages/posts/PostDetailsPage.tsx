@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
+import { commentApi } from "../../api_services/comment/CommentAPIService";
 import type {
   PostDetailsDto,
   PostCommentDto,
@@ -162,6 +163,12 @@ function CommentCard({
   );
 }
 
+function countComments(comments: PostCommentDto[]): number {
+  return comments.reduce((total, comment) => {
+    return total + 1 + countComments(comment.replies);
+  }, 0);
+}
+
 export default function PostDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -188,14 +195,26 @@ export default function PostDetailsPage() {
         return;
       }
 
-      const response = await postApi.getById(postId);
+      const [postResponse, commentsResponse] = await Promise.all([
+        postApi.getById(postId),
+        commentApi.getByPost(postId),
+      ]);
 
-      if (!response.success) {
-        setError(response.message ?? "Failed to load post");
+      if (!postResponse.success) {
+        setError(postResponse.message ?? "Failed to load post");
         return;
       }
 
-      setPost(response.data);
+      if (!commentsResponse.success) {
+        setError(commentsResponse.message ?? "Failed to load comments");
+        return;
+      }
+
+      setPost({
+        ...postResponse.data,
+        comments: commentsResponse.data,
+        commentCount: countComments(commentsResponse.data),
+      });
     } catch {
       setError("Failed to load post");
     } finally {
@@ -246,7 +265,7 @@ export default function PostDetailsPage() {
     }
 
     try {
-      const response = await postApi.addComment(post.id, trimmedComment, null);
+      const response = await commentApi.add(post.id, trimmedComment, null);
 
       if (!response.success) {
         setError(response.message ?? "Failed to add comment");
@@ -261,91 +280,91 @@ export default function PostDetailsPage() {
   };
 
   const handleSubmitReply = async (commentId: number) => {
-  if (!post) {
-    return;
-  }
-
-  const trimmedReply = replyText.trim();
-
-  if (trimmedReply.length === 0) {
-    setError("Reply cannot be empty");
-    return;
-  }
-
-  try {
-    setActionLoadingId(commentId);
-    setError("");
-
-    const response = await postApi.addComment(post.id, trimmedReply, commentId);
-
-    if (!response.success) {
-      setError(response.message ?? "Failed to add reply");
+    if (!post) {
       return;
     }
 
-    setReplyText("");
-    setReplyingToId(null);
-    await loadPost();
-  } catch {
-    setError("Failed to add reply");
-  } finally {
-    setActionLoadingId(null);
-  }
-};
+    const trimmedReply = replyText.trim();
 
-const handleDeleteComment = async (commentId: number) => {
-  if (!post) {
-    return;
-  }
-
-  const confirmed = window.confirm("Delete this comment?");
-
-  if (!confirmed) {
-    return;
-  }
-
-  try {
-    setActionLoadingId(commentId);
-    setError("");
-
-    const response = await postApi.deleteComment(post.id, commentId);
-
-    if (!response.success) {
-      setError(response.message ?? "Failed to delete comment");
+    if (trimmedReply.length === 0) {
+      setError("Reply cannot be empty");
       return;
     }
 
-    await loadPost();
-  } catch {
-    setError("Failed to delete comment");
-  } finally {
-    setActionLoadingId(null);
-  }
-};
+    try {
+      setActionLoadingId(commentId);
+      setError("");
 
-const handleMarkProblematic = async (commentId: number) => {
-  if (!post) {
-    return;
-  }
+      const response = await commentApi.add(post.id, trimmedReply, commentId);
 
-  try {
-    setActionLoadingId(commentId);
-    setError("");
+      if (!response.success) {
+        setError(response.message ?? "Failed to add reply");
+        return;
+      }
 
-    const response = await postApi.markCommentProblematic(post.id, commentId);
+      setReplyText("");
+      setReplyingToId(null);
+      await loadPost();
+    } catch {
+      setError("Failed to add reply");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
-    if (!response.success) {
-      setError(response.message ?? "Failed to mark comment");
+  const handleDeleteComment = async (commentId: number) => {
+    if (!post) {
       return;
     }
 
-    await loadPost();
-  } catch {
-    setError("Failed to mark comment");
-  } finally {
-    setActionLoadingId(null);
-  }
-};
+    const confirmed = window.confirm("Delete this comment?");
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setActionLoadingId(commentId);
+      setError("");
+
+      const response = await commentApi.delete(commentId);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to delete comment");
+        return;
+      }
+
+      await loadPost();
+    } catch {
+      setError("Failed to delete comment");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleMarkProblematic = async (commentId: number) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      setActionLoadingId(commentId);
+      setError("");
+
+      const response = await commentApi.markProblematic(commentId);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to mark comment");
+        return;
+      }
+
+      await loadPost();
+    } catch {
+      setError("Failed to mark comment");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   if (loading) {
     return <main className="p-6 text-white">Loading post...</main>;
@@ -360,11 +379,7 @@ const handleMarkProblematic = async (commentId: number) => {
   }
 
   if (!post || post.id === 0) {
-    return (
-      <main className="p-6 text-white">
-        Post not found.
-      </main>
-    );
+    return <main className="p-6 text-white">Post not found.</main>;
   }
 
   return (
@@ -496,28 +511,28 @@ const handleMarkProblematic = async (commentId: number) => {
 
         <div className="mt-6 space-y-4">
           {post.comments.length > 0 ? (
-           post.comments.map((comment) => (
-  <CommentCard
-    key={comment.id}
-    comment={comment}
-    depth={0}
-    replyingToId={replyingToId}
-    replyText={replyText}
-    actionLoadingId={actionLoadingId}
-    onStartReply={(commentId) => {
-      setReplyingToId(commentId);
-      setReplyText("");
-    }}
-    onCancelReply={() => {
-      setReplyingToId(null);
-      setReplyText("");
-    }}
-    onReplyTextChange={setReplyText}
-    onSubmitReply={handleSubmitReply}
-    onDelete={handleDeleteComment}
-    onMarkProblematic={handleMarkProblematic}
-  />
-))
+            post.comments.map((comment) => (
+              <CommentCard
+                key={comment.id}
+                comment={comment}
+                depth={0}
+                replyingToId={replyingToId}
+                replyText={replyText}
+                actionLoadingId={actionLoadingId}
+                onStartReply={(commentId) => {
+                  setReplyingToId(commentId);
+                  setReplyText("");
+                }}
+                onCancelReply={() => {
+                  setReplyingToId(null);
+                  setReplyText("");
+                }}
+                onReplyTextChange={setReplyText}
+                onSubmitReply={handleSubmitReply}
+                onDelete={handleDeleteComment}
+                onMarkProblematic={handleMarkProblematic}
+              />
+            ))
           ) : (
             <p className="text-sm text-white/40">No comments yet.</p>
           )}

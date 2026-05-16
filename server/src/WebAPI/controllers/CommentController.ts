@@ -1,0 +1,314 @@
+import { Request, Response, Router } from "express";
+import { ICommentService } from "../../Domain/services/comment/ICommentService";
+import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { CommentError } from "../../Domain/enums/CommentError";
+
+export class CommentController {
+  private readonly router = Router();
+
+  public constructor(private readonly commentService: ICommentService) {
+    this.router.get(
+      "/post/:postId",
+      authenticate,
+      this.getPostComments.bind(this),
+    );
+
+    this.router.post("/", authenticate, this.addComment.bind(this));
+
+    this.router.delete("/:id", authenticate, this.softDeleteComment.bind(this));
+
+    this.router.patch(
+      "/:id/problematic",
+      authenticate,
+      this.markCommentProblematic.bind(this),
+    );
+  }
+
+  private async getPostComments(req: Request, res: Response): Promise<void> {
+    try {
+      const postId = Number(req.params.postId);
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.getPostComments(
+        postId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load comments",
+      });
+    }
+  }
+
+  private async addComment(req: Request, res: Response): Promise<void> {
+    try {
+      const currentUserId = req.user?.id;
+      const postId = Number(req.body.postId ?? req.body.post_id);
+      const content =
+        typeof req.body.content === "string" ? req.body.content : "";
+      const parentId = this.getParentId(req.body.parentId ?? req.body.parent_id);
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(postId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid post id",
+        });
+        return;
+      }
+
+      if (parentId !== null && !this.isValidId(parentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid parent comment id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.addComment(
+        postId,
+        currentUserId,
+        content,
+        parentId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(201).json({
+        success: true,
+        data: {
+          commentId: result.value,
+        },
+        message: "Comment added successfully",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to add comment",
+      });
+    }
+  }
+
+  private async softDeleteComment(req: Request, res: Response): Promise<void> {
+    try {
+      const commentId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(commentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid comment id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.softDeleteComment(
+        commentId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+        message: "Comment deleted successfully",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to delete comment",
+      });
+    }
+  }
+
+  private async markCommentProblematic(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const commentId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(commentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid comment id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.markCommentProblematic(
+        commentId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+        message: "Comment marked as problematic",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to mark comment",
+      });
+    }
+  }
+
+  private getParentId(value: unknown): number | null {
+    if (value === undefined || value === null || value === "") {
+      return null;
+    }
+
+    return Number(value);
+  }
+
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
+  }
+
+  private sendCommentError(res: Response, error: CommentError): void {
+    res.status(this.getCommentStatusCode(error)).json({
+      success: false,
+      message: this.getCommentMessage(error),
+    });
+  }
+
+  private getCommentStatusCode(error: CommentError): number {
+    switch (error) {
+      case CommentError.PostNotFound:
+      case CommentError.CommentNotFound:
+        return 404;
+
+      case CommentError.AccessDenied:
+      case CommentError.CommentDeleteForbidden:
+      case CommentError.CommentMarkForbidden:
+        return 403;
+
+      case CommentError.InvalidPostId:
+      case CommentError.InvalidCommentId:
+      case CommentError.InvalidCommentContent:
+      case CommentError.InvalidParentComment:
+        return 400;
+
+      case CommentError.CommentCreateFailed:
+      case CommentError.CommentDeleteFailed:
+      case CommentError.CommentMarkFailed:
+      case CommentError.AuditLogFailed:
+      default:
+        return 500;
+    }
+  }
+
+  private getCommentMessage(error: CommentError): string {
+    switch (error) {
+      case CommentError.InvalidPostId:
+        return "Invalid post id";
+
+      case CommentError.PostNotFound:
+        return "Post not found";
+
+      case CommentError.AccessDenied:
+        return "You do not have access to this post";
+
+      case CommentError.InvalidCommentId:
+        return "Invalid comment id";
+
+      case CommentError.InvalidCommentContent:
+        return "Comment content must be between 1 and 2000 characters";
+
+      case CommentError.InvalidParentComment:
+        return "Invalid parent comment. Replies are allowed only on root comments from the same post";
+
+      case CommentError.CommentCreateFailed:
+        return "Failed to create comment";
+
+      case CommentError.CommentNotFound:
+        return "Comment not found";
+
+      case CommentError.CommentDeleteForbidden:
+        return "Only comment author or community moderator can delete this comment";
+
+      case CommentError.CommentDeleteFailed:
+        return "Failed to delete comment";
+
+      case CommentError.CommentMarkForbidden:
+        return "Only a moderator can mark a comment as problematic";
+
+      case CommentError.CommentMarkFailed:
+        return "Failed to mark comment as problematic";
+
+      case CommentError.AuditLogFailed:
+        return "Action completed, but audit log failed";
+
+      default:
+        return "Comment operation failed";
+    }
+  }
+
+  public getRouter(): Router {
+    return this.router;
+  }
+}
