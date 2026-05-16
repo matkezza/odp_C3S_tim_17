@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
@@ -6,6 +6,8 @@ import type {
   PostDetailsDto,
   PostCommentDto,
 } from "../../models/posts/PostTypes";
+
+type CommentSortOption = "oldest" | "newest" | "likes";
 
 type CommentCardProps = {
   comment: PostCommentDto;
@@ -186,6 +188,35 @@ function countComments(comments: PostCommentDto[]): number {
   }, 0);
 }
 
+function sortCommentTree(
+  comments: PostCommentDto[],
+  sortOption: CommentSortOption,
+): PostCommentDto[] {
+  const sortedComments = [...comments].sort((firstComment, secondComment) => {
+    const firstCreatedAt = new Date(firstComment.createdAt).getTime();
+    const secondCreatedAt = new Date(secondComment.createdAt).getTime();
+
+    if (sortOption === "newest") {
+      return secondCreatedAt - firstCreatedAt || secondComment.id - firstComment.id;
+    }
+
+    if (sortOption === "likes") {
+      return (
+        secondComment.likeCount - firstComment.likeCount ||
+        secondCreatedAt - firstCreatedAt ||
+        secondComment.id - firstComment.id
+      );
+    }
+
+    return firstCreatedAt - secondCreatedAt || firstComment.id - secondComment.id;
+  });
+
+  return sortedComments.map((comment) => ({
+    ...comment,
+    replies: sortCommentTree(comment.replies, sortOption),
+  }));
+}
+
 function updateCommentTree(
   comments: PostCommentDto[],
   commentId: number,
@@ -216,6 +247,7 @@ export default function PostDetailsPage() {
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
+  const [commentSort, setCommentSort] = useState<CommentSortOption>("oldest");
 
   const postId = Number(id);
 
@@ -402,8 +434,6 @@ export default function PostDetailsPage() {
     }
   };
 
-  
-
   const handleToggleCommentLike = async (comment: PostCommentDto) => {
     if (!post || comment.isDeleted) {
       return;
@@ -448,6 +478,14 @@ export default function PostDetailsPage() {
       setActionLoadingId(null);
     }
   };
+
+  const sortedComments = useMemo(() => {
+    if (!post) {
+      return [];
+    }
+
+    return sortCommentTree(post.comments, commentSort);
+  }, [post, commentSort]);
 
   if (loading) {
     return <main className="p-6 text-white">Loading post...</main>;
@@ -571,7 +609,29 @@ export default function PostDetailsPage() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold">Comments</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">Comments</h2>
+            <p className="mt-1 text-sm text-white/45">
+              {post.commentCount} total
+            </p>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-white/60">
+            Sort
+            <select
+              value={commentSort}
+              onChange={(event) =>
+                setCommentSort(event.target.value as CommentSortOption)
+              }
+              className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white outline-none hover:bg-zinc-900"
+            >
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+              <option value="likes">Most liked</option>
+            </select>
+          </label>
+        </div>
 
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
@@ -593,8 +653,8 @@ export default function PostDetailsPage() {
         </div>
 
         <div className="mt-6 space-y-4">
-          {post.comments.length > 0 ? (
-            post.comments.map((comment) => (
+          {sortedComments.length > 0 ? (
+            sortedComments.map((comment) => (
               <CommentCard
                 key={comment.id}
                 comment={comment}
