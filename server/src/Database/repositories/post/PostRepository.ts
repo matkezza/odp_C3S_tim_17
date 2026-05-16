@@ -9,8 +9,6 @@ import { UpdatePostDto } from "../../../Domain/DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../../Domain/DTOs/post/GetCommunityPostsQueryDto";
 
 import {
-    CommentAccessDto,
-    PostCommentDto,
     PostDetailsWithAccessDto,
     PostTagDto,
 } from "../../../Domain/DTOs/post/PostDetailsDto";
@@ -260,16 +258,18 @@ export class PostRepository implements IPostRepository {
           p.media_url,
           p.created_at,
           p.updated_at,
+          (
+            SELECT COUNT(*)
+            FROM comments c
+            WHERE c.post_id = p.id
+              AND c.is_deleted = FALSE
+          ) AS comment_count,
           cm.status AS current_member_status,
           CASE
             WHEN p.author_id = ? THEN 1
             WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
             ELSE 0
-            END AS can_manage,
-            CASE
-            WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
-            ELSE 0
-            END AS is_moderator
+          END AS can_manage
         FROM posts p
         INNER JOIN users u
           ON u.id = p.author_id
@@ -291,17 +291,8 @@ export class PostRepository implements IPostRepository {
             const row = rows[0];
 
             const tags = await this.findTagsByPostId(db.conn, postId);
-            const isModerator = Number(row.is_moderator) === 1;
-
-            const comments = await this.findCommentsByPostId(
-                db.conn,
-                postId,
-                currentUserId,
-                isModerator,
-            );
-
             const likeCount = await this.countPostLikes(db.conn, postId);
-            const commentCount = this.countComments(comments);
+            const commentCount = Number(row.comment_count ?? 0);
             const canManage = Number(row.can_manage) === 1;
 
             return {
@@ -320,7 +311,7 @@ export class PostRepository implements IPostRepository {
                 likeCount,
                 commentCount,
                 tags,
-                comments,
+                comments: [],
                 canEdit: canManage,
                 canDelete: canManage,
             };
@@ -479,104 +470,6 @@ export class PostRepository implements IPostRepository {
         );
 
         return Number(rows[0]?.like_count ?? 0);
-    }
-
-    private async findCommentsByPostId(
-        conn: PoolConnection,
-        postId: number,
-        currentUserId: number,
-        isModerator: boolean,
-    ): Promise<PostCommentDto[]> {
-        const [rows] = await conn.execute<RowDataPacket[]>(
-            `
-      SELECT
-        c.id,
-        c.post_id,
-        c.author_id,
-        u.username AS author_username,
-        c.content,
-        c.parent_id,
-        c.is_deleted,
-        c.is_problematic,
-        c.created_at,
-        COUNT(cl.user_id) AS like_count
-      FROM comments c
-      INNER JOIN users u
-        ON u.id = c.author_id
-      LEFT JOIN comment_likes cl
-        ON cl.comment_id = c.id
-      WHERE c.post_id = ?
-      GROUP BY
-        c.id,
-        c.post_id,
-        c.author_id,
-        u.username,
-        c.content,
-        c.parent_id,
-        c.is_deleted,
-        c.is_problematic,
-        c.created_at
-      ORDER BY c.created_at ASC
-      `,
-            [postId],
-        );
-
-        const flatComments: PostCommentDto[] = rows.map((row) => {
-            const authorId = Number(row.author_id);
-            const isDeleted = Boolean(row.is_deleted);
-            const isProblematic = Boolean(row.is_problematic);
-
-            return {
-                id: Number(row.id),
-                postId: Number(row.post_id),
-                authorId,
-                authorUsername: row.author_username ?? "",
-                content: isDeleted ? "[komentar obrisan]" : row.content,
-                parentId: row.parent_id === null ? null : Number(row.parent_id),
-                isDeleted,
-                isProblematic,
-                likeCount: Number(row.like_count ?? 0),
-                isLiked: Boolean(row.is_liked ?? false),
-                canDelete: authorId === currentUserId && !isDeleted,
-                canMarkProblematic: isModerator && !isDeleted && !isProblematic,
-                createdAt: new Date(row.created_at),
-                replies: [],
-            };
-        });
-
-        return this.buildCommentTree(flatComments);
-    }
-
-    private buildCommentTree(comments: PostCommentDto[]): PostCommentDto[] {
-        const byId = new Map<number, PostCommentDto>();
-        const rootComments: PostCommentDto[] = [];
-
-        for (const comment of comments) {
-            byId.set(comment.id, comment);
-        }
-
-        for (const comment of comments) {
-            if (comment.parentId === null) {
-                rootComments.push(comment);
-                continue;
-            }
-
-            const parent = byId.get(comment.parentId);
-
-            if (parent) {
-                parent.replies.push(comment);
-            } else {
-                rootComments.push(comment);
-            }
-        }
-
-        return rootComments;
-    }
-
-    private countComments(comments: PostCommentDto[]): number {
-        return comments.reduce((total, comment) => {
-            return total + 1 + this.countComments(comment.replies);
-        }, 0);
     }
 
     private parseTags(rawTags: unknown): PostTagDto[] {
