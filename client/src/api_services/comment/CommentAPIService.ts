@@ -56,22 +56,32 @@ export const commentApi = {
     return response.data;
   },
 
-  async markProblematic(commentId: number) {
+  async patch(
+    commentId: number,
+    payload: { content?: string; isProblematic?: boolean },
+  ) {
     const response = await axios.patch<{
       success: boolean;
       data?: boolean;
       message?: string;
-    }>(
-      `${BASE}/${commentId}/problematic`,
-      {},
-      {
-        headers: authHeader(),
-      },
-    );
+    }>(`${BASE}/${commentId}`, payload, {
+      headers: authHeader(),
+    });
 
     return response.data;
   },
 
+  async updateContent(commentId: number, content: string) {
+    return commentApi.patch(commentId, { content });
+  },
+
+  async markProblematic(commentId: number) {
+    return commentApi.patch(commentId, { isProblematic: true });
+  },
+
+  async unmarkProblematic(commentId: number) {
+    return commentApi.patch(commentId, { isProblematic: false });
+  },
   async like(commentId: number) {
     const response = await axios.post<{
       success: boolean;
