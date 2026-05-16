@@ -378,7 +378,7 @@ export class CommentController {
         return "Comment content must be between 1 and 2000 characters";
 
       case CommentError.InvalidParentComment:
-        return "Invalid parent comment. Replies are allowed only on root comments from the same post";
+        return "Invalid parent comment. Parent comment must belong to the same post";
 
       case CommentError.CommentCreateFailed:
         return "Failed to create comment";
