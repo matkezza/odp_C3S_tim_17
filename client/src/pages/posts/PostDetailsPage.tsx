@@ -36,10 +36,9 @@ function CommentCard({
   onMarkProblematic,
   onToggleLike,
 }: CommentCardProps) {
-  const isReply = depth > 0;
   const isReplyFormOpen = replyingToId === comment.id;
   const isLoading = actionLoadingId === comment.id;
-  const canReply = !isReply && !comment.isDeleted;
+  const canReply = !comment.isDeleted;
 
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 p-4">

@@ -434,37 +434,7 @@ export class PostRepository implements IPostRepository {
         }
     }
 
-    async isRootCommentOnPost(
-        commentId: number,
-        postId: number,
-    ): Promise<boolean> {
-        const db = await this.db.getReadConnection();
-
-        if (!db) {
-            return false;
-        }
-
-        try {
-            const [rows] = await db.conn.execute<RowDataPacket[]>(
-                `
-        SELECT id
-        FROM comments
-        WHERE id = ?
-          AND post_id = ?
-          AND parent_id IS NULL
-        LIMIT 1
-        `,
-                [commentId, postId],
-            );
-
-            return rows.length > 0;
-        } catch (err) {
-            this.logger.error("PostRepository", "isRootCommentOnPost failed", err);
-            return false;
-        } finally {
-            db.conn.release();
-        }
-    }
+    
 
     async findCommentById(commentId: number): Promise<CommentAccessDto | null> {
         const db = await this.db.getReadConnection();

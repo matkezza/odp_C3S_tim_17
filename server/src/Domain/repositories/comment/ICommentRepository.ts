@@ -19,7 +19,7 @@ export interface ICommentRepository {
 
   findCommentById(commentId: number): Promise<CommentAccessDto>;
 
-  isRootCommentOnPost(commentId: number, postId: number): Promise<boolean>;
+  isCommentOnPost(commentId: number, postId: number): Promise<boolean>;
 
   softDeleteComment(commentId: number): Promise<boolean>;
 

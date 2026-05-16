@@ -68,7 +68,7 @@ export class CommentService implements ICommentService {
         return Result.fail(CommentError.InvalidParentComment);
       }
 
-      const parentCommentExists = await this.commentRepo.isRootCommentOnPost(
+      const parentCommentExists = await this.commentRepo.isCommentOnPost(
         parentId,
         postId,
       );
