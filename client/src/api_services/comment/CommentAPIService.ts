@@ -71,4 +71,32 @@ export const commentApi = {
 
     return response.data;
   },
+
+  async like(commentId: number) {
+    const response = await axios.post<{
+      success: boolean;
+      data?: boolean;
+      message?: string;
+    }>(
+      `${BASE}/${commentId}/like`,
+      {},
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
+
+  async unlike(commentId: number) {
+    const response = await axios.delete<{
+      success: boolean;
+      data?: boolean;
+      message?: string;
+    }>(`${BASE}/${commentId}/like`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
 };

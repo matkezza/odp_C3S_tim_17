@@ -12,6 +12,7 @@ export interface PostCommentDto {
   parentId: number | null;
   isDeleted: boolean;
   likeCount: number;
+  isLiked: boolean;
   createdAt: string;
   replies: PostCommentDto[];
   isProblematic: boolean;

@@ -24,4 +24,14 @@ export interface ICommentService {
     commentId: number,
     currentUserId: number,
   ): Promise<Result<boolean, CommentError>>;
+
+  likeComment(
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, CommentError>>;
+
+  unlikeComment(
+    commentId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, CommentError>>;
 }

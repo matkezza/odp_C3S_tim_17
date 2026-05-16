@@ -22,6 +22,14 @@ export class CommentController {
       authenticate,
       this.markCommentProblematic.bind(this),
     );
+
+    this.router.post("/:id/like", authenticate, this.likeComment.bind(this));
+
+    this.router.delete(
+      "/:id/like",
+      authenticate,
+      this.unlikeComment.bind(this),
+    );
   }
 
   private async getPostComments(req: Request, res: Response): Promise<void> {
@@ -217,6 +225,94 @@ export class CommentController {
     }
   }
 
+  private async likeComment(req: Request, res: Response): Promise<void> {
+    try {
+      const commentId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(commentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid comment id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.likeComment(
+        commentId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+        message: "Comment liked successfully",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to like comment",
+      });
+    }
+  }
+
+  private async unlikeComment(req: Request, res: Response): Promise<void> {
+    try {
+      const commentId = Number(req.params.id);
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      if (!this.isValidId(commentId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid comment id",
+        });
+        return;
+      }
+
+      const result = await this.commentService.unlikeComment(
+        commentId,
+        currentUserId,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommentError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+        message: "Comment like removed successfully",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to remove comment like",
+      });
+    }
+  }
+
   private getParentId(value: unknown): number | null {
     if (value === undefined || value === null || value === "") {
       return null;
@@ -256,6 +352,8 @@ export class CommentController {
       case CommentError.CommentCreateFailed:
       case CommentError.CommentDeleteFailed:
       case CommentError.CommentMarkFailed:
+      case CommentError.CommentLikeFailed:
+      case CommentError.CommentUnlikeFailed:
       case CommentError.AuditLogFailed:
       default:
         return 500;
@@ -299,6 +397,12 @@ export class CommentController {
 
       case CommentError.CommentMarkFailed:
         return "Failed to mark comment as problematic";
+
+      case CommentError.CommentLikeFailed:
+        return "Failed to like comment";
+
+      case CommentError.CommentUnlikeFailed:
+        return "Failed to remove comment like";
 
       case CommentError.AuditLogFailed:
         return "Action completed, but audit log failed";

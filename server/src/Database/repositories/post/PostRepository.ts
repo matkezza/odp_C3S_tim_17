@@ -699,6 +699,7 @@ export class PostRepository implements IPostRepository {
                 isDeleted,
                 isProblematic,
                 likeCount: Number(row.like_count ?? 0),
+                isLiked: Boolean(row.is_liked ?? false),
                 canDelete: authorId === currentUserId && !isDeleted,
                 canMarkProblematic: isModerator && !isDeleted && !isProblematic,
                 createdAt: new Date(row.created_at),

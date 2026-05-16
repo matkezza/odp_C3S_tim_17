@@ -48,12 +48,16 @@ export class CommentRepository implements ICommentRepository {
           c.is_deleted,
           c.is_problematic,
           c.created_at,
-          COUNT(cl.user_id) AS like_count
+          COUNT(DISTINCT cl.user_id) AS like_count,
+          MAX(CASE WHEN current_like.user_id IS NULL THEN 0 ELSE 1 END) AS is_liked
         FROM comments c
         INNER JOIN users u
           ON u.id = c.author_id
         LEFT JOIN comment_likes cl
           ON cl.comment_id = c.id
+        LEFT JOIN comment_likes current_like
+          ON current_like.comment_id = c.id
+          AND current_like.user_id = ?
         WHERE c.post_id = ?
         GROUP BY
           c.id,
@@ -67,7 +71,7 @@ export class CommentRepository implements ICommentRepository {
           c.created_at
         ORDER BY c.created_at ASC, c.id ASC
         `,
-        [postId],
+        [currentUserId, postId],
       );
 
       const flatComments: PostCommentDto[] = rows.map((row) => {
@@ -85,6 +89,7 @@ export class CommentRepository implements ICommentRepository {
           isDeleted,
           isProblematic,
           likeCount: Number(row.like_count ?? 0),
+          isLiked: Number(row.is_liked ?? 0) === 1,
           canDelete: authorId === currentUserId && !isDeleted,
           canMarkProblematic: isModerator && !isDeleted && !isProblematic,
           createdAt: new Date(row.created_at),
@@ -262,6 +267,58 @@ export class CommentRepository implements ICommentRepository {
         "markCommentProblematic failed",
         err,
       );
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async likeComment(commentId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      await db.conn.execute<ResultSetHeader>(
+        `
+        INSERT IGNORE INTO comment_likes
+        (comment_id, user_id)
+        VALUES (?, ?)
+        `,
+        [commentId, userId],
+      );
+
+      return true;
+    } catch (err) {
+      this.logger.error("CommentRepository", "likeComment failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async unlikeComment(commentId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      await db.conn.execute<ResultSetHeader>(
+        `
+        DELETE FROM comment_likes
+        WHERE comment_id = ?
+          AND user_id = ?
+        `,
+        [commentId, userId],
+      );
+
+      return true;
+    } catch (err) {
+      this.logger.error("CommentRepository", "unlikeComment failed", err);
       return false;
     } finally {
       db.conn.release();
