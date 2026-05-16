@@ -54,7 +54,7 @@ function CommentCard({
   const isEditFormOpen = editingCommentId === comment.id;
   const isLoading = actionLoadingId === comment.id;
   const canReply = !comment.isDeleted;
-const canEdit = !comment.isDeleted && Boolean(comment.canEdit);
+  const canEdit = !comment.isDeleted && Boolean(comment.canEdit);
 
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 p-4">
