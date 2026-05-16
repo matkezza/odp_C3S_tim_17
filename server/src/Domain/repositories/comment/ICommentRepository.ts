@@ -23,7 +23,12 @@ export interface ICommentRepository {
 
   softDeleteComment(commentId: number): Promise<boolean>;
 
-  markCommentProblematic(commentId: number): Promise<boolean>;
+  updateCommentContent(commentId: number, content: string): Promise<boolean>;
+
+  updateCommentProblematicStatus(
+    commentId: number,
+    isProblematic: boolean,
+  ): Promise<boolean>;
 
   likeComment(commentId: number, userId: number): Promise<boolean>;
 
