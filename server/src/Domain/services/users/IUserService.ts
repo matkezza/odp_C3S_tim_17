@@ -2,6 +2,7 @@ import { UserDto } from "../../DTOs/users/UserDto";
 import { UserRole } from "../../enums/UserRole";
 import { Result } from "../../common/Result";
 import { UserError } from "../../enums/ErrorUser";
+import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
 
 export interface IUserService {
   getAll(): Promise<UserDto[]>;
@@ -24,4 +25,9 @@ export interface IUserService {
     currentUserId: number,
     targetUserId: number,
   ): Promise<Result<boolean, UserError>>;
+
+  getUserProfile(
+    currentUserId: number,
+    targetUserId: number,
+  ): Promise<UserProfileDto | null>;
 }

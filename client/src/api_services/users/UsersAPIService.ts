@@ -1,5 +1,9 @@
 import axios from "axios";
-import type { IUsersAPIService, ApiResponse } from "./IUsersAPIService";
+import type {
+  IUsersAPIService,
+  ApiResponse,
+  UserProfileDto,
+} from "./IUsersAPIService";
 import type { UserDto, UserRole } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
 
@@ -27,13 +31,44 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to load users"));
   },
 
-  async getById(id) {
+  async getById(id: number) {
     return axios
       .get<ApiResponse<UserDto>>(`${BASE}/${id}`, {
         headers: authHeader(),
       })
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to load user"));
+  },
+
+  async getProfile(id: number) {
+    return axios
+      .get<ApiResponse<UserProfileDto>>(`${BASE}/${id}/profile`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load user profile"));
+  },
+
+  async follow(id: number) {
+    return axios
+      .post<ApiResponse<void>>(
+        `${BASE}/${id}/follow`,
+        {},
+        {
+          headers: authHeader(),
+        },
+      )
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to follow user"));
+  },
+
+  async unfollow(id: number) {
+    return axios
+      .delete<ApiResponse<void>>(`${BASE}/${id}/follow`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to unfollow user"));
   },
 
   async updateRole(id: number, role: UserRole) {
@@ -49,7 +84,7 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to update user role"));
   },
 
-  async deactivate(id) {
+  async deactivate(id: number) {
     return axios
       .patch<ApiResponse<void>>(
         `${BASE}/${id}/deactivate`,

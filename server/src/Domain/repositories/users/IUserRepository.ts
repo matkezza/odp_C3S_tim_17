@@ -1,6 +1,6 @@
 import { User } from "../../models/User";
 import { UserRole } from "../../enums/UserRole";
-
+import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
 export type CreateRegisteredUserData = {
   username: string;
   fullName: string;
@@ -36,4 +36,5 @@ export interface IUserRepository {
   isFollowing(followerId: number, followingId: number): Promise<boolean>;
   countFollowers(userId: number): Promise<number>;
   countFollowing(userId: number): Promise<number>;
+  findProfileById(userId: number): Promise<UserProfileDto | null>;
 }
