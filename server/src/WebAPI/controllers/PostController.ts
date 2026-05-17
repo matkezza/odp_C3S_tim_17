@@ -35,7 +35,7 @@ export class PostController {
     try {
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -53,7 +53,11 @@ export class PostController {
         return;
       }
 
-      const result = await this.postService.createPost(data, currentUserId);
+      const result = await this.postService.createPost(
+        data,
+        currentUserId,
+        req.user.role,
+      );
 
       if (!result.isSuccess) {
         this.sendPostError(res, result.error);
@@ -79,7 +83,7 @@ export class PostController {
     try {
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -119,7 +123,7 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -132,6 +136,7 @@ export class PostController {
       const result = await this.postService.getCommunityPosts(
         communityId,
         currentUserId,
+        req.user.role,
         query,
       );
 
@@ -165,7 +170,7 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -176,6 +181,7 @@ export class PostController {
       const result = await this.postService.getPostDetails(
         postId,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -208,7 +214,7 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -230,6 +236,7 @@ export class PostController {
         postId,
         data,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -262,7 +269,7 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -270,7 +277,11 @@ export class PostController {
         return;
       }
 
-      const result = await this.postService.deletePost(postId, currentUserId);
+      const result = await this.postService.deletePost(
+        postId,
+        currentUserId,
+        req.user.role,
+      );
 
       if (!result.isSuccess) {
         this.sendPostError(res, result.error);

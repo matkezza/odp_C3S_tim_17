@@ -292,7 +292,7 @@ export class CommunityRepository implements ICommunityRepository {
     communityId: number,
     userId: number,
   ): Promise<CommunityMemberDTO> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return this.emptyMember();
@@ -372,10 +372,35 @@ export class CommunityRepository implements ICommunityRepository {
     }
   }
 
+  async findAll(): Promise<CommunityDto[]> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return [];
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT *
+        FROM communities
+        ORDER BY created_at DESC
+        `,
+      );
+
+      return rows.map((row) => this.mapCommunity(row));
+    } catch (err) {
+      this.logger.error("CommunityRepository", "findAll failed", err);
+      return [];
+    } finally {
+      db.conn.release();
+    }
+  }
+
   async findMembersByCommunityId(
     communityId: number,
   ): Promise<CommunityMemberDTO[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
     if (!db) return [];
 
     try {

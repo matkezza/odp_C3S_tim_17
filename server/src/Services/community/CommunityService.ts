@@ -12,6 +12,7 @@ import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityD
 import { CommunityType } from "../../Domain/enums/CommunityType";
 import { Result } from "../../Domain/common/Result";
 import { CommunityError } from "../../Domain/enums/CommunityError";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class CommunityService implements ICommunityService {
   public constructor(private readonly communityRepo: ICommunityRepository) { }
@@ -40,7 +41,7 @@ export class CommunityService implements ICommunityService {
   async getPublicCommunities(): Promise<
     Result<CommunityDto[], CommunityError>
   > {
-    const communities = await this.communityRepo.findAllPublic();
+    const communities = await this.communityRepo.findAll();
     return Result.ok(communities);
   }
 
@@ -79,17 +80,19 @@ export class CommunityService implements ICommunityService {
     communityId: number,
     data: UpdateCommunityDto,
     userId: number,
+    userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
     if (!this.isValidCommunityName(data.name)) {
       return Result.fail(CommunityError.InvalidCommunityName);
     }
 
+    const isAdmin = userRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       userId,
     );
 
-    if (!isModerator) {
+    if (!isAdmin && !isModerator) {
       return Result.fail(CommunityError.NotModerator);
     }
 
@@ -108,13 +111,15 @@ export class CommunityService implements ICommunityService {
   async deleteCommunity(
     communityId: number,
     userId: number,
+    userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
+    const isAdmin = userRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       userId,
     );
 
-    if (!isModerator) {
+    if (!isAdmin && !isModerator) {
       return Result.fail(CommunityError.NotModerator);
     }
 
@@ -132,17 +137,19 @@ export class CommunityService implements ICommunityService {
     currentUserId: number,
     targetUserId: number,
     role: CommunityMemberRole,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
     if (!this.isValidMemberRole(role)) {
       return Result.fail(CommunityError.InvalidMemberRole);
     }
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       currentUserId,
     );
 
-    if (!isModerator) {
+    if (!isAdmin && !isModerator) {
       return Result.fail(CommunityError.NotModerator);
     }
 
@@ -200,6 +207,7 @@ export class CommunityService implements ICommunityService {
   async getCommunityDetails(
     communityId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<CommunityDetailsResult, CommunityError>> {
     const community = await this.communityRepo.findById(communityId);
 
@@ -212,26 +220,24 @@ export class CommunityService implements ICommunityService {
       currentUserId,
     );
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       currentUserId,
     );
 
-    if (
-      community.type === "private" &&
-      (membership.userId === 0 || membership.status !== "active")
-    ) {
-      return Result.fail(CommunityError.PrivateCommunityAccessDenied);
-    }
+    const canSeeMembers =
+      isAdmin || isModerator || membership.status === "active";
 
-    const members =
-      await this.communityRepo.findMembersByCommunityId(communityId);
+    const members = canSeeMembers
+      ? await this.communityRepo.findMembersByCommunityId(communityId)
+      : [];
 
     return Result.ok({
       community,
       members,
       membership,
-      isModerator,
+      isModerator: isAdmin || isModerator,
     });
   }
 
@@ -266,13 +272,15 @@ export class CommunityService implements ICommunityService {
     targetUserId: number,
     moderatorId: number,
     status: CommunityMemberStatusAction,
+    moderatorRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
+    const isAdmin = moderatorRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       moderatorId,
     );
 
-    if (!isModerator) {
+    if (!isAdmin && !isModerator) {
       return Result.fail(CommunityError.NotModerator);
     }
 
@@ -315,13 +323,15 @@ export class CommunityService implements ICommunityService {
     communityId: number,
     targetUserId: number,
     moderatorId: number,
+    moderatorRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
+    const isAdmin = moderatorRole === UserRole.ADMIN;
     const isModerator = await this.communityRepo.isModerator(
       communityId,
       moderatorId,
     );
 
-    if (!isModerator) {
+    if (!isAdmin && !isModerator) {
       return Result.fail(CommunityError.NotModerator);
     }
 
@@ -334,7 +344,7 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.NotMember);
     }
 
-    if (targetMembership.role === "moderator") {
+    if (targetMembership.role === "moderator" && !isAdmin) {
       return Result.fail(CommunityError.CannotRemoveModerator);
     }
 
