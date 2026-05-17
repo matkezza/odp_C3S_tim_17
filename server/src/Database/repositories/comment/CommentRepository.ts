@@ -29,7 +29,7 @@ export class CommentRepository implements ICommentRepository {
     currentUserId: number,
     isModerator: boolean,
   ): Promise<PostCommentDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];
@@ -140,7 +140,7 @@ export class CommentRepository implements ICommentRepository {
   }
 
   async findCommentById(commentId: number): Promise<CommentAccessDto> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return this.emptyCommentAccess();
@@ -186,7 +186,7 @@ export class CommentRepository implements ICommentRepository {
   }
 
   async isCommentOnPost(commentId: number, postId: number): Promise<boolean> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return false;

@@ -5,34 +5,42 @@ import { CreatePostDto } from "../../DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../DTOs/post/GetCommunityPostsQueryDto";
 import { PostDetailsDto } from "../../DTOs/post/PostDetailsDto";
+import { UserRole } from "../../enums/UserRole";
 
 export interface IPostService {
   createPost(
     data: CreatePostDto,
     authorId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<number, PostError>>;
+
+  getFeedPosts(
+    currentUserId: number,
+  ): Promise<Result<PostDto[], PostError>>;
 
   getCommunityPosts(
     communityId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>>;
 
   getPostDetails(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<PostDetailsDto, PostError>>;
 
   updatePost(
     postId: number,
     data: UpdatePostDto,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostError>>;
 
   deletePost(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostError>>;
-
-  getFeedPosts(currentUserId: number): Promise<Result<PostDto[], PostError>>;
 }

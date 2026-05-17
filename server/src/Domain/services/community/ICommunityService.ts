@@ -4,6 +4,7 @@ import { CreateCommunityDto } from "../../DTOs/community/CreateCommunityDto";
 import { UpdateCommunityDto } from "../../DTOs/community/UpdateCommunityDto";
 import { Result } from "../../common/Result";
 import { CommunityError } from "../../enums/CommunityError";
+import { UserRole } from "../../enums/UserRole";
 
 export type CommunityMemberRole = "moderator" | "member";
 export type CommunityMemberStatus = "active" | "pending" | "banned";
@@ -27,6 +28,7 @@ export interface ICommunityService {
     currentUserId: number,
     targetUserId: number,
     role: CommunityMemberRole,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 
   joinCommunity(
@@ -39,6 +41,7 @@ export interface ICommunityService {
   getCommunityDetails(
     communityId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<CommunityDetailsResult, CommunityError>>;
 
   leaveCommunity(
@@ -51,6 +54,7 @@ export interface ICommunityService {
     targetUserId: number,
     moderatorId: number,
     status: CommunityMemberStatusAction,
+    moderatorRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 
   createCommunity(
@@ -62,16 +66,19 @@ export interface ICommunityService {
     communityId: number,
     data: UpdateCommunityDto,
     userId: number,
+    userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 
   deleteCommunity(
     communityId: number,
     userId: number,
+    userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 
   removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,
     moderatorId: number,
+    moderatorRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 }

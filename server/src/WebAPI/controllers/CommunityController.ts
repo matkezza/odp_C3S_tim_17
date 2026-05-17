@@ -84,7 +84,7 @@ export class CommunityController {
     try {
       const userId = req.user?.id;
 
-      if (!userId) {
+      if (!userId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -130,7 +130,7 @@ export class CommunityController {
       const communityId = Number(req.params.id);
       const userId = req.user?.id;
 
-      if (!userId) {
+      if (!userId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -160,6 +160,7 @@ export class CommunityController {
         communityId,
         data,
         userId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -184,7 +185,7 @@ export class CommunityController {
       const communityId = Number(req.params.id);
       const userId = req.user?.id;
 
-      if (!userId) {
+      if (!userId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -203,6 +204,7 @@ export class CommunityController {
       const result = await this.communityService.deleteCommunity(
         communityId,
         userId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -256,7 +258,7 @@ export class CommunityController {
       const currentUserId = req.user?.id;
       const role = String(req.body.role ?? "").trim() as CommunityMemberRole;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -285,6 +287,7 @@ export class CommunityController {
         currentUserId,
         targetUserId,
         role,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -341,7 +344,7 @@ export class CommunityController {
         return;
       }
 
-      if (!userId) {
+      if (!userId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -352,6 +355,7 @@ export class CommunityController {
       const result = await this.communityService.getCommunityDetails(
         communityId,
         userId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -384,7 +388,7 @@ export class CommunityController {
         return;
       }
 
-      if (!userId) {
+      if (!userId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -434,7 +438,7 @@ export class CommunityController {
         return;
       }
 
-      if (!moderatorId) {
+      if (!moderatorId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -455,6 +459,7 @@ export class CommunityController {
         targetUserId,
         moderatorId,
         status,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -543,7 +548,7 @@ private async removeMemberFromCommunity(
       return;
     }
 
-    if (!moderatorId) {
+    if (!moderatorId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -555,6 +560,7 @@ private async removeMemberFromCommunity(
       communityId,
       targetUserId,
       moderatorId,
+      req.user.role,
     );
 
     if (!result.isSuccess) {

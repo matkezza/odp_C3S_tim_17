@@ -110,7 +110,7 @@ export class PostRepository implements IPostRepository {
     communityId: number,
     query: GetCommunityPostsQueryDto,
   ): Promise<PostDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];
@@ -232,9 +232,8 @@ export class PostRepository implements IPostRepository {
       db.conn.release();
     }
   }
-
-  async getFeedPosts(userId: number): Promise<PostDto[]> {
-    const db = await this.db.getReadConnection();
+  async getFeedPosts(currentUserId: number): Promise<PostDto[]> {
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];
@@ -254,7 +253,7 @@ export class PostRepository implements IPostRepository {
         p.created_at,
         p.updated_at,
         COUNT(DISTINCT pl.user_id) AS like_count,
-        COUNT(DISTINCT cmts.id) AS comment_count,
+        COUNT(DISTINCT c.id) AS comment_count,
         COALESCE(
           GROUP_CONCAT(
             DISTINCT CONCAT(t.id, ':', t.name)
@@ -263,45 +262,25 @@ export class PostRepository implements IPostRepository {
           ),
           ''
         ) AS tags
-      FROM (
-        SELECT p1.id
-        FROM posts p1
-        INNER JOIN community_members cm
-          ON cm.community_id = p1.community_id
-          AND cm.user_id = ?
-          AND cm.status = 'active'
-
-        UNION
-
-        SELECT p2.id
-        FROM posts p2
-        INNER JOIN user_follows uf
-          ON uf.following_id = p2.author_id
-          AND uf.follower_id = ?
-        INNER JOIN communities co
-          ON co.id = p2.community_id
-        WHERE co.type = 'public'
-          OR EXISTS (
-            SELECT 1
-            FROM community_members cm2
-            WHERE cm2.community_id = p2.community_id
-              AND cm2.user_id = ?
-              AND cm2.status = 'active'
-          )
-      ) feed_posts
-      INNER JOIN posts p
-        ON p.id = feed_posts.id
+      FROM posts p
       INNER JOIN users u
         ON u.id = p.author_id
+      INNER JOIN communities co
+        ON co.id = p.community_id
+      LEFT JOIN community_members cm
+        ON cm.community_id = p.community_id
+        AND cm.user_id = ?
       LEFT JOIN post_likes pl
         ON pl.post_id = p.id
-      LEFT JOIN comments cmts
-        ON cmts.post_id = p.id
-        AND cmts.is_deleted = FALSE
+      LEFT JOIN comments c
+        ON c.post_id = p.id
+        AND c.is_deleted = FALSE
       LEFT JOIN post_tags pt
         ON pt.post_id = p.id
       LEFT JOIN tags t
         ON t.id = pt.tag_id
+      WHERE co.type = 'public'
+         OR cm.status = 'active'
       GROUP BY
         p.id,
         p.community_id,
@@ -313,8 +292,9 @@ export class PostRepository implements IPostRepository {
         p.created_at,
         p.updated_at
       ORDER BY p.created_at DESC
+      LIMIT 50
       `,
-        [userId, userId, userId],
+        [currentUserId],
       );
 
       return rows.map((row) => this.mapPost(row));
@@ -330,7 +310,7 @@ export class PostRepository implements IPostRepository {
     postId: number,
     currentUserId: number,
   ): Promise<PostDetailsWithAccessDto> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return this.emptyPostDetails();

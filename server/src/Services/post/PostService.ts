@@ -10,6 +10,7 @@ import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../Domain/DTOs/post/GetCommunityPostsQueryDto";
 import { PostDetailsDto } from "../../Domain/DTOs/post/PostDetailsDto";
 import { CommunityType } from "../../Domain/enums/CommunityType";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class PostService implements IPostService {
   public constructor(
@@ -21,6 +22,7 @@ export class PostService implements IPostService {
   async createPost(
     data: CreatePostDto,
     authorId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<number, PostError>> {
     if (
       !this.isValidId(data.communityId) ||
@@ -35,13 +37,17 @@ export class PostService implements IPostService {
       return Result.fail(PostError.CommunityNotFound);
     }
 
-    const membership = await this.communityRepo.findMembership(
-      data.communityId,
-      authorId,
-    );
+    const isAdmin = currentUserRole === UserRole.ADMIN;
 
-    if (membership.userId === 0 || membership.status !== "active") {
-      return Result.fail(PostError.NotCommunityMember);
+    if (!isAdmin) {
+      const membership = await this.communityRepo.findMembership(
+        data.communityId,
+        authorId,
+      );
+
+      if (membership.userId === 0 || membership.status !== "active") {
+        return Result.fail(PostError.NotCommunityMember);
+      }
     }
 
     const postId = await this.postRepo.createPost(
@@ -76,6 +82,7 @@ export class PostService implements IPostService {
   async getCommunityPosts(
     communityId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>> {
     if (!this.isValidId(communityId)) {
@@ -88,7 +95,9 @@ export class PostService implements IPostService {
       return Result.fail(PostError.CommunityNotFound);
     }
 
-    if (community.type === CommunityType.PRIVATE) {
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
+    if (community.type === CommunityType.PRIVATE && !isAdmin) {
       const membership = await this.communityRepo.findMembership(
         communityId,
         currentUserId,
@@ -107,6 +116,7 @@ export class PostService implements IPostService {
   async getPostDetails(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<PostDetailsDto, PostError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(PostError.InvalidPostId);
@@ -118,22 +128,30 @@ export class PostService implements IPostService {
       return Result.fail(PostError.PostNotFound);
     }
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active"
+      post.currentMemberStatus !== "active" &&
+      !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);
     }
 
     const { communityType, currentMemberStatus, ...postDetails } = post;
 
-    return Result.ok(postDetails);
+    return Result.ok({
+      ...postDetails,
+      canEdit: isAdmin || postDetails.canEdit,
+      canDelete: isAdmin || postDetails.canDelete,
+    });
   }
 
   async updatePost(
     postId: number,
     data: UpdatePostDto,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostError>> {
     if (
       !this.isValidId(postId) ||
@@ -148,14 +166,17 @@ export class PostService implements IPostService {
       return Result.fail(PostError.PostNotFound);
     }
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active"
+      post.currentMemberStatus !== "active" &&
+      !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);
     }
 
-    if (!post.canEdit) {
+    if (!isAdmin && !post.canEdit) {
       return Result.fail(PostError.UpdateForbidden);
     }
 
@@ -188,6 +209,7 @@ export class PostService implements IPostService {
   async deletePost(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(PostError.InvalidPostId);
@@ -199,14 +221,17 @@ export class PostService implements IPostService {
       return Result.fail(PostError.PostNotFound);
     }
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active"
+      post.currentMemberStatus !== "active" &&
+      !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);
     }
 
-    if (!post.canDelete) {
+    if (!isAdmin && !post.canDelete) {
       return Result.fail(PostError.DeleteForbidden);
     }
 

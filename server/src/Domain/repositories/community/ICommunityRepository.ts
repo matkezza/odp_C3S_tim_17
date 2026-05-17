@@ -40,6 +40,8 @@ export interface ICommunityRepository {
 
   findAllPublic(): Promise<CommunityDto[]>;
 
+  findAll(): Promise<CommunityDto[]>;
+
   findMembersByCommunityId(communityId: number): Promise<CommunityMemberDTO[]>;
 
   removeMember(communityId: number, userId: number): Promise<boolean>;

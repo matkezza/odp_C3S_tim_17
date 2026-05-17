@@ -12,6 +12,8 @@ export interface IPostRepository {
     query: GetCommunityPostsQueryDto,
   ): Promise<PostDto[]>;
 
+  getFeedPosts(currentUserId: number): Promise<PostDto[]>;
+
   findDetailsById(
     postId: number,
     currentUserId: number,
@@ -20,6 +22,4 @@ export interface IPostRepository {
   updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 
   deletePost(postId: number): Promise<boolean>;
-
-  getFeedPosts(userId: number): Promise<PostDto[]>;
 }
