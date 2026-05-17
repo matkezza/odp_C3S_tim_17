@@ -79,6 +79,7 @@ export class CommentRepository implements ICommentRepository {
         const isDeleted = Boolean(row.is_deleted);
         const isProblematic = Boolean(row.is_problematic);
 
+        
         return {
           id: Number(row.id),
           postId: Number(row.post_id),
@@ -91,6 +92,7 @@ export class CommentRepository implements ICommentRepository {
           likeCount: Number(row.like_count ?? 0),
           isLiked: Number(row.is_liked ?? 0) === 1,
           canDelete: authorId === currentUserId && !isDeleted,
+          canEdit: authorId === currentUserId && !isDeleted,
           canMarkProblematic: isModerator && !isDeleted && !isProblematic,
           createdAt: new Date(row.created_at),
           replies: [],
@@ -183,10 +185,7 @@ export class CommentRepository implements ICommentRepository {
     }
   }
 
-  async isRootCommentOnPost(
-    commentId: number,
-    postId: number,
-  ): Promise<boolean> {
+  async isCommentOnPost(commentId: number, postId: number): Promise<boolean> {
     const db = await this.db.getReadConnection();
 
     if (!db) {
@@ -196,19 +195,19 @@ export class CommentRepository implements ICommentRepository {
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-        SELECT id
-        FROM comments
-        WHERE id = ?
-          AND post_id = ?
-          AND parent_id IS NULL
-        LIMIT 1
-        `,
+      SELECT id
+      FROM comments
+      WHERE id = ?
+        AND post_id = ?
+        AND is_deleted = FALSE
+      LIMIT 1
+      `,
         [commentId, postId],
       );
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("CommentRepository", "isRootCommentOnPost failed", err);
+      this.logger.error("CommentRepository", "isCommentOnPost failed", err);
       return false;
     } finally {
       db.conn.release();
@@ -243,7 +242,10 @@ export class CommentRepository implements ICommentRepository {
     }
   }
 
-  async markCommentProblematic(commentId: number): Promise<boolean> {
+  async updateCommentContent(
+    commentId: number,
+    content: string,
+  ): Promise<boolean> {
     const db = await this.db.getWriteConnection();
 
     if (!db) {
@@ -253,18 +255,53 @@ export class CommentRepository implements ICommentRepository {
     try {
       const [result] = await db.conn.execute<ResultSetHeader>(
         `
-        UPDATE comments
-        SET is_problematic = TRUE
-        WHERE id = ?
-        `,
-        [commentId],
+      UPDATE comments
+      SET content = ?
+      WHERE id = ?
+        AND is_deleted = FALSE
+      `,
+        [content, commentId],
       );
 
       return result.affectedRows > 0;
     } catch (err) {
       this.logger.error(
         "CommentRepository",
-        "markCommentProblematic failed",
+        "updateCommentContent failed",
+        err,
+      );
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async updateCommentProblematicStatus(
+    commentId: number,
+    isProblematic: boolean,
+  ): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      UPDATE comments
+      SET is_problematic = ?
+      WHERE id = ?
+        AND is_deleted = FALSE
+      `,
+        [isProblematic, commentId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error(
+        "CommentRepository",
+        "updateCommentProblematicStatus failed",
         err,
       );
       return false;

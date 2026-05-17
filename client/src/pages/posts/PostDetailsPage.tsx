@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
@@ -7,16 +7,24 @@ import type {
   PostCommentDto,
 } from "../../models/posts/PostTypes";
 
+type CommentSortOption = "oldest" | "newest" | "likes";
+
 type CommentCardProps = {
   comment: PostCommentDto;
   depth: number;
   replyingToId: number | null;
   replyText: string;
+  editingCommentId: number | null;
+  editText: string;
   actionLoadingId: number | null;
   onStartReply: (commentId: number) => void;
   onCancelReply: () => void;
   onReplyTextChange: (value: string) => void;
   onSubmitReply: (commentId: number) => Promise<void>;
+  onStartEdit: (comment: PostCommentDto) => void;
+  onCancelEdit: () => void;
+  onEditTextChange: (value: string) => void;
+  onSubmitEdit: (commentId: number) => Promise<void>;
   onDelete: (commentId: number) => Promise<void>;
   onMarkProblematic: (commentId: number) => Promise<void>;
   onToggleLike: (comment: PostCommentDto) => Promise<void>;
@@ -27,19 +35,26 @@ function CommentCard({
   depth,
   replyingToId,
   replyText,
+  editingCommentId,
+  editText,
   actionLoadingId,
   onStartReply,
   onCancelReply,
   onReplyTextChange,
   onSubmitReply,
+  onStartEdit,
+  onCancelEdit,
+  onEditTextChange,
+  onSubmitEdit,
   onDelete,
   onMarkProblematic,
   onToggleLike,
 }: CommentCardProps) {
-  const isReply = depth > 0;
   const isReplyFormOpen = replyingToId === comment.id;
+  const isEditFormOpen = editingCommentId === comment.id;
   const isLoading = actionLoadingId === comment.id;
-  const canReply = !isReply && !comment.isDeleted;
+  const canReply = !comment.isDeleted;
+  const canEdit = !comment.isDeleted && Boolean(comment.canEdit);
 
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 p-4">
@@ -82,7 +97,7 @@ function CommentCard({
             {comment.isLiked ? "Unlike" : "Like"} · {comment.likeCount}
           </button>
 
-          {canReply && (
+          {canReply && depth === 0 && (
             <button
               type="button"
               onClick={() => onStartReply(comment.id)}
@@ -90,6 +105,17 @@ function CommentCard({
               className="rounded-lg border border-white/10 px-3 py-1 text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Reply
+            </button>
+          )}
+
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => onStartEdit(comment)}
+              disabled={isLoading}
+              className="rounded-lg border border-white/10 px-3 py-1 text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Edit
             </button>
           )}
 
@@ -117,13 +143,44 @@ function CommentCard({
         </div>
       </div>
 
-      <p
-        className={`mt-3 whitespace-pre-wrap text-sm leading-6 ${
-          comment.isDeleted ? "italic text-white/40" : "text-white/70"
-        }`}
-      >
-        {comment.content}
-      </p>
+      {isEditFormOpen ? (
+        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
+          <textarea
+            value={editText}
+            onChange={(event) => onEditTextChange(event.target.value)}
+            placeholder="Edit comment..."
+            className="min-h-20 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/30"
+          />
+
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => onSubmitEdit(comment.id)}
+              disabled={isLoading}
+              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Save
+            </button>
+
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              disabled={isLoading}
+              className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p
+          className={`mt-3 whitespace-pre-wrap text-sm leading-6 ${
+            comment.isDeleted ? "italic text-white/40" : "text-white/70"
+          }`}
+        >
+          {comment.content}
+        </p>
+      )}
 
       {isReplyFormOpen && (
         <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3">
@@ -165,11 +222,17 @@ function CommentCard({
               depth={depth + 1}
               replyingToId={replyingToId}
               replyText={replyText}
+              editingCommentId={editingCommentId}
+              editText={editText}
               actionLoadingId={actionLoadingId}
               onStartReply={onStartReply}
               onCancelReply={onCancelReply}
               onReplyTextChange={onReplyTextChange}
               onSubmitReply={onSubmitReply}
+              onStartEdit={onStartEdit}
+              onCancelEdit={onCancelEdit}
+              onEditTextChange={onEditTextChange}
+              onSubmitEdit={onSubmitEdit}
               onDelete={onDelete}
               onMarkProblematic={onMarkProblematic}
               onToggleLike={onToggleLike}
@@ -185,6 +248,37 @@ function countComments(comments: PostCommentDto[]): number {
   return comments.reduce((total, comment) => {
     return total + 1 + countComments(comment.replies);
   }, 0);
+}
+
+function sortCommentTree(
+  comments: PostCommentDto[],
+  sortOption: CommentSortOption,
+): PostCommentDto[] {
+  const sortedComments = [...comments].sort((firstComment, secondComment) => {
+    const firstCreatedAt = new Date(firstComment.createdAt).getTime();
+    const secondCreatedAt = new Date(secondComment.createdAt).getTime();
+
+    if (sortOption === "newest") {
+      return (
+        secondCreatedAt - firstCreatedAt || secondComment.id - firstComment.id
+      );
+    }
+
+    if (sortOption === "likes") {
+      return (
+        secondComment.likeCount - firstComment.likeCount ||
+        secondCreatedAt - firstCreatedAt ||
+        secondComment.id - firstComment.id
+      );
+    }
+
+    return firstCreatedAt - secondCreatedAt || firstComment.id - secondComment.id;
+  });
+
+  return sortedComments.map((comment) => ({
+    ...comment,
+    replies: sortCommentTree(comment.replies, sortOption),
+  }));
 }
 
 function updateCommentTree(
@@ -216,13 +310,19 @@ export default function PostDetailsPage() {
   const [deleting, setDeleting] = useState(false);
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editText, setEditText] = useState("");
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
+  const [commentSort, setCommentSort] = useState<CommentSortOption>("oldest");
 
   const postId = Number(id);
 
-  const loadPost = async () => {
+  const loadPost = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) {
+        setLoading(true);
+      }
+
       setError("");
 
       if (!Number.isInteger(postId) || postId <= 0) {
@@ -253,7 +353,9 @@ export default function PostDetailsPage() {
     } catch {
       setError("Failed to load post");
     } finally {
-      setLoading(false);
+      if (showSpinner) {
+        setLoading(false);
+      }
     }
   };
 
@@ -310,7 +412,7 @@ export default function PostDetailsPage() {
       }
 
       setCommentText("");
-      await loadPost();
+      await loadPost(false);
     } catch {
       setError("Failed to add comment");
     }
@@ -341,7 +443,7 @@ export default function PostDetailsPage() {
 
       setReplyText("");
       setReplyingToId(null);
-      await loadPost();
+      await loadPost(false);
     } catch {
       setError("Failed to add reply");
     } finally {
@@ -371,9 +473,78 @@ export default function PostDetailsPage() {
         return;
       }
 
-      await loadPost();
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments,
+            commentId,
+            (currentComment) => ({
+              ...currentComment,
+              content: "[komentar obrisan]",
+              isDeleted: true,
+              canDelete: false,
+              canMarkProblematic: false,
+            }),
+          ),
+        };
+      });
     } catch {
       setError("Failed to delete comment");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleSubmitEditComment = async (commentId: number) => {
+    if (!post) {
+      return;
+    }
+
+    const trimmedContent = editText.trim();
+
+    if (trimmedContent.length === 0) {
+      setError("Comment cannot be empty");
+      return;
+    }
+
+    try {
+      setActionLoadingId(commentId);
+      setError("");
+
+      const response = await commentApi.updateContent(commentId, trimmedContent);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to update comment");
+        return;
+      }
+
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments,
+            commentId,
+            (currentComment) => ({
+              ...currentComment,
+              content: trimmedContent,
+            }),
+          ),
+        };
+      });
+
+      setEditingCommentId(null);
+      setEditText("");
+    } catch {
+      setError("Failed to update comment");
     } finally {
       setActionLoadingId(null);
     }
@@ -395,15 +566,30 @@ export default function PostDetailsPage() {
         return;
       }
 
-      await loadPost();
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments,
+            commentId,
+            (currentComment) => ({
+              ...currentComment,
+              isProblematic: true,
+              canMarkProblematic: false,
+            }),
+          ),
+        };
+      });
     } catch {
       setError("Failed to mark comment");
     } finally {
       setActionLoadingId(null);
     }
   };
-
-  
 
   const handleToggleCommentLike = async (comment: PostCommentDto) => {
     if (!post || comment.isDeleted) {
@@ -449,6 +635,14 @@ export default function PostDetailsPage() {
       setActionLoadingId(null);
     }
   };
+
+  const sortedComments = useMemo(() => {
+    if (!post) {
+      return [];
+    }
+
+    return sortCommentTree(post.comments, commentSort);
+  }, [post, commentSort]);
 
   if (loading) {
     return <main className="p-6 text-white">Loading post...</main>;
@@ -572,7 +766,29 @@ export default function PostDetailsPage() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold">Comments</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">Comments</h2>
+            <p className="mt-1 text-sm text-white/45">
+              {post.commentCount} total
+            </p>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-white/60">
+            Sort
+            <select
+              value={commentSort}
+              onChange={(event) =>
+                setCommentSort(event.target.value as CommentSortOption)
+              }
+              className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white outline-none hover:bg-zinc-900"
+            >
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+              <option value="likes">Most liked</option>
+            </select>
+          </label>
+        </div>
 
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
@@ -594,18 +810,22 @@ export default function PostDetailsPage() {
         </div>
 
         <div className="mt-6 space-y-4">
-          {post.comments.length > 0 ? (
-            post.comments.map((comment) => (
+          {sortedComments.length > 0 ? (
+            sortedComments.map((comment) => (
               <CommentCard
                 key={comment.id}
                 comment={comment}
                 depth={0}
                 replyingToId={replyingToId}
                 replyText={replyText}
+                editingCommentId={editingCommentId}
+                editText={editText}
                 actionLoadingId={actionLoadingId}
                 onStartReply={(commentId) => {
                   setReplyingToId(commentId);
                   setReplyText("");
+                  setEditingCommentId(null);
+                  setEditText("");
                 }}
                 onCancelReply={() => {
                   setReplyingToId(null);
@@ -613,6 +833,18 @@ export default function PostDetailsPage() {
                 }}
                 onReplyTextChange={setReplyText}
                 onSubmitReply={handleSubmitReply}
+                onStartEdit={(comment) => {
+                  setEditingCommentId(comment.id);
+                  setEditText(comment.content);
+                  setReplyingToId(null);
+                  setReplyText("");
+                }}
+                onCancelEdit={() => {
+                  setEditingCommentId(null);
+                  setEditText("");
+                }}
+                onEditTextChange={setEditText}
+                onSubmitEdit={handleSubmitEditComment}
                 onDelete={handleDeleteComment}
                 onMarkProblematic={handleMarkProblematic}
                 onToggleLike={handleToggleCommentLike}

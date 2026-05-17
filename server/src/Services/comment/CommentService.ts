@@ -1,4 +1,4 @@
-import { ICommentService } from "../../Domain/services/comment/ICommentService";
+import { CommentPatchPayload, ICommentService, } from "../../Domain/services/comment/ICommentService";
 import { ICommentRepository } from "../../Domain/repositories/comment/ICommentRepository";
 import { IPostRepository } from "../../Domain/repositories/post/IPostRepository";
 import { ICommunityRepository } from "../../Domain/repositories/community/ICommunityRepository";
@@ -68,7 +68,7 @@ export class CommentService implements ICommentService {
         return Result.fail(CommentError.InvalidParentComment);
       }
 
-      const parentCommentExists = await this.commentRepo.isRootCommentOnPost(
+      const parentCommentExists = await this.commentRepo.isCommentOnPost(
         parentId,
         postId,
       );
@@ -135,38 +135,56 @@ export class CommentService implements ICommentService {
     return Result.ok(true);
   }
 
-  async markCommentProblematic(
-    commentId: number,
-    currentUserId: number,
-  ): Promise<Result<boolean, CommentError>> {
-    const validation = await this.validateCommentAction(
+  async patchComment(
+  commentId: number,
+  currentUserId: number,
+  payload: CommentPatchPayload,
+): Promise<Result<boolean, CommentError>> {
+  const wantsContentUpdate = payload.content !== undefined;
+  const wantsProblematicUpdate = payload.isProblematic !== undefined;
+
+  if (wantsContentUpdate === wantsProblematicUpdate) {
+    return Result.fail(CommentError.InvalidCommentPatch);
+  }
+
+  const validation = await this.validateCommentAction(
+    commentId,
+    currentUserId,
+  );
+
+  if (!validation.isSuccess) {
+    return validation;
+  }
+
+  const { comment, post } = validation.value;
+
+  if (comment.isDeleted) {
+    return Result.fail(CommentError.CommentNotFound);
+  }
+
+  if (wantsContentUpdate) {
+    if (comment.authorId !== currentUserId) {
+      return Result.fail(CommentError.CommentEditForbidden);
+    }
+
+    const trimmedContent = payload.content?.trim() ?? "";
+
+    if (trimmedContent.length < 1 || trimmedContent.length > 2000) {
+      return Result.fail(CommentError.InvalidCommentContent);
+    }
+
+    const updated = await this.commentRepo.updateCommentContent(
       commentId,
-      currentUserId,
+      trimmedContent,
     );
 
-    if (!validation.isSuccess) {
-      return validation;
-    }
-
-    const post = validation.value.post;
-    const isModerator = await this.communityRepo.isModerator(
-      post.communityId,
-      currentUserId,
-    );
-
-    if (!isModerator) {
-      return Result.fail(CommentError.CommentMarkForbidden);
-    }
-
-    const marked = await this.commentRepo.markCommentProblematic(commentId);
-
-    if (!marked) {
-      return Result.fail(CommentError.CommentMarkFailed);
+    if (!updated) {
+      return Result.fail(CommentError.CommentUpdateFailed);
     }
 
     const auditCreated = await this.auditRepo.createLog(
       currentUserId,
-      "MARK_COMMENT_PROBLEMATIC",
+      "UPDATE_COMMENT_CONTENT",
       "comment",
       commentId,
     );
@@ -177,6 +195,40 @@ export class CommentService implements ICommentService {
 
     return Result.ok(true);
   }
+
+  const isModerator = await this.communityRepo.isModerator(
+    post.communityId,
+    currentUserId,
+  );
+
+  if (!isModerator) {
+    return Result.fail(CommentError.CommentMarkForbidden);
+  }
+
+  const updated = await this.commentRepo.updateCommentProblematicStatus(
+    commentId,
+    Boolean(payload.isProblematic),
+  );
+
+  if (!updated) {
+    return Result.fail(CommentError.CommentMarkFailed);
+  }
+
+  const auditCreated = await this.auditRepo.createLog(
+    currentUserId,
+    Boolean(payload.isProblematic)
+      ? "MARK_COMMENT_PROBLEMATIC"
+      : "UNMARK_COMMENT_PROBLEMATIC",
+    "comment",
+    commentId,
+  );
+
+  if (!auditCreated) {
+    return Result.fail(CommentError.AuditLogFailed);
+  }
+
+  return Result.ok(true);
+}
 
   async likeComment(
     commentId: number,

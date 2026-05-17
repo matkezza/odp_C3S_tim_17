@@ -351,16 +351,18 @@ export class PostRepository implements IPostRepository {
           p.media_url,
           p.created_at,
           p.updated_at,
+          (
+            SELECT COUNT(*)
+            FROM comments c
+            WHERE c.post_id = p.id
+              AND c.is_deleted = FALSE
+          ) AS comment_count,
           cm.status AS current_member_status,
           CASE
             WHEN p.author_id = ? THEN 1
             WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
             ELSE 0
-            END AS can_manage,
-            CASE
-            WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
-            ELSE 0
-            END AS is_moderator
+          END AS can_manage
         FROM posts p
         INNER JOIN users u
           ON u.id = p.author_id

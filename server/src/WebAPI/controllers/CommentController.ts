@@ -17,11 +17,7 @@ export class CommentController {
 
     this.router.delete("/:id", authenticate, this.softDeleteComment.bind(this));
 
-    this.router.patch(
-      "/:id/problematic",
-      authenticate,
-      this.markCommentProblematic.bind(this),
-    );
+    this.router.patch("/:id", authenticate, this.patchComment.bind(this));
 
     this.router.post("/:id/like", authenticate, this.likeComment.bind(this));
 
@@ -81,7 +77,9 @@ export class CommentController {
       const postId = Number(req.body.postId ?? req.body.post_id);
       const content =
         typeof req.body.content === "string" ? req.body.content : "";
-      const parentId = this.getParentId(req.body.parentId ?? req.body.parent_id);
+      const parentId = this.getParentId(
+        req.body.parentId ?? req.body.parent_id,
+      );
 
       if (!currentUserId) {
         res.status(401).json({
@@ -178,13 +176,19 @@ export class CommentController {
     }
   }
 
-  private async markCommentProblematic(
-    req: Request,
-    res: Response,
-  ): Promise<void> {
+  private async patchComment(req: Request, res: Response): Promise<void> {
     try {
       const commentId = Number(req.params.id);
       const currentUserId = req.user?.id;
+
+      const payload = {
+        content:
+          typeof req.body.content === "string" ? req.body.content : undefined,
+        isProblematic:
+          typeof req.body.isProblematic === "boolean"
+            ? req.body.isProblematic
+            : undefined,
+      };
 
       if (!currentUserId) {
         res.status(401).json({
@@ -202,9 +206,10 @@ export class CommentController {
         return;
       }
 
-      const result = await this.commentService.markCommentProblematic(
+      const result = await this.commentService.patchComment(
         commentId,
         currentUserId,
+        payload,
       );
 
       if (!result.isSuccess) {
@@ -212,15 +217,20 @@ export class CommentController {
         return;
       }
 
+      const message =
+        payload.content !== undefined
+          ? "Comment updated successfully"
+          : "Comment problematic status updated";
+
       res.status(200).json({
         success: true,
         data: result.value,
-        message: "Comment marked as problematic",
+        message,
       });
     } catch {
       res.status(500).json({
         success: false,
-        message: "Failed to mark comment",
+        message: "Failed to patch comment",
       });
     }
   }
@@ -340,6 +350,7 @@ export class CommentController {
 
       case CommentError.AccessDenied:
       case CommentError.CommentDeleteForbidden:
+      case CommentError.CommentEditForbidden:
       case CommentError.CommentMarkForbidden:
         return 403;
 
@@ -347,11 +358,13 @@ export class CommentController {
       case CommentError.InvalidCommentId:
       case CommentError.InvalidCommentContent:
       case CommentError.InvalidParentComment:
+      case CommentError.InvalidCommentPatch:
         return 400;
 
       case CommentError.CommentCreateFailed:
       case CommentError.CommentDeleteFailed:
       case CommentError.CommentMarkFailed:
+      case CommentError.CommentUpdateFailed:
       case CommentError.CommentLikeFailed:
       case CommentError.CommentUnlikeFailed:
       case CommentError.AuditLogFailed:
@@ -378,7 +391,7 @@ export class CommentController {
         return "Comment content must be between 1 and 2000 characters";
 
       case CommentError.InvalidParentComment:
-        return "Invalid parent comment. Replies are allowed only on root comments from the same post";
+        return "Invalid parent comment. Parent comment must belong to the same post";
 
       case CommentError.CommentCreateFailed:
         return "Failed to create comment";
@@ -391,6 +404,15 @@ export class CommentController {
 
       case CommentError.CommentDeleteFailed:
         return "Failed to delete comment";
+
+      case CommentError.InvalidCommentPatch:
+        return "Send exactly one patch field: content or isProblematic";
+
+      case CommentError.CommentEditForbidden:
+        return "Only comment author can edit this comment";
+
+      case CommentError.CommentUpdateFailed:
+        return "Failed to update comment";
 
       case CommentError.CommentMarkForbidden:
         return "Only a moderator can mark a comment as problematic";

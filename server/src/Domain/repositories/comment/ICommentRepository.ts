@@ -19,11 +19,16 @@ export interface ICommentRepository {
 
   findCommentById(commentId: number): Promise<CommentAccessDto>;
 
-  isRootCommentOnPost(commentId: number, postId: number): Promise<boolean>;
+  isCommentOnPost(commentId: number, postId: number): Promise<boolean>;
 
   softDeleteComment(commentId: number): Promise<boolean>;
 
-  markCommentProblematic(commentId: number): Promise<boolean>;
+  updateCommentContent(commentId: number, content: string): Promise<boolean>;
+
+  updateCommentProblematicStatus(
+    commentId: number,
+    isProblematic: boolean,
+  ): Promise<boolean>;
 
   likeComment(commentId: number, userId: number): Promise<boolean>;
 

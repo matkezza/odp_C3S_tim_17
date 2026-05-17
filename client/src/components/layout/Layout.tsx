@@ -2,15 +2,13 @@ import { type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 
-// TODO: Update nav items to match your routes and roles
 const userNav = [
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/communities", label: "Communities", icon: "◎" },
 ];
-  // add more user routes here
 
 const adminNav = [
-  { to: "/admin", label: "Dashboard", icon: "⬡" },
+  { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
   { to: "/communities", label: "Communities", icon: "◌" },
 ];
@@ -18,32 +16,60 @@ const adminNav = [
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const nav = user?.role === "admin" ? adminNav : userNav;
+
+  const isAdmin = user?.role === "admin";
+  const nav = isAdmin ? adminNav : userNav;
 
   return (
     <div className="flex min-h-screen bg-[#080808]">
-      <aside className="w-56 shrink-0 border-r border-white/5 flex flex-col bg-[#0d0d0d]">
-        {/* Logo */}
-        <div className="px-5 h-16 flex items-center border-b border-white/5 gap-3">
-          <div className="w-7 h-7 rounded-lg bg-white/8 border border-white/12 flex items-center justify-center">
-            <span className="text-white/50 text-xs">◈</span>
+      <aside
+        className={`flex w-60 shrink-0 flex-col border-r ${
+          isAdmin
+            ? "border-amber-500/10 bg-[#100d08]"
+            : "border-white/5 bg-[#0d0d0d]"
+        }`}
+      >
+        <div className="flex h-16 items-center gap-3 border-b border-white/5 px-5">
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+              isAdmin
+                ? "border-amber-400/20 bg-amber-500/10"
+                : "border-white/12 bg-white/8"
+            }`}
+          >
+            <span
+              className={
+                isAdmin ? "text-xs text-amber-300" : "text-xs text-white/50"
+              }
+            >
+              {isAdmin ? "⭐" : "◈"}
+            </span>
           </div>
+
           <div>
-            {/* TODO: Replace with your app name */}
-            <p className="text-sm font-semibold text-white tracking-tight">PulseNet</p>
-            <p className="text-[10px] text-white/25 uppercase tracking-widest">{user?.role}</p>
+            <p className="text-sm font-semibold tracking-tight text-white">
+              {isAdmin ? "PulseNet Admin" : "PulseNet"}
+            </p>
+
+            <p className="text-[10px] uppercase tracking-widest text-white/25">
+              {user?.role}
+            </p>
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 py-4 px-3 flex flex-col gap-0.5">
+        <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
           {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${
+                `flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-all ${
                   isActive
-                    ? "bg-white/8 text-white border border-white/12"
-                    : "text-white/35 hover:text-white/70 hover:bg-white/4 border border-transparent"
+                    ? isAdmin
+                      ? "border-amber-400/20 bg-amber-500/10 text-amber-100"
+                      : "border-white/12 bg-white/8 text-white"
+                    : "border-transparent text-white/35 hover:bg-white/4 hover:text-white/70"
                 }`
               }
             >
@@ -53,25 +79,36 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        {/* User */}
         <div className="border-t border-white/5 px-4 py-4">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-7 h-7 rounded-full bg-white/6 border border-white/10 flex items-center justify-center">
-              <span className="text-xs text-white/40 font-medium">{user?.username?.[0]?.toUpperCase()}</span>
+          <div className="mb-3 flex items-center gap-3">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/6">
+              <span className="text-xs font-medium text-white/40">
+                {user?.username?.[0]?.toUpperCase()}
+              </span>
             </div>
+
             <div className="min-w-0">
-              <p className="text-xs font-medium text-white/70 truncate">{user?.username}</p>
+              <p className="truncate text-xs font-medium text-white/70">
+                {user?.username}
+              </p>
             </div>
           </div>
-          <button onClick={() => { logout(); navigate("/login"); }}
-            className="text-xs text-white/20 hover:text-white/50 transition-colors w-full text-left">
+
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate("/login");
+            }}
+            className="w-full text-left text-xs text-white/20 transition-colors hover:text-white/50"
+          >
             Sign out →
           </button>
         </div>
       </aside>
 
       <main className="flex-1 overflow-auto">
-        <div className="max-w-5xl mx-auto px-8 py-8">{children}</div>
+        <div className="mx-auto max-w-6xl px-8 py-8">{children}</div>
       </main>
     </div>
   );
