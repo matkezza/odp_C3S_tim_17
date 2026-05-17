@@ -7,12 +7,132 @@ import {
   IUserRepository,
   CreateRegisteredUserData,
 } from "../../../Domain/repositories/users/IUserRepository";
+import { Result } from "../../../Domain/common/Result";
 
 export class UserRepository implements IUserRepository {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+  async followUser(followerId: number, followingId: number): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `
+      INSERT INTO user_follows (follower_id, following_id)
+      VALUES (?, ?)
+      `,
+        [followerId, followingId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "followUser failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
+  async unfollowUser(
+    followerId: number,
+    followingId: number,
+  ): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `
+      DELETE FROM user_follows
+      WHERE follower_id = ?
+        AND following_id = ?
+      `,
+        [followerId, followingId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "unfollowUser failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
+  async isFollowing(followerId: number, followingId: number): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT 1
+      FROM user_follows
+      WHERE follower_id = ?
+        AND following_id = ?
+      LIMIT 1
+      `,
+        [followerId, followingId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "unfollowUser failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
+  async countFollowers(userId: number): Promise<number> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return 0;
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT COUNT(*) AS count
+      FROM user_follows
+      WHERE following_id = ?
+      `,
+        [userId],
+      );
+
+      return Number(rows[0]?.count ?? 0);
+    } catch (err) {
+      this.logger.error("UserRepository", "countFollowers failed", err);
+      return 0;
+    } finally {
+      res.conn.release();
+    }
+  }
+  async countFollowing(userId: number): Promise<number> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return 0;
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT COUNT(*) AS count
+      FROM user_follows
+      WHERE follower_id = ?
+      `,
+        [userId],
+      );
+
+      return Number(rows[0]?.count ?? 0);
+    } catch (err) {
+      this.logger.error("UserRepository", "countFollowing failed", err);
+      return 0;
+    } finally {
+      res.conn.release();
+    }
+  }
 
   private map(row: any): User {
     return new User(
