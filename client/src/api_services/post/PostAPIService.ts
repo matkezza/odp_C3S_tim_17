@@ -87,4 +87,25 @@ export const postApi = {
 
     return response.data;
   },
+
+  async addComment(postId: number, content: string, parentId: number | null) {
+    const response = await axios.post<{
+      success: boolean;
+      data: {
+        commentId: number;
+      };
+      message?: string;
+    }>(
+      `${BASE}/${postId}/comments`,
+      {
+        content,
+        parentId,
+      },
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
 };

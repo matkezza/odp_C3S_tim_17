@@ -8,6 +8,7 @@ import {
   CreateRegisteredUserData,
 } from "../../../Domain/repositories/users/IUserRepository";
 import { Result } from "../../../Domain/common/Result";
+import { UserProfileDto } from "../../../Domain/DTOs/users/UserProfileDto";
 
 export class UserRepository implements IUserRepository {
   public constructor(
@@ -129,6 +130,52 @@ export class UserRepository implements IUserRepository {
     } catch (err) {
       this.logger.error("UserRepository", "countFollowing failed", err);
       return 0;
+    } finally {
+      res.conn.release();
+    }
+  }
+  async findProfileById(userId: number): Promise<UserProfileDto | null> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return null;
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        id,
+        username,
+        fullName,
+        email,
+        bio,
+        profilePicture
+      FROM users
+      WHERE id = ?
+        AND isActive = 1
+      LIMIT 1
+      `,
+        [userId],
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      const row = rows[0];
+
+      return new UserProfileDto(
+        Number(row.id),
+        row.username ?? "",
+        row.fullName ?? "",
+        row.email ?? "",
+        row.bio ?? "",
+        row.profilePicture ?? "",
+      );
+    } catch (err) {
+      this.logger.error("UserRepository", "findProfileById failed", err);
+      return null;
     } finally {
       res.conn.release();
     }

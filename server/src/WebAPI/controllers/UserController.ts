@@ -48,6 +48,51 @@ export class UserController {
       authenticate,
       this.unfollowUser.bind(this),
     );
+
+    this.router.get(
+      "/users/:id/profile",
+      authenticate,
+      this.getUserProfile.bind(this),
+    );
+  }
+
+  private async getUserProfile(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const targetUserId = Number(req.params.id);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid user id.",
+      });
+      return;
+    }
+
+    const profile = await this.userService.getUserProfile(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!profile) {
+      res.status(404).json({
+        success: false,
+        message: "User profile not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: profile,
+    });
   }
 
   private async followUser(req: Request, res: Response): Promise<void> {

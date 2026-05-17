@@ -5,12 +5,37 @@ import { UserDto } from "../../Domain/DTOs/users/UserDto";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { Result } from "../../Domain/common/Result";
 import { UserError } from "../../Domain/enums/ErrorUser";
+import { UserProfileDto } from "../../Domain/DTOs/users/UserProfileDto";
 
 export class UserService implements IUserService {
   public constructor(
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+  async getUserProfile(
+    currentUserId: number,
+    targetUserId: number,
+  ): Promise<UserProfileDto | null> {
+    if (!this.isValidId(currentUserId) || !this.isValidId(targetUserId)) {
+      return null;
+    }
+
+    const profile = await this.userRepo.findProfileById(targetUserId);
+
+    if (!profile) {
+      return null;
+    }
+
+    profile.followersCount = await this.userRepo.countFollowers(targetUserId);
+    profile.followingCount = await this.userRepo.countFollowing(targetUserId);
+    profile.isOwnProfile = currentUserId === targetUserId;
+
+    profile.isFollowing = profile.isOwnProfile
+      ? false
+      : await this.userRepo.isFollowing(currentUserId, targetUserId);
+
+    return profile;
+  }
   async followUser(
     currentUserId: number,
     targetUserId: number,
