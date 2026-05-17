@@ -20,6 +20,8 @@ export class PostController {
       this.getCommunityPosts.bind(this),
     );
 
+    this.router.get("/feed", authenticate, this.getFeedPosts.bind(this));
+
     this.router.post("/", authenticate, this.createPost.bind(this));
 
     this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
@@ -69,6 +71,37 @@ export class PostController {
       res.status(500).json({
         success: false,
         message: "Failed to create post",
+      });
+    }
+  }
+
+  private async getFeedPosts(req: Request, res: Response): Promise<void> {
+    try {
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const result = await this.postService.getFeedPosts(currentUserId);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load feed posts",
       });
     }
   }

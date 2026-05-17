@@ -39,10 +39,7 @@ export class AuthController {
         return;
       }
 
-      console.log("EOOOOOOOOOOO GAAAAAAAAAA");
       const result = await this.authService.login(identifier, password);
-      console.log(identifier, password);
-      console.log(result);
       if (!result || result.id === 0) {
         res.status(401).json({
           success: false,
@@ -146,8 +143,12 @@ export class AuthController {
     return "";
   }
 
-  private createToken(user: { id: number; username: string; role: string }): string {
-  return Jwt.sign(
+  private createToken(user: {
+    id: number;
+    username: string;
+    role: string;
+  }): string {
+    return Jwt.sign(
       {
         id: user.id,
         username: user.username,
@@ -156,7 +157,7 @@ export class AuthController {
       process.env.JWT_SECRET ?? "",
       {
         expiresIn: "2h",
-      }
+      },
     );
   }
 

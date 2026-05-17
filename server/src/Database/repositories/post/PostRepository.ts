@@ -9,170 +9,170 @@ import { UpdatePostDto } from "../../../Domain/DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../../Domain/DTOs/post/GetCommunityPostsQueryDto";
 
 import {
-    PostDetailsWithAccessDto,
-    PostTagDto,
+  CommentAccessDto,
+  PostCommentDto,
+  PostDetailsWithAccessDto,
+  PostTagDto,
 } from "../../../Domain/DTOs/post/PostDetailsDto";
 
 export class PostRepository implements IPostRepository {
-    public constructor(
-        private readonly db: DbManager,
-        private readonly logger: ILoggerService,
-    ) { }
+  public constructor(
+    private readonly db: DbManager,
+    private readonly logger: ILoggerService,
+  ) {}
 
-    private emptyPostDetails(): PostDetailsWithAccessDto {
-        return {
-            id: 0,
-            communityId: 0,
-            communityName: "",
-            communityType: "public",
-            currentMemberStatus: null,
-            authorId: 0,
-            authorUsername: "",
-            title: "",
-            content: "",
-            mediaUrl: null,
-            createdAt: new Date(0),
-            updatedAt: new Date(0),
-            likeCount: 0,
-            commentCount: 0,
-            tags: [],
-            comments: [],
-            canEdit: false,
-            canDelete: false,
-        };
+  private emptyPostDetails(): PostDetailsWithAccessDto {
+    return {
+      id: 0,
+      communityId: 0,
+      communityName: "",
+      communityType: "public",
+      currentMemberStatus: null,
+      authorId: 0,
+      authorUsername: "",
+      title: "",
+      content: "",
+      mediaUrl: null,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+      likeCount: 0,
+      commentCount: 0,
+      tags: [],
+      comments: [],
+      canEdit: false,
+      canDelete: false,
+    };
+  }
+
+  private mapPost(row: RowDataPacket): PostDto {
+    return new PostDto(
+      Number(row.id),
+      Number(row.community_id),
+      Number(row.author_id),
+      row.author_username ?? "",
+      row.title,
+      row.content,
+      row.media_url ?? null,
+      this.parseTags(row.tags),
+      Number(row.like_count ?? 0),
+      Number(row.comment_count ?? 0),
+      new Date(row.created_at),
+      new Date(row.updated_at),
+    );
+  }
+
+  async createPost(data: CreatePostDto, authorId: number): Promise<number> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return 0;
     }
 
-    private mapPost(row: RowDataPacket): PostDto {
-        return new PostDto(
-            Number(row.id),
-            Number(row.community_id),
-            Number(row.author_id),
-            row.author_username ?? "",
-            row.title,
-            row.content,
-            row.media_url ?? null,
-            this.parseTags(row.tags),
-            Number(row.like_count ?? 0),
-            Number(row.comment_count ?? 0),
-            new Date(row.created_at),
-            new Date(row.updated_at),
-        );
-    }
+    try {
+      await db.conn.beginTransaction();
 
-
-    async createPost(data: CreatePostDto, authorId: number): Promise<number> {
-        const db = await this.db.getWriteConnection();
-
-        if (!db) {
-            return 0;
-        }
-
-        try {
-            await db.conn.beginTransaction();
-
-            const [postResult] = await db.conn.execute<ResultSetHeader>(
-                `
+      const [postResult] = await db.conn.execute<ResultSetHeader>(
+        `
       INSERT INTO posts
       (community_id, author_id, title, content, media_url, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, NOW(), NOW())
       `,
-                [
-                    data.communityId,
-                    authorId,
-                    data.title,
-                    data.content,
-                    data.mediaUrl || null,
-                ],
-            );
+        [
+          data.communityId,
+          authorId,
+          data.title,
+          data.content,
+          data.mediaUrl || null,
+        ],
+      );
 
-            const postId = postResult.insertId;
+      const postId = postResult.insertId;
 
-            if (postId === 0) {
-                await db.conn.rollback();
-                return 0;
-            }
+      if (postId === 0) {
+        await db.conn.rollback();
+        return 0;
+      }
 
-            await this.savePostTags(db.conn, postId, data.tags);
-            await db.conn.commit();
+      await this.savePostTags(db.conn, postId, data.tags);
+      await db.conn.commit();
 
-            return postId;
-        } catch (err) {
-            await db.conn.rollback();
-            this.logger.error("PostRepository", "createPost failed", err);
-            return 0;
-        } finally {
-            db.conn.release();
-        }
+      return postId;
+    } catch (err) {
+      await db.conn.rollback();
+      this.logger.error("PostRepository", "createPost failed", err);
+      return 0;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async findByCommunityId(
+    communityId: number,
+    query: GetCommunityPostsQueryDto,
+  ): Promise<PostDto[]> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return [];
     }
 
+    const orderByMap: Record<string, string> = {
+      createdAt: "p.created_at",
+      title: "p.title",
+      likes: "like_count",
+      comments: "comment_count",
+    };
 
-    async findByCommunityId(
-        communityId: number,
-        query: GetCommunityPostsQueryDto,
-    ): Promise<PostDto[]> {
-        const db = await this.db.getReadConnection();
+    const orderBy = orderByMap[query.sortBy] ?? "p.created_at";
+    const direction = query.sortDirection === "asc" ? "ASC" : "DESC";
 
-        if (!db) {
-            return [];
-        }
+    const pageNumber = Number(query.page);
+    const pageSizeNumber = Number(query.pageSize);
+    const authorIdNumber = Number(query.authorId);
 
-        const orderByMap: Record<string, string> = {
-            createdAt: "p.created_at",
-            title: "p.title",
-            likes: "like_count",
-            comments: "comment_count",
-        };
+    const page =
+      Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
 
-        const orderBy = orderByMap[query.sortBy] ?? "p.created_at";
-        const direction = query.sortDirection === "asc" ? "ASC" : "DESC";
+    const pageSize =
+      Number.isInteger(pageSizeNumber) && pageSizeNumber > 0
+        ? Math.min(pageSizeNumber, 100)
+        : 20;
 
-        const pageNumber = Number(query.page);
-        const pageSizeNumber = Number(query.pageSize);
-        const authorIdNumber = Number(query.authorId);
+    const offset = (page - 1) * pageSize;
 
-        const page =
-            Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+    const search = typeof query.search === "string" ? query.search.trim() : "";
 
-        const pageSize =
-            Number.isInteger(pageSizeNumber) && pageSizeNumber > 0
-                ? Math.min(pageSizeNumber, 100)
-                : 20;
+    const authorId =
+      Number.isInteger(authorIdNumber) && authorIdNumber > 0
+        ? authorIdNumber
+        : 0;
 
-        const offset = (page - 1) * pageSize;
+    const params: Array<string | number> = [communityId];
 
-        const search = typeof query.search === "string" ? query.search.trim() : "";
+    let searchFilter = "";
 
-        const authorId =
-            Number.isInteger(authorIdNumber) && authorIdNumber > 0
-                ? authorIdNumber
-                : 0;
-
-        const params: Array<string | number> = [communityId];
-
-        let searchFilter = "";
-
-        if (search !== "") {
-            searchFilter = `
+    if (search !== "") {
+      searchFilter = `
       AND (
         p.title LIKE ?
         OR p.content LIKE ?
       )
     `;
 
-            const searchValue = `%${search}%`;
-            params.push(searchValue, searchValue);
-        }
+      const searchValue = `%${search}%`;
+      params.push(searchValue, searchValue);
+    }
 
-        let authorFilter = "";
+    let authorFilter = "";
 
-        if (authorId > 0) {
-            authorFilter = `AND p.author_id = ?`;
-            params.push(authorId);
-        }
+    if (authorId > 0) {
+      authorFilter = `AND p.author_id = ?`;
+      params.push(authorId);
+    }
 
-        try {
-            const [rows] = await db.conn.execute<RowDataPacket[]>(
-                `
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
       SELECT
         p.id,
         p.community_id,
@@ -221,31 +221,124 @@ export class PostRepository implements IPostRepository {
       ORDER BY ${orderBy} ${direction}
       LIMIT ${pageSize} OFFSET ${offset}
       `,
-                params,
-            );
+        params,
+      );
 
-            return rows.map((row) => this.mapPost(row));
-        } catch (err) {
-            this.logger.error("PostRepository", "findByCommunityId failed", err);
-            return [];
-        } finally {
-            db.conn.release();
-        }
+      return rows.map((row) => this.mapPost(row));
+    } catch (err) {
+      this.logger.error("PostRepository", "findByCommunityId failed", err);
+      return [];
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async getFeedPosts(userId: number): Promise<PostDto[]> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return [];
     }
 
-    async findDetailsById(
-        postId: number,
-        currentUserId: number,
-    ): Promise<PostDetailsWithAccessDto> {
-        const db = await this.db.getReadConnection();
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username AS author_username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at,
+        COUNT(DISTINCT pl.user_id) AS like_count,
+        COUNT(DISTINCT cmts.id) AS comment_count,
+        COALESCE(
+          GROUP_CONCAT(
+            DISTINCT CONCAT(t.id, ':', t.name)
+            ORDER BY t.name
+            SEPARATOR ','
+          ),
+          ''
+        ) AS tags
+      FROM (
+        SELECT p1.id
+        FROM posts p1
+        INNER JOIN community_members cm
+          ON cm.community_id = p1.community_id
+          AND cm.user_id = ?
+          AND cm.status = 'active'
 
-        if (!db) {
-            return this.emptyPostDetails();
-        }
+        UNION
 
-        try {
-            const [rows] = await db.conn.execute<RowDataPacket[]>(
-                `
+        SELECT p2.id
+        FROM posts p2
+        INNER JOIN user_follows uf
+          ON uf.following_id = p2.author_id
+          AND uf.follower_id = ?
+        INNER JOIN communities co
+          ON co.id = p2.community_id
+        WHERE co.type = 'public'
+          OR EXISTS (
+            SELECT 1
+            FROM community_members cm2
+            WHERE cm2.community_id = p2.community_id
+              AND cm2.user_id = ?
+              AND cm2.status = 'active'
+          )
+      ) feed_posts
+      INNER JOIN posts p
+        ON p.id = feed_posts.id
+      INNER JOIN users u
+        ON u.id = p.author_id
+      LEFT JOIN post_likes pl
+        ON pl.post_id = p.id
+      LEFT JOIN comments cmts
+        ON cmts.post_id = p.id
+        AND cmts.is_deleted = FALSE
+      LEFT JOIN post_tags pt
+        ON pt.post_id = p.id
+      LEFT JOIN tags t
+        ON t.id = pt.tag_id
+      GROUP BY
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at
+      ORDER BY p.created_at DESC
+      `,
+        [userId, userId, userId],
+      );
+
+      return rows.map((row) => this.mapPost(row));
+    } catch (err) {
+      this.logger.error("PostRepository", "getFeedPosts failed", err);
+      return [];
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async findDetailsById(
+    postId: number,
+    currentUserId: number,
+  ): Promise<PostDetailsWithAccessDto> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return this.emptyPostDetails();
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
         SELECT
           p.id,
           p.community_id,
@@ -281,61 +374,69 @@ export class PostRepository implements IPostRepository {
         WHERE p.id = ?
         LIMIT 1
         `,
-                [currentUserId, currentUserId, postId],
-            );
+        [currentUserId, currentUserId, postId],
+      );
 
-            if (rows.length === 0) {
-                return this.emptyPostDetails();
-            }
+      if (rows.length === 0) {
+        return this.emptyPostDetails();
+      }
 
-            const row = rows[0];
+      const row = rows[0];
 
-            const tags = await this.findTagsByPostId(db.conn, postId);
-            const likeCount = await this.countPostLikes(db.conn, postId);
-            const commentCount = Number(row.comment_count ?? 0);
-            const canManage = Number(row.can_manage) === 1;
+      const tags = await this.findTagsByPostId(db.conn, postId);
+      const isModerator = Number(row.is_moderator) === 1;
 
-            return {
-                id: Number(row.id),
-                communityId: Number(row.community_id),
-                communityName: row.community_name,
-                communityType: row.community_type,
-                currentMemberStatus: row.current_member_status ?? null,
-                authorId: Number(row.author_id),
-                authorUsername: row.author_username ?? "",
-                title: row.title,
-                content: row.content,
-                mediaUrl: row.media_url ?? null,
-                createdAt: new Date(row.created_at),
-                updatedAt: new Date(row.updated_at),
-                likeCount,
-                commentCount,
-                tags,
-                comments: [],
-                canEdit: canManage,
-                canDelete: canManage,
-            };
-        } catch (err) {
-            this.logger.error("PostRepository", "findDetailsById failed", err);
-            return this.emptyPostDetails();
-        } finally {
-            db.conn.release();
-        }
+      const comments = await this.findCommentsByPostId(
+        db.conn,
+        postId,
+        currentUserId,
+        isModerator,
+      );
+
+      const likeCount = await this.countPostLikes(db.conn, postId);
+      const commentCount = this.countComments(comments);
+      const canManage = Number(row.can_manage) === 1;
+
+      return {
+        id: Number(row.id),
+        communityId: Number(row.community_id),
+        communityName: row.community_name,
+        communityType: row.community_type,
+        currentMemberStatus: row.current_member_status ?? null,
+        authorId: Number(row.author_id),
+        authorUsername: row.author_username ?? "",
+        title: row.title,
+        content: row.content,
+        mediaUrl: row.media_url ?? null,
+        createdAt: new Date(row.created_at),
+        updatedAt: new Date(row.updated_at),
+        likeCount,
+        commentCount,
+        tags,
+        comments,
+        canEdit: canManage,
+        canDelete: canManage,
+      };
+    } catch (err) {
+      this.logger.error("PostRepository", "findDetailsById failed", err);
+      return this.emptyPostDetails();
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async updatePost(postId: number, data: UpdatePostDto): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
     }
 
+    try {
+      await db.conn.beginTransaction();
 
-    async updatePost(postId: number, data: UpdatePostDto): Promise<boolean> {
-        const db = await this.db.getWriteConnection();
-
-        if (!db) {
-            return false;
-        }
-
-        try {
-            await db.conn.beginTransaction();
-
-            const [postResult] = await db.conn.execute<ResultSetHeader>(
-                `
+      const [postResult] = await db.conn.execute<ResultSetHeader>(
+        `
         UPDATE posts
         SET title = ?,
             content = ?,
@@ -343,103 +444,266 @@ export class PostRepository implements IPostRepository {
             updated_at = NOW()
         WHERE id = ?
         `,
-                [data.title, data.content, data.mediaUrl || null, postId],
-            );
+        [data.title, data.content, data.mediaUrl || null, postId],
+      );
 
-            if (postResult.affectedRows === 0) {
-                await db.conn.rollback();
-                return false;
-            }
+      if (postResult.affectedRows === 0) {
+        await db.conn.rollback();
+        return false;
+      }
 
-            await db.conn.execute<ResultSetHeader>(
-                `
+      await db.conn.execute<ResultSetHeader>(
+        `
         DELETE FROM post_tags
         WHERE post_id = ?
         `,
-                [postId],
-            );
+        [postId],
+      );
 
-            await this.savePostTags(db.conn, postId, data.tags);
-            await db.conn.commit();
+      await this.savePostTags(db.conn, postId, data.tags);
+      await db.conn.commit();
 
-            return true;
-        } catch (err) {
-            await db.conn.rollback();
-            this.logger.error("PostRepository", "updatePost failed", err);
-            return false;
-        } finally {
-            db.conn.release();
-        }
+      return true;
+    } catch (err) {
+      await db.conn.rollback();
+      this.logger.error("PostRepository", "updatePost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async deletePost(postId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
     }
 
-    async deletePost(postId: number): Promise<boolean> {
-        const db = await this.db.getWriteConnection();
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `DELETE FROM posts WHERE id = ?`,
+        [postId],
+      );
 
-        if (!db) {
-            return false;
-        }
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "deletePost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
 
-        try {
-            const [result] = await db.conn.execute<ResultSetHeader>(
-                `DELETE FROM posts WHERE id = ?`,
-                [postId],
-            );
+  async addComment(
+    postId: number,
+    authorId: number,
+    content: string,
+    parentId: number | null,
+  ): Promise<number> {
+    const db = await this.db.getWriteConnection();
 
-            return result.affectedRows > 0;
-        } catch (err) {
-            this.logger.error("PostRepository", "deletePost failed", err);
-            return false;
-        } finally {
-            db.conn.release();
-        }
+    if (!db) {
+      return 0;
     }
 
-    private async savePostTags(
-        conn: PoolConnection,
-        postId: number,
-        tags: string[],
-    ): Promise<void> {
-        const cleanTags = Array.from(
-            new Set(
-                tags
-                    .map((tag) => tag.trim().toLowerCase())
-                    .filter((tag) => tag.length > 0 && tag.length <= 50),
-            ),
-        );
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        INSERT INTO comments
+        (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
+        VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
+        `,
+        [postId, authorId, content, parentId],
+      );
 
-        for (const tag of cleanTags) {
-            const [tagResult] = await conn.execute<ResultSetHeader>(
-                `
+      return result.insertId;
+    } catch (err) {
+      this.logger.error("PostRepository", "addComment failed", err);
+      return 0;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async isRootCommentOnPost(
+    commentId: number,
+    postId: number,
+  ): Promise<boolean> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT id
+        FROM comments
+        WHERE id = ?
+          AND post_id = ?
+          AND parent_id IS NULL
+        LIMIT 1
+        `,
+        [commentId, postId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "isRootCommentOnPost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async findCommentById(commentId: number): Promise<CommentAccessDto | null> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return null;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT
+          id,
+          post_id,
+          author_id,
+          parent_id,
+          is_deleted,
+          is_problematic
+        FROM comments
+        WHERE id = ?
+        LIMIT 1
+        `,
+        [commentId],
+      );
+
+      if (rows.length === 0) {
+        return null;
+      }
+
+      const row = rows[0];
+
+      return {
+        id: Number(row.id),
+        postId: Number(row.post_id),
+        authorId: Number(row.author_id),
+        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        isDeleted: Boolean(row.is_deleted),
+        isProblematic: Boolean(row.is_problematic),
+      };
+    } catch (err) {
+      this.logger.error("PostRepository", "findCommentById failed", err);
+      return null;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async softDeleteComment(commentId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        UPDATE comments
+        SET content = '[komentar obrisan]',
+            is_deleted = TRUE
+        WHERE id = ?
+          AND is_deleted = FALSE
+        `,
+        [commentId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "softDeleteComment failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async markCommentProblematic(commentId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+        UPDATE comments
+        SET is_problematic = TRUE
+        WHERE id = ?
+        `,
+        [commentId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "markCommentProblematic failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  private async savePostTags(
+    conn: PoolConnection,
+    postId: number,
+    tags: string[],
+  ): Promise<void> {
+    const cleanTags = Array.from(
+      new Set(
+        tags
+          .map((tag) => tag.trim().toLowerCase())
+          .filter((tag) => tag.length > 0 && tag.length <= 50),
+      ),
+    );
+
+    for (const tag of cleanTags) {
+      const [tagResult] = await conn.execute<ResultSetHeader>(
+        `
         INSERT INTO tags (name)
         VALUES (?)
         ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), name = VALUES(name)
         `,
-                [tag],
-            );
+        [tag],
+      );
 
-            const tagId = tagResult.insertId;
+      const tagId = tagResult.insertId;
 
-            if (tagId === 0) {
-                continue;
-            }
+      if (tagId === 0) {
+        continue;
+      }
 
-            await conn.execute<ResultSetHeader>(
-                `
+      await conn.execute<ResultSetHeader>(
+        `
         INSERT IGNORE INTO post_tags
         (post_id, tag_id)
         VALUES (?, ?)
         `,
-                [postId, tagId],
-            );
-        }
+        [postId, tagId],
+      );
     }
+  }
 
-    private async findTagsByPostId(
-        conn: PoolConnection,
-        postId: number,
-    ): Promise<PostTagDto[]> {
-        const [rows] = await conn.execute<RowDataPacket[]>(
-            `
+  private async findTagsByPostId(
+    conn: PoolConnection,
+    postId: number,
+  ): Promise<PostTagDto[]> {
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `
       SELECT t.id, t.name
       FROM tags t
       INNER JOIN post_tags pt
@@ -447,46 +711,144 @@ export class PostRepository implements IPostRepository {
       WHERE pt.post_id = ?
       ORDER BY t.name ASC
       `,
-            [postId],
-        );
+      [postId],
+    );
 
-        return rows.map((row) => ({
-            id: Number(row.id),
-            name: row.name,
-        }));
-    }
+    return rows.map((row) => ({
+      id: Number(row.id),
+      name: row.name,
+    }));
+  }
 
-    private async countPostLikes(
-        conn: PoolConnection,
-        postId: number,
-    ): Promise<number> {
-        const [rows] = await conn.execute<RowDataPacket[]>(
-            `
+  private async countPostLikes(
+    conn: PoolConnection,
+    postId: number,
+  ): Promise<number> {
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `
       SELECT COUNT(*) AS like_count
       FROM post_likes
       WHERE post_id = ?
       `,
-            [postId],
-        );
+      [postId],
+    );
 
-        return Number(rows[0]?.like_count ?? 0);
+    return Number(rows[0]?.like_count ?? 0);
+  }
+
+  private async findCommentsByPostId(
+    conn: PoolConnection,
+    postId: number,
+    currentUserId: number,
+    isModerator: boolean,
+  ): Promise<PostCommentDto[]> {
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `
+      SELECT
+        c.id,
+        c.post_id,
+        c.author_id,
+        u.username AS author_username,
+        c.content,
+        c.parent_id,
+        c.is_deleted,
+        c.is_problematic,
+        c.created_at,
+        COUNT(cl.user_id) AS like_count
+      FROM comments c
+      INNER JOIN users u
+        ON u.id = c.author_id
+      LEFT JOIN comment_likes cl
+        ON cl.comment_id = c.id
+      WHERE c.post_id = ?
+      GROUP BY
+        c.id,
+        c.post_id,
+        c.author_id,
+        u.username,
+        c.content,
+        c.parent_id,
+        c.is_deleted,
+        c.is_problematic,
+        c.created_at
+      ORDER BY c.created_at ASC
+      `,
+      [postId],
+    );
+
+    const flatComments: PostCommentDto[] = rows.map((row) => {
+      const authorId = Number(row.author_id);
+      const isDeleted = Boolean(row.is_deleted);
+      const isProblematic = Boolean(row.is_problematic);
+
+      return {
+        id: Number(row.id),
+        postId: Number(row.post_id),
+        authorId,
+        authorUsername: row.author_username ?? "",
+        content: isDeleted ? "[komentar obrisan]" : row.content,
+        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        isDeleted,
+        isProblematic,
+        likeCount: Number(row.like_count ?? 0),
+        isLiked: Boolean(row.is_liked ?? false),
+        canDelete: authorId === currentUserId && !isDeleted,
+        canMarkProblematic: isModerator && !isDeleted && !isProblematic,
+        createdAt: new Date(row.created_at),
+        replies: [],
+      };
+    });
+
+    return this.buildCommentTree(flatComments);
+  }
+
+  private buildCommentTree(comments: PostCommentDto[]): PostCommentDto[] {
+    const byId = new Map<number, PostCommentDto>();
+    const rootComments: PostCommentDto[] = [];
+
+    for (const comment of comments) {
+      byId.set(comment.id, comment);
     }
 
-    private parseTags(rawTags: unknown): PostTagDto[] {
-        if (typeof rawTags !== "string" || rawTags.trim() === "") {
-            return [];
-        }
+    for (const comment of comments) {
+      if (comment.parentId === null) {
+        rootComments.push(comment);
+        continue;
+      }
 
-        return rawTags
-            .split(",")
-            .map((tag) => {
-                const [id, name] = tag.split(":");
+      const parent = byId.get(comment.parentId);
 
-                return {
-                    id: Number(id),
-                    name: name ?? "",
-                };
-            })
-            .filter((tag) => tag.id > 0 && tag.name.length > 0);
+      if (parent) {
+        parent.replies.push(comment);
+      } else {
+        rootComments.push(comment);
+      }
     }
+
+    return rootComments;
+  }
+
+  private countComments(comments: PostCommentDto[]): number {
+    return comments.reduce((total, comment) => {
+      return total + 1 + this.countComments(comment.replies);
+    }, 0);
+  }
+
+  private parseTags(rawTags: unknown): PostTagDto[] {
+    if (typeof rawTags !== "string" || rawTags.trim() === "") {
+      return [];
+    }
+
+    return rawTags
+      .split(",")
+      .map((tag) => {
+        const [id, name] = tag.split(":");
+
+        return {
+          id: Number(id),
+          name: name ?? "",
+        };
+      })
+      .filter((tag) => tag.id > 0 && tag.name.length > 0);
+  }
 }

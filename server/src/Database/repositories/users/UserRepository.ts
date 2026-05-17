@@ -134,13 +134,13 @@ export class UserRepository implements IUserRepository {
         `INSERT INTO users 
         (
           username,
-          fullName,
-          email,
-          role,
-          passwordHash,
-          bio,
-          profilePicture,
-          isActive
+        fullName,
+        email,
+        role,
+        passwordHash,
+        bio,
+        profilePicture,
+        isActive
         )
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [

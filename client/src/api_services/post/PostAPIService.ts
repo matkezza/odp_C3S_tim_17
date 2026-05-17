@@ -64,6 +64,17 @@ export const postApi = {
 
     return response.data;
   },
+  async getFeed() {
+    const response = await axios.get<{
+      success: boolean;
+      data: PostDto[];
+      message?: string;
+    }>(`${BASE}/feed`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
 
   async delete(id: number) {
     const response = await axios.delete<{
@@ -76,5 +87,4 @@ export const postApi = {
 
     return response.data;
   },
-
 };
