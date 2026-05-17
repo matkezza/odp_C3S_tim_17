@@ -20,9 +20,9 @@ export class PostController {
       this.getCommunityPosts.bind(this),
     );
 
-    this.router.post("/", authenticate, this.createPost.bind(this));
-
     this.router.get("/feed", authenticate, this.getFeedPosts.bind(this));
+
+    this.router.post("/", authenticate, this.createPost.bind(this));
 
     this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
 

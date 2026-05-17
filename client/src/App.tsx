@@ -16,7 +16,7 @@ import UsersPage from "./pages/admin/UsersPage";
 
 import CreateCommunityPage from "./pages/communities/CreateCommunityPage";
 import EditCommunityPage from "./pages/communities/EditCommunityPage";
-
+import FeedPage from "./pages/posts/FeedPage";
 
 export default function App() {
   return (
@@ -57,6 +57,15 @@ export default function App() {
           element={
             <ProtectedRoute requiredRole="user">
               <PostDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/feed"
+          element={
+            <ProtectedRoute requiredRole="user">
+              <FeedPage />
             </ProtectedRoute>
           }
         />
