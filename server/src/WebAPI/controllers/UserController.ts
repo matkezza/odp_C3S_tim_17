@@ -3,6 +3,7 @@ import { IUserService } from "../../Domain/services/users/IUserService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
+import { UserError } from "../../Domain/enums/ErrorUser";
 
 export class UserController {
   private readonly router = Router();
@@ -35,6 +36,80 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.deactivate.bind(this),
     );
+
+    this.router.post(
+      "/users/:id/follow",
+      authenticate,
+      this.followUser.bind(this),
+    );
+
+    this.router.delete(
+      "/users/:id/follow",
+      authenticate,
+      this.unfollowUser.bind(this),
+    );
+  }
+
+  private async followUser(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const targetUserId = Number(req.params.id);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.userService.followUser(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getFollowErrorStatus(result.error)).json({
+        success: false,
+        message: this.getFollowErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "User followed successfully.",
+    });
+  }
+
+  private async unfollowUser(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const targetUserId = Number(req.params.id);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.userService.unfollowUser(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getFollowErrorStatus(result.error)).json({
+        success: false,
+        message: this.getFollowErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "User unfollowed successfully.",
+    });
   }
 
   private async getAll(req: Request, res: Response): Promise<void> {
@@ -110,11 +185,7 @@ export class UserController {
       return;
     }
 
-    const updated = await this.userService.updateRole(
-      id,
-      role,
-      currentUserId,
-    );
+    const updated = await this.userService.updateRole(id, role, currentUserId);
 
     if (!updated) {
       res.status(500).json({
@@ -151,5 +222,59 @@ export class UserController {
 
   public getRouter(): Router {
     return this.router;
+  }
+
+  private getFollowErrorStatus(error: UserError): number {
+    switch (error) {
+      case UserError.InvalidUserId:
+        return 400;
+
+      case UserError.CannotFollowYourself:
+      case UserError.CannotUnfollowYourself:
+      case UserError.AlreadyFollowing:
+      case UserError.NotFollowing:
+        return 400;
+
+      case UserError.UserNotFound:
+        return 404;
+
+      case UserError.FollowFailed:
+      case UserError.UnfollowFailed:
+        return 500;
+
+      default:
+        return 500;
+    }
+  }
+
+  private getFollowErrorMessage(error: UserError): string {
+    switch (error) {
+      case UserError.InvalidUserId:
+        return "Invalid user id.";
+
+      case UserError.UserNotFound:
+        return "User not found.";
+
+      case UserError.CannotFollowYourself:
+        return "You cannot follow yourself.";
+
+      case UserError.CannotUnfollowYourself:
+        return "You cannot unfollow yourself.";
+
+      case UserError.AlreadyFollowing:
+        return "You already follow this user.";
+
+      case UserError.NotFollowing:
+        return "You are not following this user.";
+
+      case UserError.FollowFailed:
+        return "Failed to follow user.";
+
+      case UserError.UnfollowFailed:
+        return "Failed to unfollow user.";
+
+      default:
+        return "Something went wrong.";
+    }
   }
 }

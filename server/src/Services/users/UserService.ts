@@ -3,12 +3,95 @@ import { IUserRepository } from "../../Domain/repositories/users/IUserRepository
 import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { UserDto } from "../../Domain/DTOs/users/UserDto";
 import { UserRole } from "../../Domain/enums/UserRole";
+import { Result } from "../../Domain/common/Result";
+import { UserError } from "../../Domain/enums/ErrorUser";
 
 export class UserService implements IUserService {
   public constructor(
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+  async followUser(
+    currentUserId: number,
+    targetUserId: number,
+  ): Promise<Result<boolean, UserError>> {
+    if (!this.isValidId(currentUserId) || !this.isValidId(targetUserId)) {
+      return Result.fail(UserError.InvalidUserId);
+    }
+
+    if (currentUserId === targetUserId) {
+      return Result.fail(UserError.CannotFollowYourself);
+    }
+
+    const targetUser = await this.userRepo.findById(targetUserId);
+
+    if (targetUser.id === 0 || targetUser.isActive === 0) {
+      return Result.fail(UserError.UserNotFound);
+    }
+
+    const alreadyFollowing = await this.userRepo.isFollowing(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (alreadyFollowing) {
+      return Result.fail(UserError.AlreadyFollowing);
+    }
+
+    const followed = await this.userRepo.followUser(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!followed) {
+      return Result.fail(UserError.FollowFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async unfollowUser(
+    currentUserId: number,
+    targetUserId: number,
+  ): Promise<Result<boolean, UserError>> {
+    if (!this.isValidId(currentUserId) || !this.isValidId(targetUserId)) {
+      return Result.fail(UserError.InvalidUserId);
+    }
+
+    if (currentUserId === targetUserId) {
+      return Result.fail(UserError.CannotUnfollowYourself);
+    }
+
+    const targetUser = await this.userRepo.findById(targetUserId);
+
+    if (targetUser.id === 0 || targetUser.isActive === 0) {
+      return Result.fail(UserError.UserNotFound);
+    }
+
+    const isFollowing = await this.userRepo.isFollowing(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!isFollowing) {
+      return Result.fail(UserError.NotFollowing);
+    }
+
+    const unfollowed = await this.userRepo.unfollowUser(
+      currentUserId,
+      targetUserId,
+    );
+
+    if (!unfollowed) {
+      return Result.fail(UserError.UnfollowFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
+  }
 
   async getAll(): Promise<UserDto[]> {
     const users = await this.userRepo.findAll();
