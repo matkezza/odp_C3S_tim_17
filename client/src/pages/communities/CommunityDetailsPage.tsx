@@ -7,6 +7,8 @@ import type {
   CommunityMemberDto,
 } from "../../models/community/CommunityTypes";
 import type { PostDto } from "../../models/posts/PostTypes";
+import { useAuth } from "../../hooks/auth/useAuthHook";
+
 
 type PostSortBy = "createdAt" | "title" | "likes" | "comments";
 type PostSortDirection = "asc" | "desc";
@@ -15,6 +17,7 @@ export default function CommunityDetailsPage() {
   const { id } = useParams();
   const communityId = Number(id);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [details, setDetails] = useState<CommunityDetailsDto | null>(null);
   const [message, setMessage] = useState("");
@@ -67,7 +70,12 @@ export default function CommunityDetailsPage() {
       if (res.success) {
         setDetails(res.data);
 
-        if (res.data.membership?.status === "active") {
+        const canLoadPosts =
+          user?.role === "admin" ||
+          res.data.isModerator ||
+          res.data.membership?.status === "active";
+
+        if (canLoadPosts) {
           await loadPosts();
         } else {
           setPosts([]);
@@ -84,7 +92,7 @@ export default function CommunityDetailsPage() {
 
   useEffect(() => {
     loadDetails();
-  }, [communityId]);
+  }, [communityId, user?.role]);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -236,9 +244,13 @@ export default function CommunityDetailsPage() {
 
   const { community, membership, members, isModerator } = details;
 
+  const isAdmin = user?.role === "admin";
   const isActiveMember = membership?.status === "active";
+  const canViewPosts = isAdmin || isModerator || isActiveMember;
+  const canCreatePost = canViewPosts;
   const isPending = membership?.status === "pending";
-  const isNotMember = membership?.communityId === 0 || membership?.userId === 0;
+  const isNotMember =
+    !membership || membership.communityId === 0 || membership.userId === 0;
 
   const pendingMembers = members.filter(
     (member) => member.status === "pending",
@@ -323,7 +335,7 @@ export default function CommunityDetailsPage() {
                     Moderator
                   </span>
 
-                  {(isActiveMember || isModerator) && (
+                  {canCreatePost && (
                     <Link
                       to={`/communities/${community.id}/posts/create`}
                       className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black ml-2"
@@ -379,7 +391,7 @@ export default function CommunityDetailsPage() {
           )}
         </div>
 
-        {isActiveMember && (
+        {canViewPosts && (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
