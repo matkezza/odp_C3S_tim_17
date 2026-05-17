@@ -33,4 +33,6 @@ export interface IPostService {
     postId: number,
     currentUserId: number,
   ): Promise<Result<boolean, PostError>>;
+
+  getFeedPosts(currentUserId: number): Promise<Result<PostDto[], PostError>>;
 }

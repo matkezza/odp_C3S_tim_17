@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { Layout } from "../../components/layout/Layout";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import { postApi } from "../../api_services/post/PostAPIService";
 import type {
@@ -164,7 +163,9 @@ export default function CommunityDetailsPage() {
 
     return Array.from(tagMap.entries())
       .map(([tagId, name]) => ({ id: tagId, name }))
-      .sort((firstTag, secondTag) => firstTag.name.localeCompare(secondTag.name));
+      .sort((firstTag, secondTag) =>
+        firstTag.name.localeCompare(secondTag.name),
+      );
   }, [posts]);
 
   const filteredPosts = useMemo(() => {
@@ -226,19 +227,11 @@ export default function CommunityDetailsPage() {
   );
 
   if (loading) {
-    return (
-      <Layout>
-        <p className="text-white/40">Loading community...</p>
-      </Layout>
-    );
+    return <p className="text-white/40">Loading community...</p>;
   }
 
   if (!details) {
-    return (
-      <Layout>
-        <p className="text-white/40">Community not found.</p>
-      </Layout>
-    );
+    return <p className="text-white/40">Community not found.</p>;
   }
 
   const { community, membership, members, isModerator } = details;
@@ -252,7 +245,6 @@ export default function CommunityDetailsPage() {
   );
 
   const activeMembers = members.filter((member) => member.status === "active");
-
 
   return (
     <>
@@ -393,7 +385,8 @@ export default function CommunityDetailsPage() {
               <div>
                 <h2 className="text-lg font-medium text-white">Posts</h2>
                 <p className="mt-1 text-sm text-white/40">
-                  Tag filter and sorting work over already loaded posts, without a new request.
+                  Tag filter and sorting work over already loaded posts, without
+                  a new request.
                 </p>
               </div>
 
@@ -472,7 +465,8 @@ export default function CommunityDetailsPage() {
                       Filter by tags
                     </h3>
                     <p className="mt-1 text-xs text-white/35">
-                      Click a tag to filter the posts already loaded on this page.
+                      Click a tag to filter the posts already loaded on this
+                      page.
                     </p>
                   </div>
 
@@ -576,7 +570,8 @@ export default function CommunityDetailsPage() {
                           {post.title}
                         </h3>
                         <p className="mt-1 text-xs text-white/35">
-                          @{post.authorUsername} · {new Date(post.createdAt).toLocaleString()}
+                          @{post.authorUsername} ·{" "}
+                          {new Date(post.createdAt).toLocaleString()}
                         </p>
                       </div>
 

@@ -252,4 +252,16 @@ export class PostService implements IPostService {
       ),
     );
   }
+
+  async getFeedPosts(
+    currentUserId: number,
+  ): Promise<Result<PostDto[], PostError>> {
+    if (!this.isValidId(currentUserId)) {
+      return Result.fail(PostError.AccessDenied);
+    }
+
+    const posts = await this.postRepo.getFeedPosts(currentUserId);
+
+    return Result.ok(posts);
+  }
 }

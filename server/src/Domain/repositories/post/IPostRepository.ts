@@ -20,4 +20,6 @@ export interface IPostRepository {
   updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 
   deletePost(postId: number): Promise<boolean>;
+
+  getFeedPosts(userId: number): Promise<PostDto[]>;
 }

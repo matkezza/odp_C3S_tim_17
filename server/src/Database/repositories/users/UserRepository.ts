@@ -81,7 +81,7 @@ export class UserRepository implements IUserRepository {
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-      `INSERT INTO users 
+        `INSERT INTO users 
       (
         username,
         fullName,
@@ -93,17 +93,17 @@ export class UserRepository implements IUserRepository {
         isActive
       )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        data.username,
-        data.fullName,
-        data.email,
-        data.role,
-        data.passwordHash,
-        data.bio,
-        data.profilePicture,
-        1,
-      ],
-    );
+        [
+          data.username,
+          data.fullName,
+          data.email,
+          data.role,
+          data.passwordHash,
+          data.bio,
+          data.profilePicture,
+          1,
+        ],
+      );
 
       if (result.insertId === 0) return new User();
 
@@ -134,13 +134,13 @@ export class UserRepository implements IUserRepository {
         `INSERT INTO users 
         (
           username,
-          fullName,
-          email,
-          role,
-          passwordHash,
-          bio,
-          profilePicture,
-          isActive
+        fullName,
+        email,
+        role,
+        passwordHash,
+        bio,
+        profilePicture,
+        isActive
         )
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
