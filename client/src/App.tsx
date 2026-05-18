@@ -99,6 +99,23 @@ export default function App() {
           }
         />
 
+        <Route
+          path="/feed"
+          element={
+            <ProtectedRoute requiredRole="user">
+              <FeedPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users/:id"
+          element={
+            <ProtectedRoute requiredRole="user">
+              <UserProfilePage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/404" element={<NotFoundPage />} />
         <Route path="*" element={<Navigate to="/404" replace />} />
