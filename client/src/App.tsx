@@ -5,6 +5,7 @@ import CommunityDetailsPage from "./pages/communities/CommunityDetailsPage";
 import PostDetailsPage from "./pages/posts/PostDetailsPage";
 import CreatePostPage from "./pages/posts/CreatePostPage";
 import EditPostPage from "./pages/posts/EditPostPage";
+import AdminAuditLogsPage from "./pages/admin/AdminAuditLogsPage";
 
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -87,6 +88,14 @@ export default function App() {
           element={
             <ProtectedRoute requiredRole="admin">
               <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/audit-logs"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminAuditLogsPage />
             </ProtectedRoute>
           }
         />
