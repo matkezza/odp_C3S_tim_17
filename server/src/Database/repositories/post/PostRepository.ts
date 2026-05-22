@@ -62,7 +62,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async createPost(data: CreatePostDto, authorId: number): Promise<number> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return 0;
@@ -110,7 +110,7 @@ export class PostRepository implements IPostRepository {
     communityId: number,
     query: GetCommunityPostsQueryDto,
   ): Promise<PostDto[]> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return [];
@@ -233,7 +233,7 @@ export class PostRepository implements IPostRepository {
     }
   }
   async getFeedPosts(currentUserId: number): Promise<PostDto[]> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return [];
@@ -310,7 +310,7 @@ export class PostRepository implements IPostRepository {
     postId: number,
     currentUserId: number,
   ): Promise<PostDetailsWithAccessDto> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return this.emptyPostDetails();
@@ -406,7 +406,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async updatePost(postId: number, data: UpdatePostDto): Promise<boolean> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return false;
@@ -454,7 +454,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async deletePost(postId: number): Promise<boolean> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return false;
@@ -481,7 +481,7 @@ export class PostRepository implements IPostRepository {
     content: string,
     parentId: number | null,
   ): Promise<number> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return 0;
@@ -585,7 +585,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async softDeleteComment(commentId: number): Promise<boolean> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return false;
@@ -613,7 +613,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async markCommentProblematic(commentId: number): Promise<boolean> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return false;
@@ -831,5 +831,79 @@ export class PostRepository implements IPostRepository {
         };
       })
       .filter((tag) => tag.id > 0 && tag.name.length > 0);
+  }
+
+  async findExplorePosts(limit: number, offset: number): Promise<PostDto[]> {
+    const db = await this.db.getReadConnection();
+
+    if (!db) {
+      return [];
+    }
+
+    const safeLimit =
+      Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
+
+    const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username AS author_username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at,
+        COUNT(DISTINCT pl.user_id) AS like_count,
+        COUNT(DISTINCT c.id) AS comment_count,
+        COALESCE(
+          GROUP_CONCAT(
+            DISTINCT CONCAT(t.id, ':', t.name)
+            ORDER BY t.name
+            SEPARATOR ','
+          ),
+          ''
+        ) AS tags
+      FROM posts p
+      INNER JOIN users u
+        ON u.id = p.author_id
+      INNER JOIN communities co
+        ON co.id = p.community_id
+      LEFT JOIN post_likes pl
+        ON pl.post_id = p.id
+      LEFT JOIN comments c
+        ON c.post_id = p.id
+        AND c.is_deleted = FALSE
+      LEFT JOIN post_tags pt
+        ON pt.post_id = p.id
+      LEFT JOIN tags t
+        ON t.id = pt.tag_id
+      WHERE co.type = 'public'
+      GROUP BY
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at
+      ORDER BY p.created_at DESC, p.id DESC
+      LIMIT ${safeLimit} OFFSET ${safeOffset}
+      `,
+      );
+
+      return rows.map((row) => this.mapPost(row));
+    } catch (err) {
+      this.logger.error("PostRepository", "findExplorePosts failed", err);
+      return [];
+    } finally {
+      db.conn.release();
+    }
   }
 }

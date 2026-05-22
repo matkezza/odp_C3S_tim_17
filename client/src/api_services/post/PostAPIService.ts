@@ -75,6 +75,17 @@ export const postApi = {
 
     return response.data;
   },
+  async getExplore(limit = 20, offset = 0) {
+    const response = await axios.get<{
+      success: boolean;
+      data: PostDto[];
+      message?: string;
+    }>(`${BASE}/explore?limit=${limit}&offset=${offset}`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
 
   async delete(id: number) {
     const response = await axios.delete<{

@@ -72,7 +72,7 @@ export const usersApi: IUsersAPIService = {
     const query = encodeURIComponent(username.trim());
 
     return axios
-      .get<ApiResponse<UserFollowDto[]>>(`${BASE}/search?username=${query}`, {
+      .get<ApiResponse<UserFollowDto[]>>(`${BASE}/search?q=${query}`, {
         headers: authHeader(),
       })
       .then((r) => r.data)

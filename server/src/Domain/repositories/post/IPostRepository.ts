@@ -22,4 +22,6 @@ export interface IPostRepository {
   updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 
   deletePost(postId: number): Promise<boolean>;
+
+  findExplorePosts(limit: number, offset: number): Promise<PostDto[]>;
 }
