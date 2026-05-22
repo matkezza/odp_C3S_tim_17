@@ -7,8 +7,8 @@ import {
   IUserRepository,
   CreateRegisteredUserData,
 } from "../../../Domain/repositories/users/IUserRepository";
-import { Result } from "../../../Domain/common/Result";
 import { UserProfileDto } from "../../../Domain/DTOs/users/UserProfileDto";
+import { UserFollowDto } from "../../../Domain/DTOs/users/UserFollowDto";
 
 export class UserRepository implements IUserRepository {
   public constructor(
@@ -64,7 +64,7 @@ export class UserRepository implements IUserRepository {
     }
   }
   async isFollowing(followerId: number, followingId: number): Promise<boolean> {
-    const res = await this.db.getWriteConnection();
+    const res = await this.db.getReadConnection();
 
     if (!res) return false;
 
@@ -82,7 +82,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "unfollowUser failed", err);
+      this.logger.error("UserRepository", "isFollowing failed", err);
       return false;
     } finally {
       res.conn.release();
@@ -179,6 +179,126 @@ export class UserRepository implements IUserRepository {
     } finally {
       res.conn.release();
     }
+  }
+
+  async findFollowers(userId: number): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        uf.followed_at AS followedAt
+      FROM user_follows uf
+      INNER JOIN users u ON u.id = uf.follower_id
+      WHERE uf.following_id = ?
+        AND u.isActive = 1
+      ORDER BY uf.followed_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "findFollowers failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async findFollowing(userId: number): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        uf.followed_at AS followedAt
+      FROM user_follows uf
+      INNER JOIN users u ON u.id = uf.following_id
+      WHERE uf.follower_id = ?
+        AND u.isActive = 1
+      ORDER BY uf.followed_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "findFollowing failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async searchByUsername(username: string): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        id,
+        username,
+        fullName,
+        profilePicture,
+        NULL AS followedAt
+      FROM users
+      WHERE isActive = 1
+        AND username LIKE ?
+      ORDER BY username ASC
+      LIMIT 20
+      `,
+        [`%${username}%`],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "searchByUsername failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  private mapFollow(row: RowDataPacket): UserFollowDto {
+    return new UserFollowDto(
+      Number(row.id),
+      String(row.username ?? ""),
+      String(row.fullName ?? ""),
+      String(row.profilePicture ?? ""),
+      this.normalizeDate(row.followedAt),
+    );
+  }
+
+  private normalizeDate(value: unknown): string {
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    return value ? String(value) : "";
   }
 
   private map(row: any): User {

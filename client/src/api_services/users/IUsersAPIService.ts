@@ -19,10 +19,21 @@ export interface UserProfileDto {
   isOwnProfile: boolean;
 }
 
+export interface UserFollowDto {
+  id: number;
+  username: string;
+  fullName: string;
+  profilePicture: string;
+  followedAt: string;
+}
+
 export interface IUsersAPIService {
   getAll(): Promise<ApiResponse<UserDto[]>>;
   getById(id: number): Promise<ApiResponse<UserDto>>;
   getProfile(id: number): Promise<ApiResponse<UserProfileDto>>;
+  getFollowers(id: number): Promise<ApiResponse<UserFollowDto[]>>;
+  getFollowing(id: number): Promise<ApiResponse<UserFollowDto[]>>;
+  search(username: string): Promise<ApiResponse<UserFollowDto[]>>;
 
   follow(id: number): Promise<ApiResponse<void>>;
   unfollow(id: number): Promise<ApiResponse<void>>;

@@ -9,11 +9,25 @@ export class UserController {
   private readonly router = Router();
 
   public constructor(private readonly userService: IUserService) {
+    this.router.get("/users/search", authenticate, this.searchUsers.bind(this));
+
     this.router.get(
       "/users/all",
       authenticate,
       authorize(UserRole.ADMIN),
       this.getAll.bind(this),
+    );
+
+    this.router.get(
+      "/users/:id/followers",
+      authenticate,
+      this.getFollowers.bind(this),
+    );
+
+    this.router.get(
+      "/users/:id/following",
+      authenticate,
+      this.getFollowing.bind(this),
     );
 
     this.router.get(
@@ -54,6 +68,83 @@ export class UserController {
       authenticate,
       this.getUserProfile.bind(this),
     );
+  }
+
+  private async searchUsers(req: Request, res: Response): Promise<void> {
+    const username = this.getQueryString(req.query.username ?? req.query.q);
+
+    if (!username) {
+      res.status(200).json({
+        success: true,
+        data: [],
+      });
+      return;
+    }
+
+    const users = await this.userService.searchUsers(username);
+
+    res.status(200).json({
+      success: true,
+      data: users,
+    });
+  }
+
+  private async getFollowers(req: Request, res: Response): Promise<void> {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid user id.",
+      });
+      return;
+    }
+
+    const followers = await this.userService.getFollowers(userId);
+
+    if (!followers) {
+      res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: followers,
+    });
+  }
+
+  private async getFollowing(req: Request, res: Response): Promise<void> {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid user id.",
+      });
+      return;
+    }
+
+    const following = await this.userService.getFollowing(userId);
+
+    if (!following) {
+      res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: following,
+    });
+  }
+
+  private getQueryString(value: unknown): string {
+    return typeof value === "string" ? value.trim() : "";
   }
 
   private async getUserProfile(req: Request, res: Response): Promise<void> {
