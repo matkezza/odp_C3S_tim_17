@@ -163,6 +163,15 @@ export default function App() {
         }
       />
 
+      <Route
+        path="/explore"
+        element={
+          <ProtectedRoute requiredRole="user">
+            <FeedPage mode="explore" />
+          </ProtectedRoute>
+        }
+      />
+
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*" element={<Navigate to="/404" replace />} />

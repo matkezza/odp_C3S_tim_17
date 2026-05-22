@@ -24,6 +24,8 @@ export class PostController {
 
     this.router.post("/", authenticate, this.createPost.bind(this));
 
+    this.router.get("/explore", authenticate, this.getExplorePosts.bind(this));
+
     this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
 
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
@@ -398,6 +400,49 @@ export class PostController {
     }
 
     return numberValue;
+  }
+
+  private async getExplorePosts(req: Request, res: Response): Promise<void> {
+    try {
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId || !req.user) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const limit = this.getPageSize(req.query.limit);
+      const offset = this.getOffset(req.query.offset);
+      const result = await this.postService.getExplorePosts(limit, offset);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load explore posts",
+      });
+    }
+  }
+
+  private getOffset(value: unknown): number {
+    const offset = Number(value);
+
+    if (!Number.isInteger(offset) || offset < 0) {
+      return 0;
+    }
+
+    return offset;
   }
 
   private getPage(value: unknown): number {

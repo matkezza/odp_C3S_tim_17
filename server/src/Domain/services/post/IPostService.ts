@@ -14,9 +14,7 @@ export interface IPostService {
     currentUserRole: UserRole,
   ): Promise<Result<number, PostError>>;
 
-  getFeedPosts(
-    currentUserId: number,
-  ): Promise<Result<PostDto[], PostError>>;
+  getFeedPosts(currentUserId: number): Promise<Result<PostDto[], PostError>>;
 
   getCommunityPosts(
     communityId: number,
@@ -43,4 +41,9 @@ export interface IPostService {
     currentUserId: number,
     currentUserRole: UserRole,
   ): Promise<Result<boolean, PostError>>;
+
+  getExplorePosts(
+    limit: number,
+    offset: number,
+  ): Promise<Result<PostDto[], PostError>>;
 }

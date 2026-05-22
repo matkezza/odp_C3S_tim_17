@@ -289,4 +289,18 @@ export class PostService implements IPostService {
 
     return Result.ok(posts);
   }
+
+  async getExplorePosts(
+    limit: number,
+    offset: number,
+  ): Promise<Result<PostDto[], PostError>> {
+    const safeLimit =
+      Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
+
+    const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
+
+    const posts = await this.postRepo.findExplorePosts(safeLimit, safeOffset);
+
+    return Result.ok(posts);
+  }
 }

@@ -31,6 +31,10 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
+      if (this.isDuplicateEntryError(err)) {
+        return true;
+      }
+
       this.logger.error("UserRepository", "followUser failed", err);
       return false;
     } finally {
@@ -111,6 +115,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async countFollowing(userId: number): Promise<number> {
     const res = await this.db.getReadConnection();
 
@@ -249,7 +254,10 @@ export class UserRepository implements IUserRepository {
     }
   }
 
-  async searchByUsername(username: string): Promise<UserFollowDto[]> {
+  async searchByUsername(
+    username: string,
+    currentUserId: number,
+  ): Promise<UserFollowDto[]> {
     const res = await this.db.getReadConnection();
 
     if (!res) {
@@ -260,18 +268,22 @@ export class UserRepository implements IUserRepository {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
       SELECT
-        id,
-        username,
-        fullName,
-        profilePicture,
-        NULL AS followedAt
-      FROM users
-      WHERE isActive = 1
-        AND username LIKE ?
-      ORDER BY username ASC
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        NULL AS followedAt,
+        CASE WHEN uf.follower_id IS NULL THEN 0 ELSE 1 END AS isFollowing
+      FROM users u
+      LEFT JOIN user_follows uf
+        ON uf.follower_id = ?
+        AND uf.following_id = u.id
+      WHERE u.isActive = 1
+        AND u.username LIKE ?
+      ORDER BY u.username ASC
       LIMIT 20
       `,
-        [`%${username}%`],
+        [currentUserId, `%${username}%`],
       );
 
       return rows.map((row) => this.mapFollow(row));
@@ -290,6 +302,16 @@ export class UserRepository implements IUserRepository {
       String(row.fullName ?? ""),
       String(row.profilePicture ?? ""),
       this.normalizeDate(row.followedAt),
+      Number(row.isFollowing ?? 0) === 1,
+    );
+  }
+
+  private isDuplicateEntryError(err: unknown): boolean {
+    return (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: string }).code === "ER_DUP_ENTRY"
     );
   }
 

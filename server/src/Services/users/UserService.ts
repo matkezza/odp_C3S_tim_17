@@ -67,16 +67,18 @@ export class UserService implements IUserService {
     return this.userRepo.findFollowing(userId);
   }
 
-  async searchUsers(username: string): Promise<UserFollowDto[]> {
+  async searchUsers(
+    username: string,
+    currentUserId: number,
+  ): Promise<UserFollowDto[]> {
     const normalizedUsername = username.trim();
 
-    if (normalizedUsername.length === 0) {
+    if (normalizedUsername.length === 0 || !this.isValidId(currentUserId)) {
       return [];
     }
 
-    return this.userRepo.searchByUsername(normalizedUsername);
+    return this.userRepo.searchByUsername(normalizedUsername, currentUserId);
   }
-
   async followUser(
     currentUserId: number,
     targetUserId: number,
@@ -93,15 +95,6 @@ export class UserService implements IUserService {
 
     if (targetUser.id === 0 || targetUser.isActive === 0) {
       return Result.fail(UserError.UserNotFound);
-    }
-
-    const alreadyFollowing = await this.userRepo.isFollowing(
-      currentUserId,
-      targetUserId,
-    );
-
-    if (alreadyFollowing) {
-      return Result.fail(UserError.AlreadyFollowing);
     }
 
     const followed = await this.userRepo.followUser(

@@ -5,5 +5,6 @@ export class UserFollowDto {
     public fullName: string = "",
     public profilePicture: string = "",
     public followedAt: string = "",
+    public isFollowing: boolean = false,
   ) {}
 }

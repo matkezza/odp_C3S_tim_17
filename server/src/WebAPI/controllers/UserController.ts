@@ -9,6 +9,11 @@ export class UserController {
   private readonly router = Router();
 
   public constructor(private readonly userService: IUserService) {
+    /*
+      Bitno:
+      /users/search mora da ide PRE /users/:id,
+      jer bi Express inače mogao da protumači "search" kao :id.
+    */
     this.router.get("/users/search", authenticate, this.searchUsers.bind(this));
 
     this.router.get(
@@ -31,6 +36,24 @@ export class UserController {
     );
 
     this.router.get(
+      "/users/:id/profile",
+      authenticate,
+      this.getUserProfile.bind(this),
+    );
+
+    this.router.post(
+      "/users/:id/follow",
+      authenticate,
+      this.followUser.bind(this),
+    );
+
+    this.router.delete(
+      "/users/:id/follow",
+      authenticate,
+      this.unfollowUser.bind(this),
+    );
+
+    this.router.get(
       "/users/:id",
       authenticate,
       authorize(UserRole.ADMIN),
@@ -50,28 +73,19 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.deactivate.bind(this),
     );
-
-    this.router.post(
-      "/users/:id/follow",
-      authenticate,
-      this.followUser.bind(this),
-    );
-
-    this.router.delete(
-      "/users/:id/follow",
-      authenticate,
-      this.unfollowUser.bind(this),
-    );
-
-    this.router.get(
-      "/users/:id/profile",
-      authenticate,
-      this.getUserProfile.bind(this),
-    );
   }
 
   private async searchUsers(req: Request, res: Response): Promise<void> {
-    const username = this.getQueryString(req.query.username ?? req.query.q);
+    const currentUserId = req.user?.id;
+    const username = this.getQueryString(req.query.q ?? req.query.username);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
 
     if (!username) {
       res.status(200).json({
@@ -81,7 +95,7 @@ export class UserController {
       return;
     }
 
-    const users = await this.userService.searchUsers(username);
+    const users = await this.userService.searchUsers(username, currentUserId);
 
     res.status(200).json({
       success: true,
@@ -141,10 +155,6 @@ export class UserController {
       success: true,
       data: following,
     });
-  }
-
-  private getQueryString(value: unknown): string {
-    return typeof value === "string" ? value.trim() : "";
   }
 
   private async getUserProfile(req: Request, res: Response): Promise<void> {
@@ -248,7 +258,7 @@ export class UserController {
     });
   }
 
-  private async getAll(req: Request, res: Response): Promise<void> {
+  private async getAll(_req: Request, res: Response): Promise<void> {
     const users = await this.userService.getAll();
 
     res.status(200).json({
@@ -358,6 +368,10 @@ export class UserController {
 
   public getRouter(): Router {
     return this.router;
+  }
+
+  private getQueryString(value: unknown): string {
+    return typeof value === "string" ? value.trim() : "";
   }
 
   private getFollowErrorStatus(error: UserError): number {
