@@ -198,7 +198,9 @@ export default function AdminAuditLogsPage() {
           <p className="p-5 text-sm text-white/35">Loading audit logs...</p>
         )}
 
-        {!loading && error && <p className="p-5 text-sm text-red-300">{error}</p>}
+        {!loading && error && (
+          <p className="p-5 text-sm text-red-300">{error}</p>
+        )}
 
         {!loading && !error && auditLogs.length === 0 && (
           <p className="p-5 text-sm text-white/35">No audit logs found.</p>
