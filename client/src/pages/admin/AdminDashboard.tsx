@@ -218,7 +218,7 @@ export default function AdminDashboard() {
         {success && <SuccessBox message={success} />}
 
         {isLoading ? (
-          <div className="rounded-2xl border border-white/10 bg-white/3n p-8 text-center text-white/40">
+          <div className="rounded-2xl border border-white/10 bg-white/3 p-8 text-center text-white/40">
             <Spinner size={22} />
             <p className="mt-3 text-sm">Loading database cluster...</p>
           </div>
