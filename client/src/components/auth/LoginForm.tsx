@@ -19,7 +19,6 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
       setError(res.message ?? "Invalid credentials");
       return;
     }
-    console.log(res.data);
     login(res.data);
   };
 

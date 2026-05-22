@@ -101,7 +101,6 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
     );
     setLoading(false);
 
-    console.log(res);
     if (!res.success || !res.data) {
       setError(res.message ?? "Registration failed");
       return;

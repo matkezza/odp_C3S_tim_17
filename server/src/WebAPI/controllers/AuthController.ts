@@ -72,11 +72,11 @@ export class AuthController {
       //   hasFile: Boolean(req.file),
       // });
 
-      console.log("REGISTER ROUTE HIT - TEST");
+      // console.log("REGISTER ROUTE HIT - TEST");
       const username = this.getBodyString(req, "_username", "username");
-      console.log("REGISTER CONTROLLER HIT");
-      console.log("REQ BODY:", req.body);
-      console.log("REQ FILE:", req.file);
+      // console.log("REGISTER CONTROLLER HIT");
+      // console.log("REQ BODY:", req.body);
+      // console.log("REQ FILE:", req.file);
       const fullName = this.getBodyString(
         req,
         "_fullName",

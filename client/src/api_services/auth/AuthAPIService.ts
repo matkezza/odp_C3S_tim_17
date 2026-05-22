@@ -4,8 +4,6 @@ import type { IAuthAPIService } from "./IAuthAPIService";
 
 const BASE = `${import.meta.env.VITE_API_URL}/auth`;
 
-console.log(BASE)
-
 const err = (e: unknown, fallback: string): AuthResponse => ({
   success: false,
   message: axios.isAxiosError(e)
@@ -45,11 +43,6 @@ export const authApi: IAuthAPIService = {
 
     if (profileImage) {
       data.append("_profileImage", profileImage);
-    }
-
-    console.log("REGISTER FORMDATA:");
-    for (const [key, value] of data.entries()) {
-      console.log(key, value);
     }
 
     return axios
