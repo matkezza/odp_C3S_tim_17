@@ -1,6 +1,7 @@
 import { User } from "../../models/User";
 import { UserRole } from "../../enums/UserRole";
 import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
+import { UserFollowDto } from "../../DTOs/users/UserFollowDto";
 export type CreateRegisteredUserData = {
   username: string;
   fullName: string;
@@ -37,4 +38,7 @@ export interface IUserRepository {
   countFollowers(userId: number): Promise<number>;
   countFollowing(userId: number): Promise<number>;
   findProfileById(userId: number): Promise<UserProfileDto | null>;
+  findFollowers(userId: number): Promise<UserFollowDto[]>;
+  findFollowing(userId: number): Promise<UserFollowDto[]>;
+  searchByUsername(username: string): Promise<UserFollowDto[]>;
 }
