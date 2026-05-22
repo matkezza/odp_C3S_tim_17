@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   PageHeader,
@@ -14,6 +14,12 @@ import {
   type DbClusterState,
 } from "../../api_services/health/HealthAPIService";
 
+const DB_HEALTH_REFRESH_INTERVAL_MS = 10000;
+
+const normalizeNodeStatus = (status: string) => {
+  return status === "offline" ? "unreachable" : status;
+};
+
 export default function AdminDashboard() {
   const { user } = useAuth();
 
@@ -24,6 +30,7 @@ export default function AdminDashboard() {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
 
   const failoverCandidates = useMemo(() => {
     if (!clusterState) {
@@ -36,10 +43,8 @@ export default function AdminDashboard() {
     );
   }, [clusterState]);
 
-  const loadDbState = async () => {
+  const loadDbState = useCallback(async () => {
     try {
-      setError("");
-
       const response = await healthApi.getDbState();
 
       if (!response.success) {
@@ -47,7 +52,9 @@ export default function AdminDashboard() {
         return;
       }
 
+      setError("");
       setClusterState(response.data);
+      setLastUpdatedAt(new Date());
 
       setSelectedNode((current) => {
         if (
@@ -55,7 +62,8 @@ export default function AdminDashboard() {
           response.data.nodes.some(
             (node) =>
               node.name === current &&
-              node.name !== response.data.activeWriter,
+              node.name !== response.data.activeWriter &&
+              node.status !== "offline",
           )
         ) {
           return current;
@@ -74,11 +82,27 @@ export default function AdminDashboard() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    const initialTimeoutId = window.setTimeout(() => {
+      void loadDbState();
+    }, 0);
+
+    const intervalId = window.setInterval(() => {
+      void loadDbState();
+    }, DB_HEALTH_REFRESH_INTERVAL_MS);
+
+    return () => {
+      window.clearTimeout(initialTimeoutId);
+      window.clearInterval(intervalId);
+    };
+  }, [loadDbState]);
+
+  const handleManualRefresh = () => {
+    setIsLoading(true);
     void loadDbState();
-  }, []);
+  };
 
   const handleFailover = async () => {
     if (!selectedNode) {
@@ -100,6 +124,7 @@ export default function AdminDashboard() {
       }
 
       setClusterState(response.data);
+      setLastUpdatedAt(new Date());
 
       setSelectedNode(
         response.data.nodes.find(
@@ -118,16 +143,25 @@ export default function AdminDashboard() {
     }
   };
 
+  const totalHealthyNodes =
+    clusterState?.nodes.filter((node) => node.status === "healthy").length ?? 0;
+
+  const totalDegradedNodes =
+    clusterState?.nodes.filter((node) => node.status === "degraded").length ?? 0;
+
+  const totalUnreachableNodes =
+    clusterState?.nodes.filter((node) => node.status === "offline").length ?? 0;
+
   return (
     <div>
       <PageHeader
         eyebrow="Admin"
-        title="Admin dashboard"
+        title="Database health dashboard"
         action={
           user?.role === "admin" && (
             <button
               type="button"
-              onClick={() => void loadDbState()}
+              onClick={handleManualRefresh}
               className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/5 disabled:opacity-50"
               disabled={isLoading || isFailoverLoading}
             >
@@ -139,22 +173,24 @@ export default function AdminDashboard() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard
-          label="Section"
-          value="Users"
-          sub="View users and change roles"
+          label="Healthy nodes"
+          value={totalHealthyNodes}
+          sub="Nodes responding normally"
+          color="text-emerald-300"
         />
 
         <StatCard
-          label="Access"
-          value="Admin"
-          sub="Protected with admin route guard"
-          color="text-amber-300"
+          label="Degraded nodes"
+          value={totalDegradedNodes}
+          sub="Nodes responding slowly"
+          color="text-yellow-300"
         />
 
         <StatCard
-          label="Audit"
-          value="Enabled"
-          sub="Role changes and failover are logged"
+          label="Unreachable nodes"
+          value={totalUnreachableNodes}
+          sub="Nodes not reachable"
+          color="text-red-300"
         />
       </div>
 
@@ -162,8 +198,9 @@ export default function AdminDashboard() {
         <h2 className="text-lg font-semibold text-white">Admin actions</h2>
 
         <p className="mt-2 text-sm text-white/45">
-          Use the admin menu to manage platform users and database cluster
-          state. Ordinary users cannot access this section.
+          Use the admin menu to manage platform users and monitor the database
+          cluster state. The database health data is loaded from the health API
+          and automatically refreshed every 10 seconds.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -181,13 +218,13 @@ export default function AdminDashboard() {
         {success && <SuccessBox message={success} />}
 
         {isLoading ? (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-white/40">
+          <div className="rounded-2xl border border-white/10 bg-white/3 p-8 text-center text-white/40">
             <Spinner size={22} />
             <p className="mt-3 text-sm">Loading database cluster...</p>
           </div>
         ) : clusterState ? (
           <>
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+            <section className="rounded-2xl border border-white/10 bg-white/3 p-6">
               <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-white/25">
@@ -195,7 +232,7 @@ export default function AdminDashboard() {
                   </p>
 
                   <h2 className="mt-1 text-lg font-semibold text-white">
-                    Manual failover
+                    Master / Slave health status
                   </h2>
 
                   <p className="mt-1 text-sm text-white/40">
@@ -208,6 +245,15 @@ export default function AdminDashboard() {
                   <p className="mt-1 text-xs text-white/25">
                     Read mode:{" "}
                     <span className="font-mono">{clusterState.readMode}</span>
+                  </p>
+
+                  <p className="mt-1 text-xs text-white/25">
+                    Last dashboard refresh:{" "}
+                    <span className="font-mono">
+                      {lastUpdatedAt
+                        ? lastUpdatedAt.toLocaleTimeString()
+                        : "not loaded yet"}
+                    </span>
                   </p>
                 </div>
 
@@ -226,7 +272,7 @@ export default function AdminDashboard() {
                       ) : (
                         failoverCandidates.map((node) => (
                           <option key={node.name} value={node.name}>
-                            {node.name} ({node.status})
+                            {node.name} ({normalizeNodeStatus(node.status)})
                           </option>
                         ))
                       )}
@@ -246,13 +292,15 @@ export default function AdminDashboard() {
 
               <div className="overflow-hidden rounded-2xl border border-white/10">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-white/10 bg-white/[0.03] text-left text-xs uppercase tracking-wider text-white/30">
+                  <thead className="border-b border-white/10 bg-white/3 text-left text-xs uppercase tracking-wider text-white/30">
                     <tr>
                       <th className="px-4 py-3">Node</th>
                       <th className="px-4 py-3">Role</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Host</th>
                       <th className="px-4 py-3">Last check</th>
+                      <th className="px-4 py-3">Successful writes</th>
+                      <th className="px-4 py-3">Failed writes</th>
                     </tr>
                   </thead>
 
@@ -276,7 +324,7 @@ export default function AdminDashboard() {
                         </td>
 
                         <td className="px-4 py-3">
-                          <NodeBadge status={node.status} />
+                          <NodeBadge status={normalizeNodeStatus(node.status)} />
                         </td>
 
                         <td className="px-4 py-3 font-mono text-xs text-white/40">
@@ -285,6 +333,14 @@ export default function AdminDashboard() {
 
                         <td className="px-4 py-3 text-xs text-white/35">
                           {new Date(node.lastCheck).toLocaleString()}
+                        </td>
+
+                        <td className="px-4 py-3 font-mono text-xs text-white/35">
+                          {node.successfulWrites}
+                        </td>
+
+                        <td className="px-4 py-3 font-mono text-xs text-white/35">
+                          {node.failedWrites}
                         </td>
                       </tr>
                     ))}

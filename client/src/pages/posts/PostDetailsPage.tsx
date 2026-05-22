@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
@@ -317,7 +317,7 @@ export default function PostDetailsPage() {
 
   const postId = Number(id);
 
-  const loadPost = async (showSpinner = true) => {
+  const loadPost = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) {
         setLoading(true);
@@ -357,11 +357,18 @@ export default function PostDetailsPage() {
         setLoading(false);
       }
     }
-  };
-
-  useEffect(() => {
-    loadPost();
   }, [postId]);
+
+  useEffect(() => 
+    {
+      const timeoutId = window.setTimeout(() => {
+      void loadPost();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadPost]);
 
   const handleDelete = async () => {
     if (!post || post.id === 0) {
@@ -705,7 +712,7 @@ export default function PostDetailsPage() {
           <img
             src={post.mediaUrl}
             alt={post.title}
-            className="mt-6 max-h-[420px] w-full rounded-2xl object-cover"
+            className="mt-6 max-h-105 w-full rounded-2xl object-cover"
           />
         )}
 

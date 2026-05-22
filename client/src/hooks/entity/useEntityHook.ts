@@ -27,7 +27,15 @@ export function useEntities(userId?: number) {
     }
   }, [userId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+  const timeoutId = window.setTimeout(() => {
+    void load();
+  }, 0);
+
+  return () => {
+    window.clearTimeout(timeoutId);
+  };
+}, [load]);
 
   return { items, loading, error, reload: load };
 }

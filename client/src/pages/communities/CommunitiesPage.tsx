@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityDto } from "../../models/community/CommunityTypes";
@@ -12,7 +12,7 @@ export default function CommunitiesPage() {
     location.state as { deletedCommunityId?: number } | null
   )?.deletedCommunityId;
 
-  const loadCommunities = async () => {
+  const loadCommunities = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -32,11 +32,18 @@ export default function CommunitiesPage() {
         window.history.replaceState({}, "");
       }
     }
-  };
+  }, [deletedCommunityId]);
 
-  useEffect(() => {
-    loadCommunities();
-  }, [location.key, deletedCommunityId]);
+  useEffect(() => 
+  {
+    const timeoutId = window.setTimeout(() => {
+      void loadCommunities();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [location.key, loadCommunities]);
 
   return (
     <>
@@ -68,7 +75,7 @@ export default function CommunitiesPage() {
             <Link
               key={community.id}
               to={`/communities/${community.id}`}
-              className="block rounded-2xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/[0.06] transition"
+              className="block rounded-2xl border border-white/10 bg-white/3 p-5 hover:bg-white/6 transition"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-medium text-white">

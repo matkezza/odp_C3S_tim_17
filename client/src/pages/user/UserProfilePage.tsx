@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Layout } from "../../components/layout/Layout";
 import { usersApi } from "../../api_services/users/UsersAPIService";
@@ -13,7 +13,7 @@ export default function UserProfilePage() {
   const [message, setMessage] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     if (!Number.isInteger(userId) || userId <= 0) {
       setMessage("Invalid user id.");
       setLoading(false);
@@ -37,11 +37,17 @@ export default function UserProfilePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
-    loadProfile();
-  }, [userId]);
+    const timeoutId = window.setTimeout(() => {
+      void loadProfile();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadProfile]);
 
   const handleFollowToggle = async () => {
     if (!profile) return;
@@ -96,7 +102,7 @@ export default function UserProfilePage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               <div className="h-20 w-20 overflow-hidden rounded-2xl border border-white/10 bg-white/10">
