@@ -11,6 +11,7 @@ const adminNav = [
   { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
   { to: "/communities", label: "Communities", icon: "◌" },
+  { to: "/admin/audit-logs", label: "Audit logs", icon: "▤" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
