@@ -26,10 +26,7 @@ export class CommunityController {
       this.changeMemberRole.bind(this),
     );
 
-    this.router.get(
-      "/communities",
-      this.getCommunities.bind(this)
-    );
+    this.router.get("/communities", this.getCommunities.bind(this));
 
     this.router.get(
       "/communities/:id",
@@ -109,7 +106,6 @@ export class CommunityController {
         return;
       }
 
-      console.log(result.value);
       res.status(201).json({
         success: true,
         message: "Community created successfully",
@@ -225,31 +221,31 @@ export class CommunityController {
   }
 
   private async getMyCommunities(req: Request, res: Response): Promise<void> {
-  const userId = req.user?.id;
+    const userId = req.user?.id;
 
-  if (!userId) {
-    res.status(401).json({
-      success: false,
-      message: "Unauthorized",
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.communityService.getMyCommunities(userId);
+
+    if (!result.isSuccess) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load communities",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: result.value,
     });
-    return;
   }
-
-  const result = await this.communityService.getMyCommunities(userId);
-
-  if (!result.isSuccess) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to load communities",
-    });
-    return;
-  }
-
-  res.status(200).json({
-    success: true,
-    data: result.value,
-  });
-}
 
   private async changeMemberRole(req: Request, res: Response): Promise<void> {
     try {
@@ -482,103 +478,100 @@ export class CommunityController {
     }
   }
 
-  private async leaveCommunity(
-  req: Request,
-  res: Response,
-): Promise<void> {
-  try {
-    const communityId = Number(req.params.id);
-    const userId = req.user?.id;
+  private async leaveCommunity(req: Request, res: Response): Promise<void> {
+    try {
+      const communityId = Number(req.params.id);
+      const userId = req.user?.id;
 
-    if (Number.isNaN(communityId)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid community id",
+      if (Number.isNaN(communityId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid community id",
+        });
+        return;
+      }
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const result = await this.communityService.leaveCommunity(
+        communityId,
+        userId,
+      );
+
+      if (!result.isSuccess) {
+        res.status(this.getCommunityStatusCode(result.error)).json({
+          success: false,
+          message: this.getCommunityMessage(result.error),
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Left community successfully",
       });
-      return;
-    }
-
-    if (!userId) {
-      res.status(401).json({
+    } catch (error) {
+      res.status(500).json({
         success: false,
-        message: "Unauthorized",
+        message: "Failed to leave community",
       });
-      return;
     }
-
-    const result = await this.communityService.leaveCommunity(
-      communityId,
-      userId,
-    );
-
-    if (!result.isSuccess) {
-      res.status(this.getCommunityStatusCode(result.error)).json({
-        success: false,
-        message: this.getCommunityMessage(result.error),
-      });
-      return;
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Left community successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to leave community",
-    });
   }
-}
 
-private async removeMemberFromCommunity(
-  req: Request,
-  res: Response,
-): Promise<void> {
-  try {
-    const communityId = Number(req.params.id);
-    const targetUserId = Number(req.params.userId);
-    const moderatorId = req.user?.id;
+  private async removeMemberFromCommunity(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    try {
+      const communityId = Number(req.params.id);
+      const targetUserId = Number(req.params.userId);
+      const moderatorId = req.user?.id;
 
-    if (!this.isValidId(communityId) || !this.isValidId(targetUserId)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid ids",
+      if (!this.isValidId(communityId) || !this.isValidId(targetUserId)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid ids",
+        });
+        return;
+      }
+
+      if (!moderatorId || !req.user) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const result = await this.communityService.removeMemberFromCommunity(
+        communityId,
+        targetUserId,
+        moderatorId,
+        req.user.role,
+      );
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Member removed from community successfully",
       });
-      return;
-    }
-
-    if (!moderatorId || !req.user) {
-      res.status(401).json({
+    } catch (error) {
+      res.status(500).json({
         success: false,
-        message: "Unauthorized",
+        message: "Failed to remove member from community",
       });
-      return;
     }
-
-    const result = await this.communityService.removeMemberFromCommunity(
-      communityId,
-      targetUserId,
-      moderatorId,
-      req.user.role,
-    );
-
-    if (!result.isSuccess) {
-      this.sendCommunityError(res, result.error);
-      return;
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Member removed from community successfully",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Failed to remove member from community",
-    });
   }
-}
 
   private getCreateCommunityDto(body: unknown): CreateCommunityDto | null {
     if (!this.isObject(body)) return null;
@@ -615,7 +608,9 @@ private async removeMemberFromCommunity(
   }
 
   private parseCommunityType(value: unknown): CommunityType | null {
-    const type = String(value ?? "public").trim().toLowerCase();
+    const type = String(value ?? "public")
+      .trim()
+      .toLowerCase();
 
     if (type === CommunityType.PUBLIC) return CommunityType.PUBLIC;
     if (type === CommunityType.PRIVATE) return CommunityType.PRIVATE;
@@ -744,7 +739,7 @@ private async removeMemberFromCommunity(
 
       case CommunityError.CannotRemoveModerator:
         return "Moderator cannot be removed from community";
-          
+
       case CommunityError.MemberRemoveFailed:
         return "Failed to remove member from community";
 
