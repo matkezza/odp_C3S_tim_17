@@ -132,7 +132,7 @@ export default function AdminAuditLogsPage() {
         Review important admin and system actions.
       </p>
 
-      <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <section className="mt-6 rounded-2xl border border-white/10 bg-white/3 p-5">
         <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-5">
           <input
             name="action"
@@ -193,7 +193,7 @@ export default function AdminAuditLogsPage() {
         </form>
       </section>
 
-      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+      <section className="mt-5 rounded-2xl border border-white/10 bg-white/3 overflow-hidden">
         {loading && (
           <p className="p-5 text-sm text-white/35">Loading audit logs...</p>
         )}
