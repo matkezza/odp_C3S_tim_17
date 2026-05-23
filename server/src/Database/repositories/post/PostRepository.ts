@@ -20,6 +20,254 @@ export class PostRepository implements IPostRepository {
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+  async postExists(postId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT id
+      FROM posts
+      WHERE id = ?
+      LIMIT 1
+      `,
+        [postId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "postExists failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async isPostLikedByUser(postId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT post_id
+      FROM post_likes
+      WHERE post_id = ?
+        AND user_id = ?
+      LIMIT 1
+      `,
+        [postId, userId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "isPostLikedByUser failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async likePost(postId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      INSERT INTO post_likes (post_id, user_id)
+      VALUES (?, ?)
+      `,
+        [postId, userId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "likePost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async unlikePost(postId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      DELETE FROM post_likes
+      WHERE post_id = ?
+        AND user_id = ?
+      `,
+        [postId, userId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "unlikePost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async tagExists(tagId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT id
+      FROM tags
+      WHERE id = ?
+      LIMIT 1
+      `,
+        [tagId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "tagExists failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async isTagOnPost(postId: number, tagId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT post_id
+      FROM post_tags
+      WHERE post_id = ?
+        AND tag_id = ?
+      LIMIT 1
+      `,
+        [postId, tagId],
+      );
+
+      return rows.length > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "isTagOnPost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async addTagToPost(postId: number, tagId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      INSERT INTO post_tags (post_id, tag_id)
+      VALUES (?, ?)
+      `,
+        [postId, tagId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "addTagToPost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async removeTagFromPost(postId: number, tagId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      DELETE FROM post_tags
+      WHERE post_id = ?
+        AND tag_id = ?
+      `,
+        [postId, tagId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("PostRepository", "removeTagFromPost failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async canManagePostTags(postId: number, userId: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        CASE
+          WHEN p.author_id = ? THEN 1
+          WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
+          ELSE 0
+        END AS can_manage
+      FROM posts p
+      INNER JOIN communities c
+        ON c.id = p.community_id
+      LEFT JOIN community_members cm
+        ON cm.community_id = p.community_id
+        AND cm.user_id = ?
+      WHERE p.id = ?
+      LIMIT 1
+      `,
+        [userId, userId, postId],
+      );
+
+      return Number(rows[0]?.can_manage ?? 0) === 1;
+    } catch (err) {
+      this.logger.error("PostRepository", "canManagePostTags failed", err);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
 
   private emptyPostDetails(): PostDetailsWithAccessDto {
     return {
@@ -37,6 +285,7 @@ export class PostRepository implements IPostRepository {
       updatedAt: new Date(0),
       likeCount: 0,
       commentCount: 0,
+      isLiked: false,
       tags: [],
       comments: [],
       canEdit: false,
@@ -62,7 +311,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async createPost(data: CreatePostDto, authorId: number): Promise<number> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return 0;
@@ -110,7 +359,7 @@ export class PostRepository implements IPostRepository {
     communityId: number,
     query: GetCommunityPostsQueryDto,
   ): Promise<PostDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];
@@ -310,7 +559,7 @@ export class PostRepository implements IPostRepository {
     postId: number,
     currentUserId: number,
   ): Promise<PostDetailsWithAccessDto> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return this.emptyPostDetails();
@@ -319,42 +568,48 @@ export class PostRepository implements IPostRepository {
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-        SELECT
-          p.id,
-          p.community_id,
-          co.name AS community_name,
-          co.type AS community_type,
-          p.author_id,
-          u.username AS author_username,
-          p.title,
-          p.content,
-          p.media_url,
-          p.created_at,
-          p.updated_at,
-          (
-            SELECT COUNT(*)
-            FROM comments c
-            WHERE c.post_id = p.id
-              AND c.is_deleted = FALSE
-          ) AS comment_count,
-          cm.status AS current_member_status,
-          CASE
-            WHEN p.author_id = ? THEN 1
-            WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
-            ELSE 0
-          END AS can_manage
-        FROM posts p
-        INNER JOIN users u
-          ON u.id = p.author_id
-        INNER JOIN communities co
-          ON co.id = p.community_id
-        LEFT JOIN community_members cm
-          ON cm.community_id = p.community_id
-          AND cm.user_id = ?
-        WHERE p.id = ?
-        LIMIT 1
-        `,
-        [currentUserId, currentUserId, postId],
+      SELECT
+        p.id,
+        p.community_id,
+        co.name AS community_name,
+        co.type AS community_type,
+        p.author_id,
+        u.username AS author_username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at,
+        (
+          SELECT COUNT(*)
+          FROM comments c
+          WHERE c.post_id = p.id
+            AND c.is_deleted = FALSE
+        ) AS comment_count,
+        EXISTS(
+          SELECT 1
+          FROM post_likes pl2
+          WHERE pl2.post_id = p.id
+            AND pl2.user_id = ?
+        ) AS is_liked,
+        cm.status AS current_member_status,
+        CASE
+          WHEN p.author_id = ? THEN 1
+          WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
+          ELSE 0
+        END AS can_manage
+      FROM posts p
+      INNER JOIN users u
+        ON u.id = p.author_id
+      INNER JOIN communities co
+        ON co.id = p.community_id
+      LEFT JOIN community_members cm
+        ON cm.community_id = p.community_id
+        AND cm.user_id = ?
+      WHERE p.id = ?
+      LIMIT 1
+      `,
+        [currentUserId, currentUserId, currentUserId, postId],
       );
 
       if (rows.length === 0) {
@@ -364,7 +619,8 @@ export class PostRepository implements IPostRepository {
       const row = rows[0];
 
       const tags = await this.findTagsByPostId(db.conn, postId);
-      const isModerator = Number(row.is_moderator) === 1;
+      const isModerator =
+        row.current_member_status === "active" && row.role === "moderator";
 
       const comments = await this.findCommentsByPostId(
         db.conn,
@@ -392,6 +648,7 @@ export class PostRepository implements IPostRepository {
         updatedAt: new Date(row.updated_at),
         likeCount,
         commentCount,
+        isLiked: Boolean(row.is_liked),
         tags,
         comments,
         canEdit: canManage,
@@ -406,7 +663,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async updatePost(postId: number, data: UpdatePostDto): Promise<boolean> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return false;
@@ -454,7 +711,7 @@ export class PostRepository implements IPostRepository {
   }
 
   async deletePost(postId: number): Promise<boolean> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return false;
