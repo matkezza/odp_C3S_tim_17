@@ -15,7 +15,7 @@ import { CommunityError } from "../../Domain/enums/CommunityError";
 import { UserRole } from "../../Domain/enums/UserRole";
 
 export class CommunityService implements ICommunityService {
-  public constructor(private readonly communityRepo: ICommunityRepository) { }
+  public constructor(private readonly communityRepo: ICommunityRepository) {}
 
   async getMyCommunities(
     userId: number,
