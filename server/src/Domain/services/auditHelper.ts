@@ -4,7 +4,7 @@ import {getWriteConnection} from "../../Database/connection/DbConnectionPool";
 interface AuditData{
     userId?: number;
     action: string;
-    metadata?:any;
+    metadata?: Record<string, unknown>;
 }
 
 export const logAudit= async ({userId,action,metadata}:AuditData): Promise<void>=>{
