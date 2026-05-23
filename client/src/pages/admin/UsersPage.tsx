@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Empty,
   ErrorBox,
@@ -22,7 +22,7 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -40,11 +40,17 @@ export default function UsersPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadUsers();
   }, []);
+
+ useEffect(() => {
+  const timeoutId = window.setTimeout(() => {
+    void loadUsers();
+  }, 0);
+
+  return () => {
+    window.clearTimeout(timeoutId);
+  };
+}, [loadUsers]);
 
   const handleRoleChange = async (userId: number, role: UserRole) => {
     const previousUsers = users;

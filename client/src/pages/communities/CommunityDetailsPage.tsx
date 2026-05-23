@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import { postApi } from "../../api_services/post/PostAPIService";
@@ -32,7 +32,7 @@ export default function CommunityDetailsPage() {
   const [postSortDirection, setPostSortDirection] =
     useState<PostSortDirection>("desc");
 
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     if (!Number.isInteger(communityId) || communityId <= 0) {
       return;
     }
@@ -57,9 +57,9 @@ export default function CommunityDetailsPage() {
     } finally {
       setPostsLoading(false);
     }
-  };
+  }, [communityId]);
 
-  const loadDetails = async () => {
+    const loadDetails = useCallback(async () => {
     if (Number.isNaN(communityId)) return;
 
     setLoading(true);
@@ -88,11 +88,17 @@ export default function CommunityDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [communityId, loadPosts, user?.role]);
 
   useEffect(() => {
-    loadDetails();
-  }, [communityId, user?.role]);
+  const timeoutId = window.setTimeout(() => {
+    void loadDetails();
+  }, 0);
+
+  return () => {
+    window.clearTimeout(timeoutId);
+  };
+}, [loadDetails]);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -261,7 +267,7 @@ export default function CommunityDetailsPage() {
   return (
     <>
       <div className="space-y-6">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold text-white">
@@ -392,7 +398,7 @@ export default function CommunityDetailsPage() {
         </div>
 
         {canViewPosts && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+          <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
                 <h2 className="text-lg font-medium text-white">Posts</h2>
@@ -574,7 +580,7 @@ export default function CommunityDetailsPage() {
                   <Link
                     key={post.id}
                     to={`/posts/${post.id}`}
-                    className="block rounded-2xl border border-white/10 bg-black/20 p-5 transition hover:bg-white/[0.06]"
+                    className="block rounded-2xl border border-white/10 bg-black/20 p-5 transition hover:bg-white/6"
                   >
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div>
@@ -618,7 +624,7 @@ export default function CommunityDetailsPage() {
         )}
 
         {isModerator && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+          <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
             <h2 className="text-lg font-medium text-white">
               Moderator options
             </h2>
@@ -666,7 +672,7 @@ export default function CommunityDetailsPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
           <h2 className="text-lg font-medium text-white">Members</h2>
 
           <p className="mt-1 text-sm text-white/40">

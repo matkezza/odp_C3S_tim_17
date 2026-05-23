@@ -316,7 +316,7 @@ export default function PostDetailsPage() {
           <img
             src={post.mediaUrl}
             alt={post.title}
-            className="mt-6 max-h-[420px] w-full rounded-2xl object-cover"
+            className="mt-6 max-h-105 w-full rounded-2xl object-cover"
           />
         )}
 

@@ -25,12 +25,18 @@ export class HealthController {
             });
         });
 
-        this.router.get("/health/db", (_req: Request, res: Response) => {
-            res.status(200).json({
+    this.router.get(
+        "/health/db",
+        authenticate,
+        authorize(UserRole.ADMIN),
+        (_req: Request, res: Response) => {
+            res.status(200).json(
+            {
                 success: true,
                 data: this.db.getClusterState()
             });
-        });
+        },
+    );
 
         this.router.post(
             "/health/failover",
