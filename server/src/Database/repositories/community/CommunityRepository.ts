@@ -122,7 +122,7 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   async getUserCommunities(userId: number): Promise<Community[]> {
-    const res = await this.db.getReadConnection();
+    const res = await this.db.getWriteConnection();
 
     if (!res) {
       return [];
@@ -131,23 +131,24 @@ export class CommunityRepository implements ICommunityRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-                    SELECT
-                    c.id,
-                    c.name,
-                    c.description,
-                    c.type,
-                    c.avatar_picture,
-                    c.rules,
-                    c.created_at
-                    FROM communities c
-                    INNER JOIN community_members cm
-                    ON cm.community_id = c.id
-                    WHERE cm.user_id = ?
-                    AND cm.status = 'active'
-                    ORDER BY c.name ASC
-                    `,
+      SELECT DISTINCT
+        c.id,
+        c.name,
+        c.description,
+        c.type,
+        c.avatar_picture,
+        c.rules,
+        c.created_at
+      FROM communities c
+      INNER JOIN community_members cm
+        ON cm.community_id = c.id
+      WHERE cm.user_id = ?
+        AND cm.status = 'active'
+      ORDER BY c.name ASC
+      `,
         [userId],
       );
+
       return rows.map((row) => this.map(row));
     } catch (err) {
       this.logger.error(

@@ -338,35 +338,35 @@ export class UserRepository implements IUserRepository {
   }
 
   async countActiveCommunityMemberships(userId: number): Promise<number> {
-    const res = await this.db.getWriteConnection();
+  const res = await this.db.getWriteConnection();
 
-    if (!res) {
-      return 0;
-    }
-
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
-        `
-        SELECT COUNT(*) AS count
-        FROM community_members
-        WHERE user_id = ?
-          AND status = 'active'
-        `,
-        [userId],
-      );
-
-      return Number(rows[0]?.count ?? 0);
-    } catch (err) {
-      this.logger.error(
-        "UserRepository",
-        "countActiveCommunityMemberships failed",
-        err,
-      );
-      return 0;
-    } finally {
-      res.conn.release();
-    }
+  if (!res) {
+    return 0;
   }
+
+  try {
+    const [rows] = await res.conn.execute<RowDataPacket[]>(
+      `
+      SELECT COUNT(DISTINCT community_id) AS count
+      FROM community_members
+      WHERE user_id = ?
+        AND status = 'active'
+      `,
+      [userId],
+    );
+
+    return Number(rows[0]?.count ?? 0);
+  } catch (err) {
+    this.logger.error(
+      "UserRepository",
+      "countActiveCommunityMemberships failed",
+      err,
+    );
+    return 0;
+  } finally {
+    res.conn.release();
+  }
+}
 
   async findByUsernameFromMaster(username: string): Promise<User> {
     const res = await this.db.getWriteConnection();
