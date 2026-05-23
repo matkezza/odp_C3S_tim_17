@@ -22,6 +22,8 @@ import FeedPage from "./pages/posts/FeedPage";
 import UserProfilePage from "./pages/user/UserProfilePage";
 import UserConnectionsPage from "./pages/user/UserConnectionsPage";
 
+import AdminTagsPage from "./pages/admin/AdminTagsPage";
+
 export default function App() {
   return (
     <Routes>
@@ -168,6 +170,15 @@ export default function App() {
         element={
           <ProtectedRoute requiredRole="user">
             <FeedPage mode="explore" />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/tags"
+        element={
+          <ProtectedRoute requiredRole="admin">
+            <AdminTagsPage />
           </ProtectedRoute>
         }
       />

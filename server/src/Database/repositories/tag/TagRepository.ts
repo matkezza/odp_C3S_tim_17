@@ -1,4 +1,4 @@
-import { RowDataPacket } from "mysql2";
+import { RowDataPacket, ResultSetHeader } from "mysql2";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { ITagRepository } from "../../../Domain/repositories/tag/ITagRepository";
@@ -9,9 +9,89 @@ export class TagRepository implements ITagRepository {
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+  async existsByName(name: string): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT id
+      FROM tags
+      WHERE LOWER(name) = LOWER(?)
+      LIMIT 1
+      `,
+        [name],
+      );
+
+      return rows.length > 0;
+    } catch (error) {
+      this.logger.error("TagRepository", "existsByName failed", error);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async create(name: string): Promise<TagDto | null> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return null;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      INSERT INTO tags (name)
+      VALUES (?)
+      `,
+        [name],
+      );
+
+      if (result.insertId === 0) {
+        return null;
+      }
+
+      return new TagDto(result.insertId, name);
+    } catch (error) {
+      this.logger.error("TagRepository", "create failed", error);
+      return null;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+  async deleteById(id: number): Promise<boolean> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const [result] = await db.conn.execute<ResultSetHeader>(
+        `
+      DELETE FROM tags
+      WHERE id = ?
+      `,
+        [id],
+      );
+
+      return result.affectedRows > 0;
+    } catch (error) {
+      this.logger.error("TagRepository", "deleteById failed", error);
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
 
   async findall(): Promise<TagDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];

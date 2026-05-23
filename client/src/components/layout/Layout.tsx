@@ -19,6 +19,7 @@ const adminNav = [
   { to: "/communities", label: "Communities", icon: "◌" },
   { to: "/explore", label: "Explore", icon: "✦" },
   { to: "/admin/audit-logs", label: "Audit logs", icon: "▤" },
+  { to: "/admin/tags", label: "Tags", icon: "#" },
 ];
 
 function getAvatarUrl(profilePicture: string): string {
