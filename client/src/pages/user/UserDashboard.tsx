@@ -2,21 +2,26 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import { postApi } from "../../api_services/post/PostAPIService";
+import { usersApi } from "../../api_services/users/UsersAPIService";
 import { Empty, ErrorBox, PageHeader, Spinner } from "../../components/ui/UI";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { CommunityDto } from "../../models/community/CommunityTypes";
 import type { PostDto } from "../../models/posts/PostTypes";
+import type { UserDashboardStatsDto } from "../../api_services/users/IUsersAPIService";
 
 type TopTag = {
   name: string;
   count: number;
 };
 
+
 export default function UserDashboard() {
   const { user } = useAuth();
 
   const [feedPosts, setFeedPosts] = useState<PostDto[]>([]);
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
+  const [dashboardStats, setDashboardStats] =
+    useState<UserDashboardStatsDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -28,10 +33,12 @@ export default function UserDashboard() {
       setError("");
 
       try {
-        const [feedResponse, communitiesResponse] = await Promise.all([
-          postApi.getFeed(),
-          communityApi.getMine(),
-        ]);
+        const [feedResponse, communitiesResponse, statsResponse] =
+          await Promise.all([
+            postApi.getFeed(),
+            communityApi.getMine(),
+            usersApi.getDashboardStats(),
+          ]);
 
         if (!mounted) return;
 
@@ -49,6 +56,12 @@ export default function UserDashboard() {
 
         setFeedPosts(feedResponse.data);
         setCommunities(communitiesResponse.data);
+
+        if (statsResponse.success && statsResponse.data) {
+          setDashboardStats(statsResponse.data);
+        } else {
+          setDashboardStats(null);
+        }
       } catch (err) {
         console.error("Failed to load dashboard:", err);
 
@@ -76,6 +89,13 @@ export default function UserDashboard() {
         new Date(firstPost.createdAt).getTime(),
     );
   }, [feedPosts]);
+
+  const publishedPostsCount =
+    dashboardStats?.publishedPostsCount ??
+    feedPosts.filter((post) => post.authorId === user?.id).length;
+
+  const joinedCommunitiesCount =
+    dashboardStats?.joinedCommunitiesCount ?? communities.length;
 
   const topTags = useMemo<TopTag[]>(() => {
     const tagCounter = new Map<string, number>();
@@ -143,13 +163,13 @@ export default function UserDashboard() {
       <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <p className="text-xs uppercase tracking-widest text-white/25">
-            Feed posts
+            My published posts
           </p>
           <p className="mt-2 text-3xl font-semibold text-white">
-            {feedPosts.length}
+            {publishedPostsCount}
           </p>
           <p className="mt-1 text-sm text-white/35">
-            From your communities and followed users.
+            Posts created by your account.
           </p>
         </div>
 
@@ -158,10 +178,10 @@ export default function UserDashboard() {
             My communities
           </p>
           <p className="mt-2 text-3xl font-semibold text-white">
-            {communities.length}
+            {joinedCommunitiesCount}
           </p>
           <p className="mt-1 text-sm text-white/35">
-            Communities where you are a member.
+            Active community memberships.
           </p>
         </div>
 

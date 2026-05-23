@@ -14,7 +14,7 @@ ROOT_PASS="root1234"
 REPL_USER="replicator"
 REPL_PASS="repl1234"
 
-# TODO: Replace "project_db" with your actual database name
+# : Replace "project_db" with your actual database name
 DB_NAME="pulse_net"
 
 M="mysql  -h127.0.0.1    -P3306 -uroot -p${ROOT_PASS} --protocol=TCP --connect-timeout=5"
@@ -22,6 +22,7 @@ S1="mysql -hmysql-slave1 -P3306 -uroot -p${ROOT_PASS} --protocol=TCP --connect-t
 S2="mysql -hmysql-slave2 -P3306 -uroot -p${ROOT_PASS} --protocol=TCP --connect-timeout=5"
 
 SCHEMA_FILE="/tmp/project_schema.sql"
+
 
 echo ""
 echo "========================================================"
@@ -56,7 +57,7 @@ echo "[ 2/5 ] Creating schema on Master..."
 $M -e "DROP DATABASE IF EXISTS ${DB_NAME};"
 $M -e "CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-# TODO: Replace the SQL below with your actual table definitions
+# : Replace the SQL below with your actual table definitions
 $M ${DB_NAME} << 'SQL'
 CREATE DATABASE IF NOT EXISTS pulse_net;
 USE pulse_net;

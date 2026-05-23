@@ -1,11 +1,27 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
-import type {
-  AuditLogFilters,
-  AuditLogResponse,
-} from "../../models/audit/AuditLogTypes";
 
-const BASE = import.meta.env.VITE_API_URL + "/audit-logs";
+const BASE = `${import.meta.env.VITE_API_URL}/audits/logs`;
+
+export interface AuditLogDto {
+  id: number;
+  userId: number | null;
+  username: string | null;
+  action: string;
+  entityType: string | null;
+  entityId: number | null;
+  metadata: unknown | null;
+  createdAt: string;
+}
+
+export interface AuditLogFilters {
+  action?: string;
+  userId?: number;
+  entityType?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
 
 const authHeader = () => {
   const token = readItem("authToken");
@@ -14,33 +30,13 @@ const authHeader = () => {
 
 export const auditLogApi = {
   async getAll(filters: AuditLogFilters = {}) {
-    const params = new URLSearchParams();
-
-    if (filters.action) {
-      params.append("action", filters.action);
-    }
-
-    if (filters.userId) {
-      params.append("userId", filters.userId);
-    }
-
-    if (filters.entityType) {
-      params.append("entityType", filters.entityType);
-    }
-
-    if (filters.dateFrom) {
-      params.append("dateFrom", filters.dateFrom);
-    }
-
-    if (filters.dateTo) {
-      params.append("dateTo", filters.dateTo);
-    }
-
-    const queryString = params.toString();
-    const url = queryString ? `${BASE}?${queryString}` : BASE;
-
-    const response = await axios.get<AuditLogResponse>(url, {
+    const response = await axios.get<{
+      success: boolean;
+      data: AuditLogDto[];
+      message?: string;
+    }>(BASE, {
       headers: authHeader(),
+      params: filters,
     });
 
     return response.data;
