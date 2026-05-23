@@ -91,9 +91,9 @@ export class CommentRepository implements ICommentRepository {
           isProblematic,
           likeCount: Number(row.like_count ?? 0),
           isLiked: Number(row.is_liked ?? 0) === 1,
-          canDelete: authorId === currentUserId && !isDeleted,
+          canDelete: (authorId === currentUserId || isModerator) && !isDeleted,
           canEdit: authorId === currentUserId && !isDeleted,
-          canMarkProblematic: isModerator && !isDeleted && !isProblematic,
+          canMarkProblematic: isModerator && !isDeleted,
           createdAt: new Date(row.created_at),
           replies: [],
         };

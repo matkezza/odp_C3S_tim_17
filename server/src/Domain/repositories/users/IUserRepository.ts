@@ -38,6 +38,8 @@ export interface IUserRepository {
   isFollowing(followerId: number, followingId: number): Promise<boolean>;
   countFollowers(userId: number): Promise<number>;
   countFollowing(userId: number): Promise<number>;
+  countPublishedPosts(userId: number): Promise<number>;
+  countActiveCommunityMemberships(userId: number): Promise<number>;
   findProfileById(userId: number): Promise<UserProfileDto | null>;
   findFollowers(userId: number): Promise<UserFollowDto[]>;
   findFollowing(userId: number): Promise<UserFollowDto[]>;

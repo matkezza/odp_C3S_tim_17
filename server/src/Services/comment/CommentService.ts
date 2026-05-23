@@ -1,10 +1,14 @@
-import { CommentPatchPayload, ICommentService, } from "../../Domain/services/comment/ICommentService";
+import {
+  CommentPatchPayload,
+  ICommentService,
+} from "../../Domain/services/comment/ICommentService";
 import { ICommentRepository } from "../../Domain/repositories/comment/ICommentRepository";
 import { IPostRepository } from "../../Domain/repositories/post/IPostRepository";
 import { ICommunityRepository } from "../../Domain/repositories/community/ICommunityRepository";
 import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { Result } from "../../Domain/common/Result";
 import { CommentError } from "../../Domain/enums/CommentError";
+import { UserRole } from "../../Domain/enums/UserRole";
 import {
   CommentAccessDto,
   PostCommentDto,
@@ -23,23 +27,29 @@ export class CommentService implements ICommentService {
   async getPostComments(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<PostCommentDto[], CommentError>> {
-    const postValidation = await this.validatePostAccess(postId, currentUserId);
+    const postValidation = await this.validatePostAccess(
+      postId,
+      currentUserId,
+      currentUserRole,
+    );
 
     if (!postValidation.isSuccess) {
       return postValidation;
     }
 
     const post = postValidation.value;
-    const isModerator = await this.communityRepo.isModerator(
+    const canModerate = await this.canModerateContent(
       post.communityId,
       currentUserId,
+      currentUserRole,
     );
 
     const comments = await this.commentRepo.findByPostId(
       postId,
       currentUserId,
-      isModerator,
+      canModerate,
     );
 
     return Result.ok(comments);
@@ -48,10 +58,15 @@ export class CommentService implements ICommentService {
   async addComment(
     postId: number,
     authorId: number,
+    currentUserRole: UserRole,
     content: string,
     parentId: number | null,
   ): Promise<Result<number, CommentError>> {
-    const postValidation = await this.validatePostAccess(postId, authorId);
+    const postValidation = await this.validatePostAccess(
+      postId,
+      authorId,
+      currentUserRole,
+    );
 
     if (!postValidation.isSuccess) {
       return postValidation;
@@ -68,12 +83,14 @@ export class CommentService implements ICommentService {
         return Result.fail(CommentError.InvalidParentComment);
       }
 
-      const parentCommentExists = await this.commentRepo.isCommentOnPost(
-        parentId,
-        postId,
-      );
+      const parentComment = await this.commentRepo.findCommentById(parentId);
 
-      if (!parentCommentExists) {
+      if (
+        parentComment.id === 0 ||
+        parentComment.postId !== postId ||
+        parentComment.isDeleted ||
+        parentComment.parentId !== null
+      ) {
         return Result.fail(CommentError.InvalidParentComment);
       }
     }
@@ -89,16 +106,29 @@ export class CommentService implements ICommentService {
       return Result.fail(CommentError.CommentCreateFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      authorId,
+      parentId === null ? "CREATE_COMMENT" : "CREATE_COMMENT_REPLY",
+      "comment",
+      commentId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommentError.AuditLogFailed);
+    }
+
     return Result.ok(commentId);
   }
 
   async softDeleteComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>> {
     const validation = await this.validateCommentAction(
       commentId,
       currentUserId,
+      currentUserRole,
     );
 
     if (!validation.isSuccess) {
@@ -106,13 +136,18 @@ export class CommentService implements ICommentService {
     }
 
     const { comment, post } = validation.value;
-    const isModerator = await this.communityRepo.isModerator(
+    const canModerate = await this.canModerateContent(
       post.communityId,
       currentUserId,
+      currentUserRole,
     );
 
-    if (comment.authorId !== currentUserId && !isModerator) {
+    if (comment.authorId !== currentUserId && !canModerate) {
       return Result.fail(CommentError.CommentDeleteForbidden);
+    }
+
+    if (comment.isDeleted) {
+      return Result.fail(CommentError.CommentNotFound);
     }
 
     const deleted = await this.commentRepo.softDeleteComment(commentId);
@@ -136,55 +171,93 @@ export class CommentService implements ICommentService {
   }
 
   async patchComment(
-  commentId: number,
-  currentUserId: number,
-  payload: CommentPatchPayload,
-): Promise<Result<boolean, CommentError>> {
-  const wantsContentUpdate = payload.content !== undefined;
-  const wantsProblematicUpdate = payload.isProblematic !== undefined;
+    commentId: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+    payload: CommentPatchPayload,
+  ): Promise<Result<boolean, CommentError>> {
+    const wantsContentUpdate = payload.content !== undefined;
+    const wantsProblematicUpdate = payload.isProblematic !== undefined;
 
-  if (wantsContentUpdate === wantsProblematicUpdate) {
-    return Result.fail(CommentError.InvalidCommentPatch);
-  }
-
-  const validation = await this.validateCommentAction(
-    commentId,
-    currentUserId,
-  );
-
-  if (!validation.isSuccess) {
-    return validation;
-  }
-
-  const { comment, post } = validation.value;
-
-  if (comment.isDeleted) {
-    return Result.fail(CommentError.CommentNotFound);
-  }
-
-  if (wantsContentUpdate) {
-    if (comment.authorId !== currentUserId) {
-      return Result.fail(CommentError.CommentEditForbidden);
+    if (wantsContentUpdate === wantsProblematicUpdate) {
+      return Result.fail(CommentError.InvalidCommentPatch);
     }
 
-    const trimmedContent = payload.content?.trim() ?? "";
-
-    if (trimmedContent.length < 1 || trimmedContent.length > 2000) {
-      return Result.fail(CommentError.InvalidCommentContent);
-    }
-
-    const updated = await this.commentRepo.updateCommentContent(
+    const validation = await this.validateCommentAction(
       commentId,
-      trimmedContent,
+      currentUserId,
+      currentUserRole,
+    );
+
+    if (!validation.isSuccess) {
+      return validation;
+    }
+
+    const { comment, post } = validation.value;
+
+    if (comment.isDeleted) {
+      return Result.fail(CommentError.CommentNotFound);
+    }
+
+    if (wantsContentUpdate) {
+      if (comment.authorId !== currentUserId) {
+        return Result.fail(CommentError.CommentEditForbidden);
+      }
+
+      const trimmedContent = payload.content?.trim() ?? "";
+
+      if (trimmedContent.length < 1 || trimmedContent.length > 2000) {
+        return Result.fail(CommentError.InvalidCommentContent);
+      }
+
+      const updated = await this.commentRepo.updateCommentContent(
+        commentId,
+        trimmedContent,
+      );
+
+      if (!updated) {
+        return Result.fail(CommentError.CommentUpdateFailed);
+      }
+
+      const auditCreated = await this.auditRepo.createLog(
+        currentUserId,
+        "UPDATE_COMMENT_CONTENT",
+        "comment",
+        commentId,
+      );
+
+      if (!auditCreated) {
+        return Result.fail(CommentError.AuditLogFailed);
+      }
+
+      return Result.ok(true);
+    }
+
+    const canModerate = await this.canModerateContent(
+      post.communityId,
+      currentUserId,
+      currentUserRole,
+    );
+
+    if (!canModerate) {
+      return Result.fail(CommentError.CommentMarkForbidden);
+    }
+
+    const isProblematic = Boolean(payload.isProblematic);
+    const updated = await this.commentRepo.updateCommentProblematicStatus(
+      commentId,
+      isProblematic,
     );
 
     if (!updated) {
-      return Result.fail(CommentError.CommentUpdateFailed);
+      return Result.fail(CommentError.CommentMarkFailed);
     }
 
     const auditCreated = await this.auditRepo.createLog(
       currentUserId,
-      "UPDATE_COMMENT_CONTENT",
+      isProblematic
+        ? "MARK_COMMENT_PROBLEMATIC"
+        : "UNMARK_COMMENT_PROBLEMATIC",
       "comment",
       commentId,
     );
@@ -196,47 +269,15 @@ export class CommentService implements ICommentService {
     return Result.ok(true);
   }
 
-  const isModerator = await this.communityRepo.isModerator(
-    post.communityId,
-    currentUserId,
-  );
-
-  if (!isModerator) {
-    return Result.fail(CommentError.CommentMarkForbidden);
-  }
-
-  const updated = await this.commentRepo.updateCommentProblematicStatus(
-    commentId,
-    Boolean(payload.isProblematic),
-  );
-
-  if (!updated) {
-    return Result.fail(CommentError.CommentMarkFailed);
-  }
-
-  const auditCreated = await this.auditRepo.createLog(
-    currentUserId,
-    Boolean(payload.isProblematic)
-      ? "MARK_COMMENT_PROBLEMATIC"
-      : "UNMARK_COMMENT_PROBLEMATIC",
-    "comment",
-    commentId,
-  );
-
-  if (!auditCreated) {
-    return Result.fail(CommentError.AuditLogFailed);
-  }
-
-  return Result.ok(true);
-}
-
   async likeComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>> {
     const validation = await this.validateCommentAction(
       commentId,
       currentUserId,
+      currentUserRole,
     );
 
     if (!validation.isSuccess) {
@@ -259,10 +300,12 @@ export class CommentService implements ICommentService {
   async unlikeComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>> {
     const validation = await this.validateCommentAction(
       commentId,
       currentUserId,
+      currentUserRole,
     );
 
     if (!validation.isSuccess) {
@@ -284,6 +327,7 @@ export class CommentService implements ICommentService {
   private async validateCommentAction(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<
     Result<
       { post: PostDetailsWithAccessDto; comment: CommentAccessDto },
@@ -303,6 +347,7 @@ export class CommentService implements ICommentService {
     const postValidation = await this.validatePostAccess(
       comment.postId,
       currentUserId,
+      currentUserRole,
     );
 
     if (!postValidation.isSuccess) {
@@ -315,6 +360,7 @@ export class CommentService implements ICommentService {
   private async validatePostAccess(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<PostDetailsWithAccessDto, CommentError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(CommentError.InvalidPostId);
@@ -326,14 +372,29 @@ export class CommentService implements ICommentService {
       return Result.fail(CommentError.PostNotFound);
     }
 
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active"
+      post.currentMemberStatus !== "active" &&
+      !isAdmin
     ) {
       return Result.fail(CommentError.AccessDenied);
     }
 
     return Result.ok(post);
+  }
+
+  private async canModerateContent(
+    communityId: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ): Promise<boolean> {
+    if (currentUserRole === UserRole.ADMIN) {
+      return true;
+    }
+
+    return this.communityRepo.isModerator(communityId, currentUserId);
   }
 
   private isValidId(id: number): boolean {

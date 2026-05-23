@@ -23,6 +23,13 @@ export class UserController {
       this.getAll.bind(this),
     );
 
+
+    this.router.get(
+      "/users/me/dashboard-stats",
+      authenticate,
+      this.getDashboardStats.bind(this),
+    );
+
     this.router.get(
       "/users/:id/followers",
       authenticate,
@@ -73,6 +80,34 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.deactivate.bind(this),
     );
+  }
+
+
+  private async getDashboardStats(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const stats = await this.userService.getDashboardStats(currentUserId);
+
+    if (!stats) {
+      res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: stats,
+    });
   }
 
   private async searchUsers(req: Request, res: Response): Promise<void> {

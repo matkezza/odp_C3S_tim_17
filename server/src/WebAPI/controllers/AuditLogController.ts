@@ -8,21 +8,23 @@ import { AuditLogFiltersDto } from "../../Domain/DTOs/audit/AuditLogFiltersDto";
 export class AuditLogController {
   private readonly router = Router();
 
-  public constructor(
-    private readonly auditLogService: IAuditLogService,
-  ) {
+  public constructor(private readonly auditLogService: IAuditLogService) {
     this.router.get(
       "/audit-logs",
       authenticate,
       authorize(UserRole.ADMIN),
       this.getAuditLogs.bind(this),
     );
+
+    this.router.get(
+      "/audits/logs",
+      authenticate,
+      authorize(UserRole.ADMIN),
+      this.getAuditLogs.bind(this),
+    );
   }
 
-  private async getAuditLogs(
-    req: Request,
-    res: Response,
-  ): Promise<void> {
+  private async getAuditLogs(req: Request, res: Response): Promise<void> {
     try {
       const filters: AuditLogFiltersDto = {};
 

@@ -33,7 +33,7 @@ export class CommentController {
       const postId = Number(req.params.postId);
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -52,6 +52,7 @@ export class CommentController {
       const result = await this.commentService.getPostComments(
         postId,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -81,7 +82,7 @@ export class CommentController {
         req.body.parentId ?? req.body.parent_id,
       );
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -108,6 +109,7 @@ export class CommentController {
       const result = await this.commentService.addComment(
         postId,
         currentUserId,
+        req.user.role,
         content,
         parentId,
       );
@@ -137,7 +139,7 @@ export class CommentController {
       const commentId = Number(req.params.id);
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -156,6 +158,7 @@ export class CommentController {
       const result = await this.commentService.softDeleteComment(
         commentId,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -190,7 +193,7 @@ export class CommentController {
             : undefined,
       };
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -209,6 +212,7 @@ export class CommentController {
       const result = await this.commentService.patchComment(
         commentId,
         currentUserId,
+        req.user.role,
         payload,
       );
 
@@ -240,7 +244,7 @@ export class CommentController {
       const commentId = Number(req.params.id);
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -259,6 +263,7 @@ export class CommentController {
       const result = await this.commentService.likeComment(
         commentId,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -284,7 +289,7 @@ export class CommentController {
       const commentId = Number(req.params.id);
       const currentUserId = req.user?.id;
 
-      if (!currentUserId) {
+      if (!currentUserId || !req.user) {
         res.status(401).json({
           success: false,
           message: "Unauthorized",
@@ -303,6 +308,7 @@ export class CommentController {
       const result = await this.commentService.unlikeComment(
         commentId,
         currentUserId,
+        req.user.role,
       );
 
       if (!result.isSuccess) {
@@ -391,7 +397,7 @@ export class CommentController {
         return "Comment content must be between 1 and 2000 characters";
 
       case CommentError.InvalidParentComment:
-        return "Invalid parent comment. Parent comment must belong to the same post";
+        return "Invalid parent comment. Reply is allowed only on a root comment from the same post";
 
       case CommentError.CommentCreateFailed:
         return "Failed to create comment";
@@ -400,7 +406,7 @@ export class CommentController {
         return "Comment not found";
 
       case CommentError.CommentDeleteForbidden:
-        return "Only comment author or community moderator can delete this comment";
+        return "Only comment author, community moderator or admin can delete this comment";
 
       case CommentError.CommentDeleteFailed:
         return "Failed to delete comment";
@@ -415,7 +421,7 @@ export class CommentController {
         return "Failed to update comment";
 
       case CommentError.CommentMarkForbidden:
-        return "Only a moderator can mark a comment as problematic";
+        return "Only a community moderator or admin can mark a comment as problematic";
 
       case CommentError.CommentMarkFailed:
         return "Failed to mark comment as problematic";

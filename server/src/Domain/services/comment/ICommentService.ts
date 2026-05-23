@@ -1,5 +1,6 @@
 import { Result } from "../../common/Result";
 import { CommentError } from "../../enums/CommentError";
+import { UserRole } from "../../enums/UserRole";
 import { PostCommentDto } from "../../DTOs/post/PostDetailsDto";
 
 export interface CommentPatchPayload {
@@ -11,11 +12,13 @@ export interface ICommentService {
   getPostComments(
     postId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<PostCommentDto[], CommentError>>;
 
   addComment(
     postId: number,
     authorId: number,
+    currentUserRole: UserRole,
     content: string,
     parentId: number | null,
   ): Promise<Result<number, CommentError>>;
@@ -23,21 +26,25 @@ export interface ICommentService {
   softDeleteComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>>;
 
   patchComment(
-  commentId: number,
-  currentUserId: number,
-  payload: CommentPatchPayload,
-): Promise<Result<boolean, CommentError>>;
+    commentId: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+    payload: CommentPatchPayload,
+  ): Promise<Result<boolean, CommentError>>;
 
   likeComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>>;
 
   unlikeComment(
     commentId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>>;
 }
