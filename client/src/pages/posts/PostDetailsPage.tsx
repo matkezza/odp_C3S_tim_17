@@ -1,40 +1,319 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
 import type {
-  PostDetailsDto,
   PostCommentDto,
+  PostDetailsDto,
 } from "../../models/posts/PostTypes";
 
-function CommentCard({ comment }: { comment: PostCommentDto }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-white">
-          @{comment.authorUsername}
-        </p>
+type CommentSort = "newest" | "popular" | "alphabetical" | "reverse-alphabetical";
 
-        <span className="text-xs text-white/40">
-          {new Date(comment.createdAt).toLocaleString()}
-        </span>
+interface CommentCardProps {
+  comment: PostCommentDto;
+  depth: number;
+  onReply: (parentId: number, content: string) => Promise<void>;
+  onDelete: (commentId: number) => Promise<void>;
+  onEdit: (commentId: number, content: string) => Promise<void>;
+  onToggleProblematic: (comment: PostCommentDto) => Promise<void>;
+  onToggleLike: (comment: PostCommentDto) => Promise<void>;
+}
+
+function sortComments(
+  comments: PostCommentDto[],
+  sort: CommentSort,
+): PostCommentDto[] {
+  const sorted = [...comments].sort((left, right) => {
+    if (sort === "popular") {
+      const likeDifference = (right.likeCount ?? 0) - (left.likeCount ?? 0);
+
+      if (likeDifference !== 0) {
+        return likeDifference;
+      }
+
+      return (
+        new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      );
+    }
+
+    if (sort === "alphabetical") {
+      const textCompare = (left.content ?? "").localeCompare(
+        right.content ?? "",
+        undefined,
+        { sensitivity: "base" },
+      );
+
+      if (textCompare !== 0) {
+        return textCompare;
+      }
+
+      return (
+        new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      );
+    }
+
+    if (sort === "reverse-alphabetical") {
+      const textCompare = (right.content ?? "").localeCompare(
+        left.content ?? "",
+        undefined,
+        { sensitivity: "base" },
+      );
+
+      if (textCompare !== 0) {
+        return textCompare;
+      }
+
+      return (
+        new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      );
+    }
+
+    return (
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+    );
+  });
+
+  return sorted.map((comment): PostCommentDto => ({
+    ...comment,
+    replies: sortComments(comment.replies ?? [], sort),
+  }));
+}
+
+function updateCommentTree(
+  comments: PostCommentDto[],
+  commentId: number,
+  updater: (comment: PostCommentDto) => PostCommentDto,
+): PostCommentDto[] {
+  return comments.map((comment) => {
+    if (comment.id === commentId) {
+      return updater(comment);
+    }
+
+    return {
+      ...comment,
+      replies: updateCommentTree(comment.replies ?? [], commentId, updater),
+    };
+  });
+}
+
+function CommentCard({
+  comment,
+  depth,
+  onReply,
+  onDelete,
+  onEdit,
+  onToggleProblematic,
+  onToggleLike,
+}: CommentCardProps) {
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [editText, setEditText] = useState(comment.content);
+  const [busy, setBusy] = useState(false);
+
+  const canReply = depth === 0 && !comment.isDeleted;
+
+  const submitReply = async () => {
+    const trimmed = replyText.trim();
+
+    if (!trimmed) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await onReply(comment.id, trimmed);
+      setReplyText("");
+      setReplyOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitEdit = async () => {
+    const trimmed = editText.trim();
+
+    if (!trimmed) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await onEdit(comment.id, trimmed);
+      setEditOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runAction = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="rounded-2xl border border-white/10 bg-black/20 p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-white">
+            @{comment.authorUsername}
+          </p>
+          <p className="mt-1 text-xs text-white/35">
+            {new Date(comment.createdAt).toLocaleString()}
+          </p>
+        </div>
+
+        {comment.isProblematic && !comment.isDeleted && (
+          <span className="w-fit rounded-full border border-amber-300/20 bg-amber-500/10 px-3 py-1 text-xs text-amber-200">
+            Problematičan komentar
+          </span>
+        )}
       </div>
 
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-white/70">
-        {comment.content}
-      </p>
+      {editOpen ? (
+        <div className="mt-4 space-y-3">
+          <textarea
+            value={editText}
+            onChange={(event) => setEditText(event.target.value)}
+            className="min-h-24 w-full rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-white outline-none placeholder:text-white/25"
+          />
 
-      <p className="mt-2 text-xs text-white/40">Likes: {comment.likeCount}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={submitEdit}
+              disabled={busy || editText.trim().length === 0}
+              className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-black disabled:opacity-50"
+            >
+              Sačuvaj
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditOpen(false);
+                setEditText(comment.content);
+              }}
+              disabled={busy}
+              className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/60 hover:bg-white/10 disabled:opacity-50"
+            >
+              Odustani
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p
+          className={`mt-4 whitespace-pre-wrap text-sm leading-6 ${
+            comment.isDeleted ? "text-white/35 italic" : "text-white/70"
+          }`}
+        >
+          {comment.content}
+        </p>
+      )}
 
-      {comment.replies.length > 0 && (
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/40">
+        <button
+          type="button"
+          onClick={() => runAction(() => onToggleLike(comment))}
+          disabled={busy || comment.isDeleted}
+          className={`rounded-lg border px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
+            comment.isLiked
+              ? "border-blue-300/30 bg-blue-500/15 text-blue-100 hover:bg-blue-500/25"
+              : "border-white/10 hover:bg-white/10"
+          }`}
+        >
+          {comment.isLiked ? "Unlike" : "Like"} · {comment.likeCount}
+        </button>
+
+        {canReply && (
+          <button
+            type="button"
+            onClick={() => setReplyOpen((current) => !current)}
+            disabled={busy}
+            className="rounded-lg border border-white/10 px-3 py-1.5 hover:bg-white/10 disabled:opacity-50"
+          >
+            Reply
+          </button>
+        )}
+
+        {comment.canEdit && !editOpen && (
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            disabled={busy}
+            className="rounded-lg border border-white/10 px-3 py-1.5 hover:bg-white/10 disabled:opacity-50"
+          >
+            Edit
+          </button>
+        )}
+
+        {comment.canDelete && (
+          <button
+            type="button"
+            onClick={() => runAction(() => onDelete(comment.id))}
+            disabled={busy}
+            className="rounded-lg border border-red-400/20 px-3 py-1.5 text-red-200 hover:bg-red-500/10 disabled:opacity-50"
+          >
+            Delete
+          </button>
+        )}
+
+        {comment.canMarkProblematic && (
+          <button
+            type="button"
+            onClick={() => runAction(() => onToggleProblematic(comment))}
+            disabled={busy}
+            className={`rounded-lg border px-3 py-1.5 disabled:opacity-50 ${
+              comment.isProblematic
+                ? "border-emerald-300/20 text-emerald-100 hover:bg-emerald-500/10"
+                : "border-amber-300/20 text-amber-100 hover:bg-amber-500/10"
+            }`}
+          >
+            {comment.isProblematic ? "Unmark problematic" : "Mark problematic"}
+          </button>
+        )}
+      </div>
+
+      {replyOpen && (
+        <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <textarea
+            value={replyText}
+            onChange={(event) => setReplyText(event.target.value)}
+            placeholder={`Reply to @${comment.authorUsername}`}
+            className="min-h-20 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/25"
+          />
+          <button
+            type="button"
+            onClick={submitReply}
+            disabled={busy || replyText.trim().length === 0}
+            className="mt-2 rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Add reply
+          </button>
+        </div>
+      )}
+
+      {(comment.replies ?? []).length > 0 && (
         <div className="mt-4 space-y-3 border-l border-white/10 pl-4">
-          {comment.replies.map((reply) => (
-            <CommentCard key={reply.id} comment={reply} />
+          {(comment.replies ?? []).map((reply) => (
+            <CommentCard
+              key={reply.id}
+              comment={reply}
+              depth={depth + 1}
+              onReply={onReply}
+              onDelete={onDelete}
+              onEdit={onEdit}
+              onToggleProblematic={onToggleProblematic}
+              onToggleLike={onToggleLike}
+            />
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -44,15 +323,44 @@ export default function PostDetailsPage() {
 
   const [post, setPost] = useState<PostDetailsDto | null>(null);
   const [commentText, setCommentText] = useState("");
+  const [commentSort, setCommentSort] = useState<CommentSort>("newest");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [availableTags, setAvailableTags] = useState<TagDto[]>([]);
   const [selectedTagId, setSelectedTagId] = useState("");
   const [likeLoading, setLikeLoading] = useState(false);
   const [tagLoading, setTagLoading] = useState(false);
 
   const postId = Number(id);
+
+  const setCommentsOnPost = (comments: PostCommentDto[]) => {
+    setPost((currentPost) => {
+      if (!currentPost) {
+        return currentPost;
+      }
+
+      return {
+        ...currentPost,
+        comments,
+        commentCount: comments.reduce(
+          (count, comment) => count + 1 + (comment.replies?.length ?? 0),
+          0,
+        ),
+      };
+    });
+  };
+
+  const loadComments = async (idForPost = postId) => {
+    if (!Number.isInteger(idForPost) || idForPost <= 0) {
+      return;
+    }
+
+    const response = await commentApi.getByPost(idForPost);
+
+    if (response.success && response.data) {
+      setCommentsOnPost(response.data);
+    }
+  };
 
   const loadPost = async () => {
     try {
@@ -72,6 +380,18 @@ export default function PostDetailsPage() {
       }
 
       setPost(response.data);
+
+      const commentsResponse = await commentApi.getByPost(postId);
+      if (commentsResponse.success && commentsResponse.data) {
+        setPost({
+          ...response.data,
+          comments: commentsResponse.data,
+          commentCount: commentsResponse.data.reduce(
+            (count, comment) => count + 1 + (comment.replies?.length ?? 0),
+            0,
+          ),
+        });
+      }
     } catch {
       setError("Failed to load post");
     } finally {
@@ -83,8 +403,8 @@ export default function PostDetailsPage() {
     try {
       const response = await tagApi.getAll();
 
-      if (response.success) {
-        setAvailableTags(response.data ?? []);
+      if (response.success && response.data) {
+        setAvailableTags(response.data);
       }
     } catch {
       // Tagovi nisu kritični za prikaz posta.
@@ -98,6 +418,11 @@ export default function PostDetailsPage() {
   useEffect(() => {
     void loadTags();
   }, []);
+
+  const comments = useMemo(
+    () => sortComments(post?.comments ?? [], commentSort),
+    [post?.comments, commentSort],
+  );
 
   const handleDelete = async () => {
     if (!post) {
@@ -139,6 +464,7 @@ export default function PostDetailsPage() {
     }
 
     try {
+      setError("");
       const response = await commentApi.add(post.id, trimmedComment, null);
 
       if (!response.success) {
@@ -147,9 +473,164 @@ export default function PostDetailsPage() {
       }
 
       setCommentText("");
-      await loadPost();
+      await loadComments(post.id);
     } catch {
       setError("Failed to add comment");
+    }
+  };
+
+  const handleAddReply = async (parentId: number, content: string) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      setError("");
+      const response = await commentApi.add(post.id, content, parentId);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to add reply");
+        return;
+      }
+
+      await loadComments(post.id);
+    } catch {
+      setError("Failed to add reply");
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    if (!post) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Komentar će biti soft-delete i reply-jevi ostaju vidljivi. Nastaviti?",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError("");
+      const response = await commentApi.delete(commentId);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to delete comment");
+        return;
+      }
+
+      await loadComments(post.id);
+    } catch {
+      setError("Failed to delete comment");
+    }
+  };
+
+  const handleEditComment = async (commentId: number, content: string) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      setError("");
+      const response = await commentApi.updateContent(commentId, content);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to update comment");
+        return;
+      }
+
+      await loadComments(post.id);
+    } catch {
+      setError("Failed to update comment");
+    }
+  };
+
+  const handleToggleProblematic = async (comment: PostCommentDto) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      setError("");
+      const response = comment.isProblematic
+        ? await commentApi.unmarkProblematic(comment.id)
+        : await commentApi.markProblematic(comment.id);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to update comment status");
+        return;
+      }
+
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments ?? [],
+            comment.id,
+            (currentComment) => ({
+              ...currentComment,
+              isProblematic: !currentComment.isProblematic,
+            }),
+          ),
+        };
+      });
+
+      await loadComments(post.id);
+    } catch {
+      setError("Failed to update comment status");
+    }
+  };
+
+  const handleToggleCommentLike = async (comment: PostCommentDto) => {
+    if (!post) {
+      return;
+    }
+
+    try {
+      setError("");
+      const response = comment.isLiked
+        ? await commentApi.unlike(comment.id)
+        : await commentApi.like(comment.id);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to update comment like");
+        return;
+      }
+
+      setPost((currentPost) => {
+        if (!currentPost) {
+          return currentPost;
+        }
+
+        return {
+          ...currentPost,
+          comments: updateCommentTree(
+            currentPost.comments ?? [],
+            comment.id,
+            (currentComment) => {
+              const wasLiked = currentComment.isLiked;
+
+              return {
+                ...currentComment,
+                isLiked: !wasLiked,
+                likeCount: wasLiked
+                  ? Math.max(0, currentComment.likeCount - 1)
+                  : currentComment.likeCount + 1,
+              };
+            },
+          ),
+        };
+      });
+
+      await loadComments(post.id);
+    } catch {
+      setError("Failed to update comment like");
     }
   };
 
@@ -219,6 +700,7 @@ export default function PostDetailsPage() {
 
       setSelectedTagId("");
       await loadPost();
+      await loadTags();
     } catch {
       setError("Failed to add tag.");
     } finally {
@@ -243,6 +725,7 @@ export default function PostDetailsPage() {
       }
 
       await loadPost();
+      await loadTags();
     } catch {
       setError("Failed to remove tag.");
     } finally {
@@ -293,17 +776,18 @@ export default function PostDetailsPage() {
               {post.canEdit && (
                 <Link
                   to={`/posts/${post.id}/edit`}
-                  className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10 cursor-pointer"
+                  className="cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-sm text-white hover:bg-white/10"
                 >
                   Edit
                 </Link>
               )}
 
+
               {post.canDelete && (
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="rounded-lg bg-red-500/80 px-4 py-2 text-sm text-white hover:bg-red-500 cursor-pointer"
+                  className="cursor-pointer rounded-lg bg-red-500/80 px-4 py-2 text-sm text-white hover:bg-red-500"
                 >
                   Delete
                 </button>
@@ -335,11 +819,11 @@ export default function PostDetailsPage() {
                   type="button"
                   onClick={() => handleRemoveTag(tag.id)}
                   disabled={tagLoading || !post.canEdit}
-                  className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                  className="cursor-pointer rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                   title={
                     post.canEdit
                       ? "Remove tag"
-                      : "Only author or moderator can remove tags"
+                      : "Only author, moderator or admin can remove tags"
                   }
                 >
                   #{tag.name} {post.canEdit ? "×" : ""}
@@ -351,29 +835,47 @@ export default function PostDetailsPage() {
           </div>
 
           {post.canEdit && (
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <select
-                value={selectedTagId}
-                onChange={(event) => setSelectedTagId(event.target.value)}
-                disabled={tagLoading}
-                className="rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-white outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <option value="">Select tag</option>
-                {tagsForSelect.map((tag) => (
-                  <option key={tag.id} value={tag.id}>
-                    #{tag.name}
-                  </option>
-                ))}
-              </select>
+            <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-4">
+              <label className="mb-2 block text-sm font-medium text-white/70">
+                Add existing global tag
+              </label>
 
-              <button
-                type="button"
-                onClick={handleAddTag}
-                disabled={tagLoading || selectedTagId === ""}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-              >
-                {tagLoading ? "Saving..." : "Add tag"}
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select
+                  value={selectedTagId}
+                  onChange={(event) => setSelectedTagId(event.target.value)}
+                  disabled={tagLoading || tagsForSelect.length === 0}
+                  className="rounded-xl border border-white/10 bg-black/30 px-4 py-2 text-sm text-white outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="">
+                    {tagsForSelect.length === 0
+                      ? "No available tags"
+                      : "Select tag"}
+                  </option>
+                  {tagsForSelect.map((tag) => (
+                    <option key={tag.id} value={tag.id}>
+                      #{tag.name}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handleAddTag}
+                  disabled={tagLoading || selectedTagId === ""}
+                  className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {tagLoading ? "Saving..." : "Add tag"}
+                </button>
+              </div>
+
+              {availableTags.length === 0 && (
+                <p className="mt-2 text-xs text-amber-200/80">
+                  Ako i dalje vidiš ovu poruku, pokreni novi DB_Upiti.sql ili
+                  napravi tag u Admin &gt; Tags. Repository sada sam dodaje
+                  osnovne tagove ako je tabela prazna.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -383,7 +885,7 @@ export default function PostDetailsPage() {
             type="button"
             onClick={handleLikeToggle}
             disabled={likeLoading}
-            className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {likeLoading ? "Saving..." : post.isLiked ? "Unlike" : "Like"}
           </button>
@@ -394,29 +896,57 @@ export default function PostDetailsPage() {
       </div>
 
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-6">
-        <h2 className="text-xl font-semibold">Comments</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">Comments</h2>
+            <p className="mt-1 text-sm text-white/40">
+              Root komentar + jedan nivo reply-ja. Dublje od toga nije dozvoljeno.
+            </p>
+          </div>
+
+          <select
+            value={commentSort}
+            onChange={(event) => setCommentSort(event.target.value as CommentSort)}
+            className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none"
+          >
+            <option value="newest">Newest</option>
+            <option value="popular">Most liked</option>
+            <option value="alphabetical">A-Z</option>
+            <option value="reverse-alphabetical">Z-A</option>
+          </select>
+        </div>
 
         <div className="mt-4">
           <textarea
             value={commentText}
             onChange={(event) => setCommentText(event.target.value)}
-            placeholder="Write a comment..."
+            placeholder="Write a root comment..."
             className="min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/30"
           />
 
           <button
             type="button"
             onClick={handleAddComment}
-            className="mt-3 rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 cursor-pointer"
+            disabled={commentText.trim().length === 0}
+            className="mt-3 cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Add comment
           </button>
         </div>
 
         <div className="mt-6 space-y-4">
-          {post.comments.length > 0 ? (
-            post.comments.map((comment) => (
-              <CommentCard key={comment.id} comment={comment} />
+          {comments.length > 0 ? (
+            comments.map((comment) => (
+              <CommentCard
+                key={comment.id}
+                comment={comment}
+                depth={0}
+                onReply={handleAddReply}
+                onDelete={handleDeleteComment}
+                onEdit={handleEditComment}
+                onToggleProblematic={handleToggleProblematic}
+                onToggleLike={handleToggleCommentLike}
+              />
             ))
           ) : (
             <p className="text-sm text-white/40">No comments yet.</p>

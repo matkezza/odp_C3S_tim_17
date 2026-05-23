@@ -23,6 +23,25 @@ export const authApi: IAuthAPIService = {
       .catch((e) => err(e, "Login failed"));
   },
 
+
+  async logout(token) {
+    return axios
+      .post<{ success: boolean; message?: string }>(
+        `${BASE}/logout`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      )
+      .then((r) => r.data)
+      .catch(() => ({
+        success: false,
+        message: "Logout audit failed",
+      }));
+  },
+
   async register(
     username,
     fullName,
@@ -45,6 +64,7 @@ export const authApi: IAuthAPIService = {
       data.append("_profileImage", profileImage);
     }
 
+    
     return axios
       .post<AuthResponse>(`${BASE}/register`, data)
       .then((r) => r.data)

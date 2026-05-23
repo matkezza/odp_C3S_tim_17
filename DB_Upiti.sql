@@ -61,6 +61,19 @@ CREATE TABLE IF NOT EXISTS tags (
     name VARCHAR(50) UNIQUE NOT NULL
 );
 
+INSERT IGNORE INTO tags (name) VALUES
+('general'),
+('help'),
+('question'),
+('discussion'),
+('announcement'),
+('project'),
+('bug'),
+('frontend'),
+('backend'),
+('database');
+
+
 CREATE TABLE IF NOT EXISTS post_tags (
     post_id INT,
     tag_id INT,
@@ -108,6 +121,7 @@ CREATE TABLE IF NOT EXISTS user_follows (
     FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
 
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INT PRIMARY KEY AUTO_INCREMENT,

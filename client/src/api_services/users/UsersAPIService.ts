@@ -4,6 +4,7 @@ import type {
   ApiResponse,
   UserProfileDto,
   UserFollowDto,
+  UserDashboardStatsDto,
 } from "./IUsersAPIService";
 import type { UserDto, UserRole } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
@@ -39,6 +40,16 @@ export const usersApi: IUsersAPIService = {
       })
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to load user"));
+  },
+
+
+  async getDashboardStats() {
+    return axios
+      .get<ApiResponse<UserDashboardStatsDto>>(`${BASE}/me/dashboard-stats`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load dashboard statistics"));
   },
 
   async getProfile(id: number) {
@@ -114,6 +125,7 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to update user role"));
   },
 
+  
   async deactivate(id: number) {
     return axios
       .patch<ApiResponse<void>>(

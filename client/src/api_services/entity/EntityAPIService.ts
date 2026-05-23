@@ -1,4 +1,3 @@
-// TODO: Update BASE path to match your actual API route (e.g. "orders", "products", etc.)
 import axios from "axios";
 import type { IEntityAPIService, ApiResponse } from "./IEntityAPIService";
 import type { EntityDto } from "../../models/entity/EntityDto";
@@ -15,6 +14,7 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   success: false,
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
+
 
 export const entityApi: IEntityAPIService = {
   async getAll(page = 1, limit = 20) {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 
@@ -9,80 +10,107 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setError("");
-    setLoading(true);
-    const res = await authApi.login(username, password);
-    setLoading(false);
-    if (!res.success || !res.data) {
-      setError(res.message ?? "Invalid credentials");
+
+    const trimmedUsername = username.trim();
+
+    if (!trimmedUsername || !password) {
+      setError("Unesi korisničko ime/email i lozinku.");
       return;
     }
-    login(res.data);
+
+    try {
+      setLoading(true);
+      const response = await authApi.login(trimmedUsername, password);
+
+      if (!response.success || !response.data) {
+        setError(response.message ?? "Pogrešni kredencijali.");
+        return;
+      }
+
+      login(response.data);
+    } catch {
+      setError("Prijava trenutno nije dostupna.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="w-full max-w-sm">
-      <div className="text-center mb-10">
-        <div className="w-12 h-12 rounded-2xl bg-white/8 border border-white/12 flex items-center justify-center mx-auto mb-4">
-          <span className="text-white/60 text-lg">◈</span>
+    <div className="w-full">
+      <div className="mb-8">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/10">
+          <span className="text-xl">⚡</span>
         </div>
-        <h1 className="text-xl font-semibold text-white">Welcome back</h1>
-        <p className="text-sm text-white/35 mt-1">Sign in to your account</p>
+
+        <p className="text-xs uppercase tracking-[0.25em] text-blue-200/50">
+          Welcome back
+        </p>
+        <h1 className="mt-2 text-2xl font-bold text-white">Prijava</h1>
+        <p className="mt-2 text-sm leading-6 text-white/45">
+          Uđi na nalog i nastavi gdje si stao.
+        </p>
       </div>
 
       {error && (
-        <div className="mb-5 bg-red-500/10 border border-red-500/20 text-red-300 text-sm px-4 py-3 rounded-xl">
+        <div className="mb-5 rounded-2xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {error}
         </div>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="block text-xs text-white/40 mb-2 font-medium">
-            Username
+          <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-white/35">
+            Username ili email
           </label>
           <input
             type="text"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username"
             required
-            className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
-            placeholder="your_username"
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-blue-300/40 focus:bg-white/[0.07]"
+            placeholder="npr. luka123"
           />
         </div>
+
         <div>
-          <label className="block text-xs text-white/40 mb-2 font-medium">
-            Password
-          </label>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <label className="block text-xs font-medium uppercase tracking-wider text-white/35">
+              Lozinka
+            </label>
+            <span className="text-xs text-white/25">JWT sesija 2h</span>
+          </div>
           <input
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
             required
-            className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-blue-300/40 focus:bg-white/[0.07]"
             placeholder="••••••••"
           />
         </div>
+
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 bg-white hover:bg-white/90 disabled:opacity-50 text-black font-semibold rounded-xl py-3 text-sm transition-colors"
+          className="w-full rounded-2xl bg-white px-4 py-3 text-sm font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Signing in…" : "Sign in"}
+          {loading ? "Prijava..." : "Uđi u PulseNet"}
         </button>
       </form>
 
-      <p className="text-center text-white/30 text-sm mt-6">
-        Don't have an account?{" "}
-        <a
-          href="/register"
-          className="text-white/60 hover:text-white transition-colors"
-        >
-          Create one
-        </a>
-      </p>
+
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/45">
+        Nemaš nalog?{" "}
+        <Link to="/register" className="font-medium text-blue-200 hover:text-white">
+          Kreiraj ga ovdje
+        </Link>
+        .
+      </div>
     </div>
   );
 }
