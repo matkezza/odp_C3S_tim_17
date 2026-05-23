@@ -6,6 +6,7 @@ import { UpdatePostDto } from "../../DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../DTOs/post/GetCommunityPostsQueryDto";
 import { PostDetailsDto } from "../../DTOs/post/PostDetailsDto";
 import { UserRole } from "../../enums/UserRole";
+import { PostActionError } from "../../enums/PostActionError";
 
 export interface IPostService {
   createPost(
@@ -15,6 +16,28 @@ export interface IPostService {
   ): Promise<Result<number, PostError>>;
 
   getFeedPosts(currentUserId: number): Promise<Result<PostDto[], PostError>>;
+
+  likePost(
+    postId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>>;
+
+  unlikePost(
+    postId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>>;
+
+  addTagToPost(
+    postId: number,
+    tagId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>>;
+
+  removeTagFromPost(
+    postId: number,
+    tagId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>>;
 
   getCommunityPosts(
     communityId: number,

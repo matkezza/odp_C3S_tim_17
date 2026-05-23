@@ -11,6 +11,7 @@ import { GetCommunityPostsQueryDto } from "../../Domain/DTOs/post/GetCommunityPo
 import { PostDetailsDto } from "../../Domain/DTOs/post/PostDetailsDto";
 import { CommunityType } from "../../Domain/enums/CommunityType";
 import { UserRole } from "../../Domain/enums/UserRole";
+import { PostActionError } from "../../Domain/enums/PostActionError";
 
 export class PostService implements IPostService {
   public constructor(
@@ -18,6 +19,167 @@ export class PostService implements IPostService {
     private readonly communityRepo: ICommunityRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+  async likePost(
+    postId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>> {
+    if (!this.isValidId(postId) || !this.isValidId(currentUserId)) {
+      return Result.fail(PostActionError.InvalidId);
+    }
+
+    const postExists = await this.postRepo.postExists(postId);
+
+    if (!postExists) {
+      return Result.fail(PostActionError.PostNotFound);
+    }
+
+    const alreadyLiked = await this.postRepo.isPostLikedByUser(
+      postId,
+      currentUserId,
+    );
+
+    if (alreadyLiked) {
+      return Result.fail(PostActionError.AlreadyLiked);
+    }
+
+    const liked = await this.postRepo.likePost(postId, currentUserId);
+
+    if (!liked) {
+      return Result.fail(PostActionError.LikeFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async unlikePost(
+    postId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>> {
+    if (!this.isValidId(postId) || !this.isValidId(currentUserId)) {
+      return Result.fail(PostActionError.InvalidId);
+    }
+
+    const postExists = await this.postRepo.postExists(postId);
+
+    if (!postExists) {
+      return Result.fail(PostActionError.PostNotFound);
+    }
+
+    const isLiked = await this.postRepo.isPostLikedByUser(
+      postId,
+      currentUserId,
+    );
+
+    if (!isLiked) {
+      return Result.fail(PostActionError.NotLiked);
+    }
+
+    const unliked = await this.postRepo.unlikePost(postId, currentUserId);
+
+    if (!unliked) {
+      return Result.fail(PostActionError.UnlikeFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async addTagToPost(
+    postId: number,
+    tagId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>> {
+    if (
+      !this.isValidId(postId) ||
+      !this.isValidId(tagId) ||
+      !this.isValidId(currentUserId)
+    ) {
+      return Result.fail(PostActionError.InvalidId);
+    }
+
+    const postExists = await this.postRepo.postExists(postId);
+
+    if (!postExists) {
+      return Result.fail(PostActionError.PostNotFound);
+    }
+
+    const canManage = await this.postRepo.canManagePostTags(
+      postId,
+      currentUserId,
+    );
+
+    if (!canManage) {
+      return Result.fail(PostActionError.Forbidden);
+    }
+
+    const tagExists = await this.postRepo.tagExists(tagId);
+
+    if (!tagExists) {
+      return Result.fail(PostActionError.TagNotFound);
+    }
+
+    const alreadyTagged = await this.postRepo.isTagOnPost(postId, tagId);
+
+    if (alreadyTagged) {
+      return Result.fail(PostActionError.AlreadyTagged);
+    }
+
+    const added = await this.postRepo.addTagToPost(postId, tagId);
+
+    if (!added) {
+      return Result.fail(PostActionError.AddTagFailed);
+    }
+
+    return Result.ok(true);
+  }
+
+  async removeTagFromPost(
+    postId: number,
+    tagId: number,
+    currentUserId: number,
+  ): Promise<Result<boolean, PostActionError>> {
+    if (
+      !this.isValidId(postId) ||
+      !this.isValidId(tagId) ||
+      !this.isValidId(currentUserId)
+    ) {
+      return Result.fail(PostActionError.InvalidId);
+    }
+
+    const postExists = await this.postRepo.postExists(postId);
+
+    if (!postExists) {
+      return Result.fail(PostActionError.PostNotFound);
+    }
+
+    const canManage = await this.postRepo.canManagePostTags(
+      postId,
+      currentUserId,
+    );
+
+    if (!canManage) {
+      return Result.fail(PostActionError.Forbidden);
+    }
+
+    const tagExists = await this.postRepo.tagExists(tagId);
+
+    if (!tagExists) {
+      return Result.fail(PostActionError.TagNotFound);
+    }
+
+    const isTagged = await this.postRepo.isTagOnPost(postId, tagId);
+
+    if (!isTagged) {
+      return Result.fail(PostActionError.TagNotOnPost);
+    }
+
+    const removed = await this.postRepo.removeTagFromPost(postId, tagId);
+
+    if (!removed) {
+      return Result.fail(PostActionError.RemoveTagFailed);
+    }
+
+    return Result.ok(true);
+  }
 
   async createPost(
     data: CreatePostDto,

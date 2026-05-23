@@ -87,6 +87,60 @@ export const postApi = {
     return response.data;
   },
 
+  async like(id: number) {
+    const response = await axios.post<{
+      success: boolean;
+      message?: string;
+    }>(
+      `${BASE}/${id}/like`,
+      {},
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
+
+  async unlike(id: number) {
+    const response = await axios.delete<{
+      success: boolean;
+      message?: string;
+    }>(`${BASE}/${id}/like`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
+  async addTag(postId: number, tagId: number) {
+    const response = await axios.post<{
+      success: boolean;
+      message?: string;
+    }>(
+      `${BASE}/${postId}/tags`,
+      {
+        tagId,
+      },
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
+
+  async removeTag(postId: number, tagId: number) {
+    const response = await axios.delete<{
+      success: boolean;
+      message?: string;
+    }>(`${BASE}/${postId}/tags/${tagId}`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
   async delete(id: number) {
     const response = await axios.delete<{
       success: boolean;

@@ -34,6 +34,7 @@ export interface PostDetailsDto {
   updatedAt: string;
   likeCount: number;
   commentCount: number;
+  isLiked?: boolean;
   tags: PostTagDto[];
   comments: PostCommentDto[];
   canEdit: boolean;

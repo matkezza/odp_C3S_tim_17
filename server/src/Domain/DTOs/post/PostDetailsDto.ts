@@ -3,7 +3,6 @@ export interface PostTagDto {
   name: string;
 }
 
-
 export interface PostCommentDto {
   id: number;
   postId: number;
@@ -44,6 +43,7 @@ export interface PostDetailsDto {
   updatedAt: Date;
   likeCount: number;
   commentCount: number;
+  isLiked: boolean;
   tags: PostTagDto[];
   comments: PostCommentDto[];
   canEdit: boolean;
