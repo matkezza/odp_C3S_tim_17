@@ -31,12 +31,14 @@ export interface IPostService {
     postId: number,
     tagId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostActionError>>;
 
   removeTagFromPost(
     postId: number,
     tagId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostActionError>>;
 
   getCommunityPosts(

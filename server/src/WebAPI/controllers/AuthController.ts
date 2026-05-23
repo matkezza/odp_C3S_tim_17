@@ -1,15 +1,20 @@
 import { Request, Response, Router } from "express";
 import { IAuthService } from "../../Domain/services/auth/IAuthService";
+import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import {
   uploadProfileImage,
   getProfileImagePath,
 } from "../../Middlewares/upload/ProfileImageUploadMiddleware";
+import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import Jwt from "jsonwebtoken";
 
 export class AuthController {
   private readonly router = Router();
 
-  public constructor(private readonly authService: IAuthService) {
+  public constructor(
+    private readonly authService: IAuthService,
+    private readonly auditRepository: IAuditRepository,
+  ) {
     this.router.post(
       "/auth/register",
       uploadProfileImage,
@@ -17,6 +22,7 @@ export class AuthController {
     );
 
     this.router.post("/auth/login", this.login.bind(this));
+    this.router.post("/auth/logout", authenticate, this.logout.bind(this));
   }
 
   private async login(req: Request, res: Response): Promise<void> {
@@ -48,6 +54,8 @@ export class AuthController {
         return;
       }
 
+      await this.auditRepository.createLog(result.id, "LOGIN", "auth", result.id);
+
       const token = this.createToken(result);
 
       res.status(200).json({
@@ -63,20 +71,48 @@ export class AuthController {
     }
   }
 
+  private async logout(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = req.user?.id;
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized.",
+        });
+        return;
+      }
+
+      const auditCreated = await this.auditRepository.createLog(
+        userId,
+        "LOGOUT",
+        "auth",
+        userId,
+      );
+
+      if (!auditCreated) {
+        res.status(500).json({
+          success: false,
+          message: "Logout accepted, but audit log failed.",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "User logged out successfully.",
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Internal server error during logout.",
+      });
+    }
+  }
+
   private async register(req: Request, res: Response): Promise<void> {
     try {
-      // return void res.status(418).json({
-      //   success: false,
-      //   message: "REGISTER ROUTE HIT - TEST",
-      //   body: req.body,
-      //   hasFile: Boolean(req.file),
-      // });
-
-      // console.log("REGISTER ROUTE HIT - TEST");
       const username = this.getBodyString(req, "_username", "username");
-      // console.log("REGISTER CONTROLLER HIT");
-      // console.log("REQ BODY:", req.body);
-      // console.log("REQ FILE:", req.file);
       const fullName = this.getBodyString(
         req,
         "_fullName",
@@ -115,6 +151,13 @@ export class AuthController {
         });
         return;
       }
+
+      await this.auditRepository.createLog(
+        result.id,
+        "REGISTER",
+        "user",
+        result.id,
+      );
 
       const token = this.createToken(result);
 

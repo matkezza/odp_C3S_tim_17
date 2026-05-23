@@ -593,6 +593,7 @@ export class PostRepository implements IPostRepository {
             AND pl2.user_id = ?
         ) AS is_liked,
         cm.status AS current_member_status,
+        cm.role AS current_member_role,
         CASE
           WHEN p.author_id = ? THEN 1
           WHEN cm.role = 'moderator' AND cm.status = 'active' THEN 1
@@ -620,7 +621,8 @@ export class PostRepository implements IPostRepository {
 
       const tags = await this.findTagsByPostId(db.conn, postId);
       const isModerator =
-        row.current_member_status === "active" && row.role === "moderator";
+        row.current_member_status === "active" &&
+        row.current_member_role === "moderator";
 
       const comments = await this.findCommentsByPostId(
         db.conn,
@@ -991,12 +993,16 @@ export class PostRepository implements IPostRepository {
         c.is_deleted,
         c.is_problematic,
         c.created_at,
-        COUNT(cl.user_id) AS like_count
+        COUNT(DISTINCT cl.user_id) AS like_count,
+        MAX(CASE WHEN current_like.user_id IS NULL THEN 0 ELSE 1 END) AS is_liked
       FROM comments c
       INNER JOIN users u
         ON u.id = c.author_id
       LEFT JOIN comment_likes cl
         ON cl.comment_id = c.id
+      LEFT JOIN comment_likes current_like
+        ON current_like.comment_id = c.id
+        AND current_like.user_id = ?
       WHERE c.post_id = ?
       GROUP BY
         c.id,
@@ -1010,7 +1016,7 @@ export class PostRepository implements IPostRepository {
         c.created_at
       ORDER BY c.created_at ASC
       `,
-      [postId],
+      [currentUserId, postId],
     );
 
     const flatComments: PostCommentDto[] = rows.map((row) => {
@@ -1028,10 +1034,10 @@ export class PostRepository implements IPostRepository {
         isDeleted,
         isProblematic,
         likeCount: Number(row.like_count ?? 0),
-        isLiked: Boolean(row.is_liked ?? false),
-        canDelete: authorId === currentUserId && !isDeleted,
+        isLiked: Number(row.is_liked ?? 0) === 1,
+        canDelete: (authorId === currentUserId || isModerator) && !isDeleted,
         canEdit: authorId === currentUserId && !isDeleted,
-        canMarkProblematic: isModerator && !isDeleted && !isProblematic,
+        canMarkProblematic: isModerator && !isDeleted,
         createdAt: new Date(row.created_at),
         replies: [],
       };

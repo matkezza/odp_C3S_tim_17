@@ -8,7 +8,8 @@ export class TagController {
   private readonly router: Router = Router();
 
   public constructor(private readonly tagService: ITagService) {
-    this.router.get("/tags", authenticate, this.getAllTags.bind(this));
+    // Globalni tagovi su javni za čitanje, jer ih koristi i forma za postove.
+    this.router.get("/tags", this.getAllTags.bind(this));
 
     this.router.post(
       "/tags",

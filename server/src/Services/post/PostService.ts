@@ -8,7 +8,10 @@ import { PostDto } from "../../Domain/DTOs/post/PostDto";
 import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { GetCommunityPostsQueryDto } from "../../Domain/DTOs/post/GetCommunityPostsQueryDto";
-import { PostDetailsDto } from "../../Domain/DTOs/post/PostDetailsDto";
+import {
+  PostCommentDto,
+  PostDetailsDto,
+} from "../../Domain/DTOs/post/PostDetailsDto";
 import { CommunityType } from "../../Domain/enums/CommunityType";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { PostActionError } from "../../Domain/enums/PostActionError";
@@ -87,6 +90,7 @@ export class PostService implements IPostService {
     postId: number,
     tagId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostActionError>> {
     if (
       !this.isValidId(postId) ||
@@ -102,10 +106,13 @@ export class PostService implements IPostService {
       return Result.fail(PostActionError.PostNotFound);
     }
 
-    const canManage = await this.postRepo.canManagePostTags(
-      postId,
-      currentUserId,
-    );
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+    const canManage =
+      isAdmin ||
+      (await this.postRepo.canManagePostTags(
+        postId,
+        currentUserId,
+      ));
 
     if (!canManage) {
       return Result.fail(PostActionError.Forbidden);
@@ -136,6 +143,7 @@ export class PostService implements IPostService {
     postId: number,
     tagId: number,
     currentUserId: number,
+    currentUserRole: UserRole,
   ): Promise<Result<boolean, PostActionError>> {
     if (
       !this.isValidId(postId) ||
@@ -151,10 +159,13 @@ export class PostService implements IPostService {
       return Result.fail(PostActionError.PostNotFound);
     }
 
-    const canManage = await this.postRepo.canManagePostTags(
-      postId,
-      currentUserId,
-    );
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+    const canManage =
+      isAdmin ||
+      (await this.postRepo.canManagePostTags(
+        postId,
+        currentUserId,
+      ));
 
     if (!canManage) {
       return Result.fail(PostActionError.Forbidden);
@@ -304,6 +315,9 @@ export class PostService implements IPostService {
 
     return Result.ok({
       ...postDetails,
+      comments: isAdmin
+        ? this.applyAdminCommentPermissions(postDetails.comments)
+        : postDetails.comments,
       canEdit: isAdmin || postDetails.canEdit,
       canDelete: isAdmin || postDetails.canDelete,
     });
@@ -415,6 +429,17 @@ export class PostService implements IPostService {
     }
 
     return Result.ok(true);
+  }
+
+  private applyAdminCommentPermissions(
+    comments: PostCommentDto[],
+  ): PostCommentDto[] {
+    return comments.map((comment) => ({
+      ...comment,
+      canDelete: !comment.isDeleted,
+      canMarkProblematic: !comment.isDeleted,
+      replies: this.applyAdminCommentPermissions(comment.replies),
+    }));
   }
 
   private isValidId(id: number): boolean {

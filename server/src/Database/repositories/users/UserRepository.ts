@@ -295,6 +295,68 @@ export class UserRepository implements IUserRepository {
     }
   }
 
+
+  async countPublishedPosts(userId: number): Promise<number> {
+    // Dashboard statistika se čita sa mastera da se broj osvježi odmah
+    // poslije kreiranja posta, bez čekanja slave replikacije.
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return 0;
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT COUNT(*) AS count
+      FROM posts
+      WHERE author_id = ?
+      `,
+        [userId],
+      );
+
+      return Number(rows[0]?.count ?? 0);
+    } catch (err) {
+      this.logger.error("UserRepository", "countPublishedPosts failed", err);
+      return 0;
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async countActiveCommunityMemberships(userId: number): Promise<number> {
+    // Dashboard statistika se čita sa mastera da se broj osvježi odmah
+    // poslije join/leave akcije, bez čekanja slave replikacije.
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return 0;
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT COUNT(*) AS count
+      FROM community_members
+      WHERE user_id = ?
+        AND status = 'active'
+      `,
+        [userId],
+      );
+
+      return Number(rows[0]?.count ?? 0);
+    } catch (err) {
+      this.logger.error(
+        "UserRepository",
+        "countActiveCommunityMemberships failed",
+        err,
+      );
+      return 0;
+    } finally {
+      res.conn.release();
+    }
+  }
+
   private mapFollow(row: RowDataPacket): UserFollowDto {
     return new UserFollowDto(
       Number(row.id),

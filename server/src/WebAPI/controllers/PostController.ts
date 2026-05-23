@@ -50,7 +50,7 @@ export class PostController {
     const currentUserId = req.user?.id;
     const postId = Number(req.params.id);
 
-    if (!currentUserId) {
+    if (!currentUserId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -116,10 +116,19 @@ export class PostController {
       return;
     }
 
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
     const result = await this.postService.addTagToPost(
       postId,
       tagId,
       currentUserId,
+      req.user.role,
     );
 
     if (!result.isSuccess) {
@@ -149,10 +158,19 @@ export class PostController {
       return;
     }
 
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
     const result = await this.postService.removeTagFromPost(
       postId,
       tagId,
       currentUserId,
+      req.user.role,
     );
 
     if (!result.isSuccess) {

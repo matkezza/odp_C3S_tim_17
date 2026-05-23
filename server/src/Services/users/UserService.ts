@@ -7,12 +7,36 @@ import { Result } from "../../Domain/common/Result";
 import { UserError } from "../../Domain/enums/ErrorUser";
 import { UserProfileDto } from "../../Domain/DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../Domain/DTOs/users/UserFollowDto";
+import { UserDashboardStatsDto } from "../../Domain/DTOs/users/UserDashboardDto";
 
 export class UserService implements IUserService {
   public constructor(
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+
+
+  async getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null> {
+    if (!this.isValidId(userId)) {
+      return null;
+    }
+
+    const user = await this.userRepo.findById(userId);
+
+    if (user.id === 0 || user.isActive === 0) {
+      return null;
+    }
+
+    const [publishedPostsCount, joinedCommunitiesCount] = await Promise.all([
+      this.userRepo.countPublishedPosts(userId),
+      this.userRepo.countActiveCommunityMemberships(userId),
+    ]);
+
+    return new UserDashboardStatsDto(
+      publishedPostsCount,
+      joinedCommunitiesCount,
+    );
+  }
 
   async getUserProfile(
     currentUserId: number,

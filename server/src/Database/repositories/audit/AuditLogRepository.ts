@@ -82,7 +82,7 @@ export class AuditLogRepository implements IAuditLogRepository {
           al.action,
           al.entity_type,
           al.entity_id,
-          al.metadata,
+          NULL AS metadata,
           al.created_at
         FROM audit_logs al
         LEFT JOIN users u ON u.id = al.user_id

@@ -1,14 +1,28 @@
-import { RowDataPacket, ResultSetHeader } from "mysql2";
+import { PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { ITagRepository } from "../../../Domain/repositories/tag/ITagRepository";
 import { TagDto } from "../../../Domain/DTOs/tag/TagDto";
+
+const DEFAULT_TAGS = [
+  "general",
+  "help",
+  "question",
+  "discussion",
+  "announcement",
+  "project",
+  "bug",
+  "frontend",
+  "backend",
+  "database",
+];
 
 export class TagRepository implements ITagRepository {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+
   async existsByName(name: string): Promise<boolean> {
     const db = await this.db.getWriteConnection();
 
@@ -19,11 +33,11 @@ export class TagRepository implements ITagRepository {
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-      SELECT id
-      FROM tags
-      WHERE LOWER(name) = LOWER(?)
-      LIMIT 1
-      `,
+        SELECT id
+        FROM tags
+        WHERE LOWER(name) = LOWER(?)
+        LIMIT 1
+        `,
         [name],
       );
 
@@ -46,9 +60,9 @@ export class TagRepository implements ITagRepository {
     try {
       const [result] = await db.conn.execute<ResultSetHeader>(
         `
-      INSERT INTO tags (name)
-      VALUES (?)
-      `,
+        INSERT INTO tags (name)
+        VALUES (?)
+        `,
         [name],
       );
 
@@ -75,9 +89,9 @@ export class TagRepository implements ITagRepository {
     try {
       const [result] = await db.conn.execute<ResultSetHeader>(
         `
-      DELETE FROM tags
-      WHERE id = ?
-      `,
+        DELETE FROM tags
+        WHERE id = ?
+        `,
         [id],
       );
 
@@ -96,13 +110,16 @@ export class TagRepository implements ITagRepository {
     if (!db) {
       return [];
     }
+
     try {
+      await this.ensureDefaultTags(db.conn);
+
       const [rows] = await db.conn.query<RowDataPacket[]>(
         `
-            select id, name
-            from tags
-            order by name asc
-            `,
+        SELECT id, name
+        FROM tags
+        ORDER BY name ASC
+        `,
       );
 
       return rows.map((row) => new TagDto(Number(row.id), row.name));
@@ -112,5 +129,28 @@ export class TagRepository implements ITagRepository {
     } finally {
       db.conn.release();
     }
+  }
+
+  private async ensureDefaultTags(conn: PoolConnection): Promise<void> {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      `
+      SELECT COUNT(*) AS tag_count
+      FROM tags
+      `,
+    );
+
+    const tagCount = Number(rows[0]?.tag_count ?? 0);
+
+    if (tagCount > 0) {
+      return;
+    }
+
+    await conn.query(
+      `
+      INSERT IGNORE INTO tags (name)
+      VALUES ${DEFAULT_TAGS.map(() => "(?)").join(", ")}
+      `,
+      DEFAULT_TAGS,
+    );
   }
 }

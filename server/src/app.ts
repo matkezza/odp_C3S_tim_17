@@ -85,7 +85,7 @@ app.get("/__debug", (req, res) => {
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
-app.use("/api/v1", new AuthController(authService).getRouter());
+app.use("/api/v1", new AuthController(authService, auditRepository).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1", new EntityController(entityService).getRouter());
 app.use("/api/v1", new HealthController(db, auditRepository).getRouter());

@@ -4,10 +4,12 @@ import { Result } from "../../common/Result";
 import { UserError } from "../../enums/ErrorUser";
 import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../DTOs/users/UserFollowDto";
+import { UserDashboardStatsDto } from "../../DTOs/users/UserDashboardDto";
 
 export interface IUserService {
   getAll(): Promise<UserDto[]>;
   getById(id: number): Promise<UserDto | null>;
+  getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null>;
 
   updateRole(
     id: number,
