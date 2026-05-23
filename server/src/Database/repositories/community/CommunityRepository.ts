@@ -148,7 +148,6 @@ export class CommunityRepository implements ICommunityRepository {
                     `,
         [userId],
       );
-      console.log(rows);
       return rows.map((row) => this.map(row));
     } catch (err) {
       this.logger.error(

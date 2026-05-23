@@ -3,6 +3,7 @@ import { UserRole } from "../../enums/UserRole";
 import { Result } from "../../common/Result";
 import { UserError } from "../../enums/ErrorUser";
 import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
+import { UserFollowDto } from "../../DTOs/users/UserFollowDto";
 
 export interface IUserService {
   getAll(): Promise<UserDto[]>;
@@ -30,4 +31,11 @@ export interface IUserService {
     currentUserId: number,
     targetUserId: number,
   ): Promise<UserProfileDto | null>;
+
+  getFollowers(userId: number): Promise<UserFollowDto[] | null>;
+  getFollowing(userId: number): Promise<UserFollowDto[] | null>;
+  searchUsers(
+    username: string,
+    currentUserId: number,
+  ): Promise<UserFollowDto[]>;
 }

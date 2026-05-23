@@ -3,6 +3,7 @@ import type {
   IUsersAPIService,
   ApiResponse,
   UserProfileDto,
+  UserFollowDto,
 } from "./IUsersAPIService";
 import type { UserDto, UserRole } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
@@ -47,6 +48,35 @@ export const usersApi: IUsersAPIService = {
       })
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to load user profile"));
+  },
+
+  async getFollowers(id: number) {
+    return axios
+      .get<ApiResponse<UserFollowDto[]>>(`${BASE}/${id}/followers`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load followers"));
+  },
+
+  async getFollowing(id: number) {
+    return axios
+      .get<ApiResponse<UserFollowDto[]>>(`${BASE}/${id}/following`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load following"));
+  },
+
+  async search(username: string) {
+    const query = encodeURIComponent(username.trim());
+
+    return axios
+      .get<ApiResponse<UserFollowDto[]>>(`${BASE}/search?q=${query}`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to search users"));
   },
 
   async follow(id: number) {

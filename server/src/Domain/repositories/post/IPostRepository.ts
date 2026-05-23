@@ -22,4 +22,24 @@ export interface IPostRepository {
   updatePost(postId: number, data: UpdatePostDto): Promise<boolean>;
 
   deletePost(postId: number): Promise<boolean>;
+
+  findExplorePosts(limit: number, offset: number): Promise<PostDto[]>;
+
+  postExists(postId: number): Promise<boolean>;
+
+  isPostLikedByUser(postId: number, userId: number): Promise<boolean>;
+
+  likePost(postId: number, userId: number): Promise<boolean>;
+
+  unlikePost(postId: number, userId: number): Promise<boolean>;
+
+  tagExists(tagId: number): Promise<boolean>;
+
+  isTagOnPost(postId: number, tagId: number): Promise<boolean>;
+
+  addTagToPost(postId: number, tagId: number): Promise<boolean>;
+
+  removeTagFromPost(postId: number, tagId: number): Promise<boolean>;
+
+  canManagePostTags(postId: number, userId: number): Promise<boolean>;
 }

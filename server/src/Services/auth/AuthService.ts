@@ -47,30 +47,20 @@ export class AuthService implements IAuthService {
     const normalizedEmail = email.trim();
     const normalizedBio = bio.trim();
 
-    console.log("AUTH SERVICE REGISTER HIT");
-    console.log("REGISTER DATA:", {
-      normalizedUsername,
-      normalizedFullName,
-      normalizedEmail,
-      normalizedBio,
-      role,
-      profilePicture,
-    });
-
     const byName =
       await this.userRepo.findByUsernameFromMaster(normalizedUsername);
 
     if (byName.id !== 0) {
       return new AuthUserDto();
     }
-    console.log("CHECK USERNAME:", byName);
+    // console.log("CHECK USERNAME:", byName);
 
     const byEmail = await this.userRepo.findByEmailFromMaster(normalizedEmail);
 
     if (byEmail.id !== 0) {
       return new AuthUserDto();
     }
-    console.log("CHECK EMAIL:", byEmail);
+    // console.log("CHECK EMAIL:", byEmail);
 
     const hash = await bcrypt.hash(password, this.saltRounds).catch((err) => {
       console.error("BCRYPT HASH FAILED:", err);
@@ -78,20 +68,11 @@ export class AuthService implements IAuthService {
     });
 
     if (!hash) {
-      console.log("REGISTRATION FAILED: hash is empty");
+      // console.log("REGISTRATION FAILED: hash is empty");
       return new AuthUserDto();
     }
 
     const userRole = role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER;
-
-    console.log("TRYING TO CREATE USER:", {
-      username: normalizedUsername,
-      fullName: normalizedFullName,
-      email: normalizedEmail,
-      role: userRole,
-      bio: normalizedBio,
-      profilePicture,
-    });
 
     const created = await this.userRepo.createRegisteredUser({
       username: normalizedUsername,
@@ -103,10 +84,8 @@ export class AuthService implements IAuthService {
       profilePicture,
     });
 
-    console.log("CREATED USER RESULT:", created);
-
     if (created.id === 0) {
-      console.log("REGISTRATION FAILED: created user id is 0");
+      // console.log("REGISTRATION FAILED: created user id is 0");
       return new AuthUserDto();
     }
 

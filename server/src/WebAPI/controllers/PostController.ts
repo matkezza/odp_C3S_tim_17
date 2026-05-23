@@ -9,6 +9,7 @@ import {
 import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
+import { PostActionError } from "../../Domain/enums/PostActionError";
 
 export class PostController {
   private readonly router = Router();
@@ -20,15 +21,152 @@ export class PostController {
       this.getCommunityPosts.bind(this),
     );
 
+    this.router.post("/:id/like", authenticate, this.likePost.bind(this));
+
+    this.router.delete("/:id/like", authenticate, this.unlikePost.bind(this));
+
+    this.router.post("/:id/tags", authenticate, this.addTagToPost.bind(this));
+
+    this.router.delete(
+      "/:id/tags/:tagId",
+      authenticate,
+      this.removeTagFromPost.bind(this),
+    );
+
     this.router.get("/feed", authenticate, this.getFeedPosts.bind(this));
 
     this.router.post("/", authenticate, this.createPost.bind(this));
+
+    this.router.get("/explore", authenticate, this.getExplorePosts.bind(this));
 
     this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
 
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
 
     this.router.delete("/:id", authenticate, this.deletePost.bind(this));
+  }
+
+  private async likePost(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const postId = Number(req.params.id);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.postService.likePost(postId, currentUserId);
+
+    if (!result.isSuccess) {
+      res.status(this.getPostActionErrorStatus(result.error)).json({
+        success: false,
+        message: this.getPostActionErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Post liked successfully.",
+    });
+  }
+
+  private async unlikePost(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const postId = Number(req.params.id);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+
+      return;
+    }
+
+    const result = await this.postService.unlikePost(postId, currentUserId);
+
+    if (!result.isSuccess) {
+      res.status(this.getPostActionErrorStatus(result.error)).json({
+        success: false,
+        message: this.getPostActionErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Post unliked successfully.",
+    });
+  }
+
+  private async addTagToPost(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const postId = Number(req.params.id);
+    const tagId = Number(req.body?.tagId);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.postService.addTagToPost(
+      postId,
+      tagId,
+      currentUserId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getPostActionErrorStatus(result.error)).json({
+        success: false,
+        message: this.getPostActionErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Tag added to post successfully.",
+    });
+  }
+
+  private async removeTagFromPost(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const postId = Number(req.params.id);
+    const tagId = Number(req.params.tagId);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.postService.removeTagFromPost(
+      postId,
+      tagId,
+      currentUserId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getPostActionErrorStatus(result.error)).json({
+        success: false,
+        message: this.getPostActionErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Tag removed from post successfully.",
+    });
   }
 
   private async createPost(req: Request, res: Response): Promise<void> {
@@ -53,6 +191,8 @@ export class PostController {
         return;
       }
 
+      console.log("CREATE POST USER:", req.user);
+      console.log("CREATE POST BODY:", req.body);
       const result = await this.postService.createPost(
         data,
         currentUserId,
@@ -400,6 +540,49 @@ export class PostController {
     return numberValue;
   }
 
+  private async getExplorePosts(req: Request, res: Response): Promise<void> {
+    try {
+      const currentUserId = req.user?.id;
+
+      if (!currentUserId || !req.user) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const limit = this.getPageSize(req.query.limit);
+      const offset = this.getOffset(req.query.offset);
+      const result = await this.postService.getExplorePosts(limit, offset);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load explore posts",
+      });
+    }
+  }
+
+  private getOffset(value: unknown): number {
+    const offset = Number(value);
+
+    if (!Number.isInteger(offset) || offset < 0) {
+      return 0;
+    }
+
+    return offset;
+  }
+
   private getPage(value: unknown): number {
     const page = Number(value);
 
@@ -508,6 +691,78 @@ export class PostController {
 
       default:
         return "Post operation failed";
+    }
+  }
+
+  private getPostActionErrorStatus(error: PostActionError): number {
+    switch (error) {
+      case PostActionError.InvalidId:
+        return 400;
+
+      case PostActionError.PostNotFound:
+      case PostActionError.TagNotFound:
+        return 404;
+
+      case PostActionError.AlreadyLiked:
+      case PostActionError.NotLiked:
+      case PostActionError.AlreadyTagged:
+      case PostActionError.TagNotOnPost:
+        return 400;
+
+      case PostActionError.Forbidden:
+        return 403;
+
+      case PostActionError.LikeFailed:
+      case PostActionError.UnlikeFailed:
+      case PostActionError.AddTagFailed:
+      case PostActionError.RemoveTagFailed:
+        return 500;
+
+      default:
+        return 500;
+    }
+  }
+
+  private getPostActionErrorMessage(error: PostActionError): string {
+    switch (error) {
+      case PostActionError.InvalidId:
+        return "Invalid id.";
+
+      case PostActionError.PostNotFound:
+        return "Post not found.";
+
+      case PostActionError.TagNotFound:
+        return "Tag not found.";
+
+      case PostActionError.AlreadyLiked:
+        return "You already liked this post.";
+
+      case PostActionError.NotLiked:
+        return "You have not liked this post.";
+
+      case PostActionError.AlreadyTagged:
+        return "Post already has this tag.";
+
+      case PostActionError.TagNotOnPost:
+        return "Post does not have this tag.";
+
+      case PostActionError.Forbidden:
+        return "You are not allowed to manage this post.";
+
+      case PostActionError.LikeFailed:
+        return "Failed to like post.";
+
+      case PostActionError.UnlikeFailed:
+        return "Failed to unlike post.";
+
+      case PostActionError.AddTagFailed:
+        return "Failed to add tag to post.";
+
+      case PostActionError.RemoveTagFailed:
+        return "Failed to remove tag from post.";
+
+      default:
+        return "Something went wrong.";
     }
   }
 

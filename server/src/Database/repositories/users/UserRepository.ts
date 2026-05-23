@@ -7,8 +7,8 @@ import {
   IUserRepository,
   CreateRegisteredUserData,
 } from "../../../Domain/repositories/users/IUserRepository";
-import { Result } from "../../../Domain/common/Result";
 import { UserProfileDto } from "../../../Domain/DTOs/users/UserProfileDto";
+import { UserFollowDto } from "../../../Domain/DTOs/users/UserFollowDto";
 
 export class UserRepository implements IUserRepository {
   public constructor(
@@ -31,6 +31,10 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
+      if (this.isDuplicateEntryError(err)) {
+        return true;
+      }
+
       this.logger.error("UserRepository", "followUser failed", err);
       return false;
     } finally {
@@ -64,7 +68,7 @@ export class UserRepository implements IUserRepository {
     }
   }
   async isFollowing(followerId: number, followingId: number): Promise<boolean> {
-    const res = await this.db.getWriteConnection();
+    const res = await this.db.getReadConnection();
 
     if (!res) return false;
 
@@ -82,7 +86,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "unfollowUser failed", err);
+      this.logger.error("UserRepository", "isFollowing failed", err);
       return false;
     } finally {
       res.conn.release();
@@ -111,6 +115,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async countFollowing(userId: number): Promise<number> {
     const res = await this.db.getReadConnection();
 
@@ -179,6 +184,143 @@ export class UserRepository implements IUserRepository {
     } finally {
       res.conn.release();
     }
+  }
+
+  async findFollowers(userId: number): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        uf.followed_at AS followedAt
+      FROM user_follows uf
+      INNER JOIN users u ON u.id = uf.follower_id
+      WHERE uf.following_id = ?
+        AND u.isActive = 1
+      ORDER BY uf.followed_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "findFollowers failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async findFollowing(userId: number): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        uf.followed_at AS followedAt
+      FROM user_follows uf
+      INNER JOIN users u ON u.id = uf.following_id
+      WHERE uf.follower_id = ?
+        AND u.isActive = 1
+      ORDER BY uf.followed_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "findFollowing failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async searchByUsername(
+    username: string,
+    currentUserId: number,
+  ): Promise<UserFollowDto[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        u.id,
+        u.username,
+        u.fullName,
+        u.profilePicture,
+        NULL AS followedAt,
+        CASE WHEN uf.follower_id IS NULL THEN 0 ELSE 1 END AS isFollowing
+      FROM users u
+      LEFT JOIN user_follows uf
+        ON uf.follower_id = ?
+        AND uf.following_id = u.id
+      WHERE u.isActive = 1
+        AND u.username LIKE ?
+      ORDER BY u.username ASC
+      LIMIT 20
+      `,
+        [currentUserId, `%${username}%`],
+      );
+
+      return rows.map((row) => this.mapFollow(row));
+    } catch (err) {
+      this.logger.error("UserRepository", "searchByUsername failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  private mapFollow(row: RowDataPacket): UserFollowDto {
+    return new UserFollowDto(
+      Number(row.id),
+      String(row.username ?? ""),
+      String(row.fullName ?? ""),
+      String(row.profilePicture ?? ""),
+      this.normalizeDate(row.followedAt),
+      Number(row.isFollowing ?? 0) === 1,
+    );
+  }
+
+  private isDuplicateEntryError(err: unknown): boolean {
+    return (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: string }).code === "ER_DUP_ENTRY"
+    );
+  }
+
+  private normalizeDate(value: unknown): string {
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    return value ? String(value) : "";
   }
 
   private map(row: any): User {

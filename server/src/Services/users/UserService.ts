@@ -6,12 +6,14 @@ import { UserRole } from "../../Domain/enums/UserRole";
 import { Result } from "../../Domain/common/Result";
 import { UserError } from "../../Domain/enums/ErrorUser";
 import { UserProfileDto } from "../../Domain/DTOs/users/UserProfileDto";
+import { UserFollowDto } from "../../Domain/DTOs/users/UserFollowDto";
 
 export class UserService implements IUserService {
   public constructor(
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+
   async getUserProfile(
     currentUserId: number,
     targetUserId: number,
@@ -36,6 +38,47 @@ export class UserService implements IUserService {
 
     return profile;
   }
+
+  async getFollowers(userId: number): Promise<UserFollowDto[] | null> {
+    if (!this.isValidId(userId)) {
+      return null;
+    }
+
+    const user = await this.userRepo.findById(userId);
+
+    if (user.id === 0 || user.isActive === 0) {
+      return null;
+    }
+
+    return this.userRepo.findFollowers(userId);
+  }
+
+  async getFollowing(userId: number): Promise<UserFollowDto[] | null> {
+    if (!this.isValidId(userId)) {
+      return null;
+    }
+
+    const user = await this.userRepo.findById(userId);
+
+    if (user.id === 0 || user.isActive === 0) {
+      return null;
+    }
+
+    return this.userRepo.findFollowing(userId);
+  }
+
+  async searchUsers(
+    username: string,
+    currentUserId: number,
+  ): Promise<UserFollowDto[]> {
+    const normalizedUsername = username.trim();
+
+    if (normalizedUsername.length === 0 || !this.isValidId(currentUserId)) {
+      return [];
+    }
+
+    return this.userRepo.searchByUsername(normalizedUsername, currentUserId);
+  }
   async followUser(
     currentUserId: number,
     targetUserId: number,
@@ -52,15 +95,6 @@ export class UserService implements IUserService {
 
     if (targetUser.id === 0 || targetUser.isActive === 0) {
       return Result.fail(UserError.UserNotFound);
-    }
-
-    const alreadyFollowing = await this.userRepo.isFollowing(
-      currentUserId,
-      targetUserId,
-    );
-
-    if (alreadyFollowing) {
-      return Result.fail(UserError.AlreadyFollowing);
     }
 
     const followed = await this.userRepo.followUser(
