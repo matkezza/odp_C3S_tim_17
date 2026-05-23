@@ -10,11 +10,23 @@ import {
 import { UserProfileDto } from "../../../Domain/DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../../Domain/DTOs/users/UserFollowDto";
 
+type UserRow = RowDataPacket & {
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+  password_hash?: string | null;
+  passwordHash?: string | null;
+  is_active?: number | null;
+  isActive?: number | null;
+};
+
 export class UserRepository implements IUserRepository {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+
   async followUser(followerId: number, followingId: number): Promise<boolean> {
     const res = await this.db.getWriteConnection();
 
@@ -23,9 +35,9 @@ export class UserRepository implements IUserRepository {
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `
-      INSERT INTO user_follows (follower_id, following_id)
-      VALUES (?, ?)
-      `,
+        INSERT INTO user_follows (follower_id, following_id)
+        VALUES (?, ?)
+        `,
         [followerId, followingId],
       );
 
@@ -41,6 +53,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async unfollowUser(
     followerId: number,
     followingId: number,
@@ -52,10 +65,10 @@ export class UserRepository implements IUserRepository {
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `
-      DELETE FROM user_follows
-      WHERE follower_id = ?
-        AND following_id = ?
-      `,
+        DELETE FROM user_follows
+        WHERE follower_id = ?
+          AND following_id = ?
+        `,
         [followerId, followingId],
       );
 
@@ -67,6 +80,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async isFollowing(followerId: number, followingId: number): Promise<boolean> {
     const res = await this.db.getReadConnection();
 
@@ -75,12 +89,12 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT 1
-      FROM user_follows
-      WHERE follower_id = ?
-        AND following_id = ?
-      LIMIT 1
-      `,
+        SELECT 1
+        FROM user_follows
+        WHERE follower_id = ?
+          AND following_id = ?
+        LIMIT 1
+        `,
         [followerId, followingId],
       );
 
@@ -92,6 +106,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async countFollowers(userId: number): Promise<number> {
     const res = await this.db.getReadConnection();
 
@@ -100,10 +115,10 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT COUNT(*) AS count
-      FROM user_follows
-      WHERE following_id = ?
-      `,
+        SELECT COUNT(*) AS count
+        FROM user_follows
+        WHERE following_id = ?
+        `,
         [userId],
       );
 
@@ -124,10 +139,10 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT COUNT(*) AS count
-      FROM user_follows
-      WHERE follower_id = ?
-      `,
+        SELECT COUNT(*) AS count
+        FROM user_follows
+        WHERE follower_id = ?
+        `,
         [userId],
       );
 
@@ -139,6 +154,7 @@ export class UserRepository implements IUserRepository {
       res.conn.release();
     }
   }
+
   async findProfileById(userId: number): Promise<UserProfileDto | null> {
     const res = await this.db.getReadConnection();
 
@@ -149,18 +165,18 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT
-        id,
-        username,
-        fullName,
-        email,
-        bio,
-        profilePicture
-      FROM users
-      WHERE id = ?
-        AND isActive = 1
-      LIMIT 1
-      `,
+        SELECT
+          id,
+          username,
+          fullName,
+          email,
+          bio,
+          profilePicture
+        FROM users
+        WHERE id = ?
+          AND isActive = 1
+        LIMIT 1
+        `,
         [userId],
       );
 
@@ -172,11 +188,11 @@ export class UserRepository implements IUserRepository {
 
       return new UserProfileDto(
         Number(row.id),
-        row.username ?? "",
-        row.fullName ?? "",
-        row.email ?? "",
-        row.bio ?? "",
-        row.profilePicture ?? "",
+        String(row.username ?? ""),
+        String(row.fullName ?? ""),
+        String(row.email ?? ""),
+        String(row.bio ?? ""),
+        String(row.profilePicture ?? ""),
       );
     } catch (err) {
       this.logger.error("UserRepository", "findProfileById failed", err);
@@ -196,18 +212,18 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT
-        u.id,
-        u.username,
-        u.fullName,
-        u.profilePicture,
-        uf.followed_at AS followedAt
-      FROM user_follows uf
-      INNER JOIN users u ON u.id = uf.follower_id
-      WHERE uf.following_id = ?
-        AND u.isActive = 1
-      ORDER BY uf.followed_at DESC
-      `,
+        SELECT
+          u.id,
+          u.username,
+          u.fullName,
+          u.profilePicture,
+          uf.followed_at AS followedAt
+        FROM user_follows uf
+        INNER JOIN users u ON u.id = uf.follower_id
+        WHERE uf.following_id = ?
+          AND u.isActive = 1
+        ORDER BY uf.followed_at DESC
+        `,
         [userId],
       );
 
@@ -230,18 +246,18 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT
-        u.id,
-        u.username,
-        u.fullName,
-        u.profilePicture,
-        uf.followed_at AS followedAt
-      FROM user_follows uf
-      INNER JOIN users u ON u.id = uf.following_id
-      WHERE uf.follower_id = ?
-        AND u.isActive = 1
-      ORDER BY uf.followed_at DESC
-      `,
+        SELECT
+          u.id,
+          u.username,
+          u.fullName,
+          u.profilePicture,
+          uf.followed_at AS followedAt
+        FROM user_follows uf
+        INNER JOIN users u ON u.id = uf.following_id
+        WHERE uf.follower_id = ?
+          AND u.isActive = 1
+        ORDER BY uf.followed_at DESC
+        `,
         [userId],
       );
 
@@ -267,22 +283,22 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT
-        u.id,
-        u.username,
-        u.fullName,
-        u.profilePicture,
-        NULL AS followedAt,
-        CASE WHEN uf.follower_id IS NULL THEN 0 ELSE 1 END AS isFollowing
-      FROM users u
-      LEFT JOIN user_follows uf
-        ON uf.follower_id = ?
-        AND uf.following_id = u.id
-      WHERE u.isActive = 1
-        AND u.username LIKE ?
-      ORDER BY u.username ASC
-      LIMIT 20
-      `,
+        SELECT
+          u.id,
+          u.username,
+          u.fullName,
+          u.profilePicture,
+          NULL AS followedAt,
+          CASE WHEN uf.follower_id IS NULL THEN 0 ELSE 1 END AS isFollowing
+        FROM users u
+        LEFT JOIN user_follows uf
+          ON uf.follower_id = ?
+          AND uf.following_id = u.id
+        WHERE u.isActive = 1
+          AND u.username LIKE ?
+        ORDER BY u.username ASC
+        LIMIT 20
+        `,
         [currentUserId, `%${username}%`],
       );
 
@@ -295,10 +311,7 @@ export class UserRepository implements IUserRepository {
     }
   }
 
-
   async countPublishedPosts(userId: number): Promise<number> {
-    // Dashboard statistika se čita sa mastera da se broj osvježi odmah
-    // poslije kreiranja posta, bez čekanja slave replikacije.
     const res = await this.db.getWriteConnection();
 
     if (!res) {
@@ -308,10 +321,10 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT COUNT(*) AS count
-      FROM posts
-      WHERE author_id = ?
-      `,
+        SELECT COUNT(*) AS count
+        FROM posts
+        WHERE author_id = ?
+        `,
         [userId],
       );
 
@@ -325,8 +338,6 @@ export class UserRepository implements IUserRepository {
   }
 
   async countActiveCommunityMemberships(userId: number): Promise<number> {
-    // Dashboard statistika se čita sa mastera da se broj osvježi odmah
-    // poslije join/leave akcije, bez čekanja slave replikacije.
     const res = await this.db.getWriteConnection();
 
     if (!res) {
@@ -336,11 +347,11 @@ export class UserRepository implements IUserRepository {
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `
-      SELECT COUNT(*) AS count
-      FROM community_members
-      WHERE user_id = ?
-        AND status = 'active'
-      `,
+        SELECT COUNT(*) AS count
+        FROM community_members
+        WHERE user_id = ?
+          AND status = 'active'
+        `,
         [userId],
       );
 
@@ -357,52 +368,13 @@ export class UserRepository implements IUserRepository {
     }
   }
 
-  private mapFollow(row: RowDataPacket): UserFollowDto {
-    return new UserFollowDto(
-      Number(row.id),
-      String(row.username ?? ""),
-      String(row.fullName ?? ""),
-      String(row.profilePicture ?? ""),
-      this.normalizeDate(row.followedAt),
-      Number(row.isFollowing ?? 0) === 1,
-    );
-  }
-
-  private isDuplicateEntryError(err: unknown): boolean {
-    return (
-      typeof err === "object" &&
-      err !== null &&
-      "code" in err &&
-      (err as { code?: string }).code === "ER_DUP_ENTRY"
-    );
-  }
-
-  private normalizeDate(value: unknown): string {
-    if (value instanceof Date) {
-      return value.toISOString();
-    }
-
-    return value ? String(value) : "";
-  }
-
-  private map(row: any): User {
-    return new User(
-      row.id,
-      row.username,
-      row.email,
-      row.role as UserRole,
-      row.password_hash ?? row.passwordHash ?? "",
-      row.is_active ?? row.isActive ?? 1,
-    );
-  }
-
   async findByUsernameFromMaster(username: string): Promise<User> {
     const res = await this.db.getWriteConnection();
 
     if (!res) return new User();
 
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users WHERE username = ? LIMIT 1`,
         [username],
       );
@@ -426,7 +398,7 @@ export class UserRepository implements IUserRepository {
     if (!res) return new User();
 
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users WHERE email = ? LIMIT 1`,
         [email],
       );
@@ -452,18 +424,20 @@ export class UserRepository implements IUserRepository {
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `INSERT INTO users 
-      (
-        username,
-        fullName,
-        email,
-        role,
-        passwordHash,
-        bio,
-        profilePicture,
-        isActive
-      )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `
+        INSERT INTO users 
+        (
+          username,
+          fullName,
+          email,
+          role,
+          passwordHash,
+          bio,
+          profilePicture,
+          isActive
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `,
         [
           data.username,
           data.fullName,
@@ -502,18 +476,20 @@ export class UserRepository implements IUserRepository {
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `INSERT INTO users 
+        `
+        INSERT INTO users 
         (
           username,
-        fullName,
-        email,
-        role,
-        passwordHash,
-        bio,
-        profilePicture,
-        isActive
+          fullName,
+          email,
+          role,
+          passwordHash,
+          bio,
+          profilePicture,
+          isActive
         )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `,
         [
           user.username,
           user.username,
@@ -546,12 +522,15 @@ export class UserRepository implements IUserRepository {
 
   async findById(id: number): Promise<User> {
     const res = await this.db.getReadConnection();
+
     if (!res) return new User();
+
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users WHERE id = ?`,
         [id],
       );
+
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
       this.logger.error("UserRepository", "findById failed", err);
@@ -563,12 +542,15 @@ export class UserRepository implements IUserRepository {
 
   async findByUsername(username: string): Promise<User> {
     const res = await this.db.getReadConnection();
+
     if (!res) return new User();
+
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users WHERE username = ?`,
         [username],
       );
+
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
       this.logger.error("UserRepository", "findByUsername failed", err);
@@ -580,12 +562,15 @@ export class UserRepository implements IUserRepository {
 
   async findByEmail(email: string): Promise<User> {
     const res = await this.db.getReadConnection();
+
     if (!res) return new User();
+
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users WHERE email = ?`,
         [email],
       );
+
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
       this.logger.error("UserRepository", "findByEmail failed", err);
@@ -597,12 +582,15 @@ export class UserRepository implements IUserRepository {
 
   async findAll(): Promise<User[]> {
     const res = await this.db.getReadConnection();
+
     if (!res) return [];
+
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
+      const [rows] = await res.conn.execute<UserRow[]>(
         `SELECT * FROM users ORDER BY id ASC`,
       );
-      return rows.map((r) => this.map(r));
+
+      return rows.map((row) => this.map(row));
     } catch (err) {
       this.logger.error("UserRepository", "findAll failed", err);
       return [];
@@ -613,12 +601,15 @@ export class UserRepository implements IUserRepository {
 
   async update(user: User): Promise<boolean> {
     const res = await this.db.getWriteConnection();
+
     if (!res) return false;
+
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `UPDATE users SET username = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
         [user.username, user.email, user.role, user.isActive, user.id],
       );
+
       return result.affectedRows > 0;
     } catch (err) {
       this.logger.error("UserRepository", "update failed", err);
@@ -650,12 +641,15 @@ export class UserRepository implements IUserRepository {
 
   async deactivate(id: number): Promise<boolean> {
     const res = await this.db.getWriteConnection();
+
     if (!res) return false;
+
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
         `UPDATE users SET isActive = 0 WHERE id = ?`,
         [id],
       );
+
       return result.affectedRows > 0;
     } catch (err) {
       this.logger.error("UserRepository", "deactivate failed", err);
@@ -667,18 +661,60 @@ export class UserRepository implements IUserRepository {
 
   async exists(id: number): Promise<boolean> {
     const res = await this.db.getReadConnection();
+
     if (!res) return false;
+
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(
         `SELECT COUNT(*) as cnt FROM users WHERE id = ?`,
         [id],
       );
-      return (rows[0]?.cnt ?? 0) > 0;
+
+      return Number(rows[0]?.cnt ?? 0) > 0;
     } catch (err) {
       this.logger.error("UserRepository", "exists failed", err);
       return false;
     } finally {
       res.conn.release();
     }
+  }
+
+  private mapFollow(row: RowDataPacket): UserFollowDto {
+    return new UserFollowDto(
+      Number(row.id),
+      String(row.username ?? ""),
+      String(row.fullName ?? ""),
+      String(row.profilePicture ?? ""),
+      this.normalizeDate(row.followedAt),
+      Number(row.isFollowing ?? 0) === 1,
+    );
+  }
+
+  private map(row: UserRow): User {
+    return new User(
+      Number(row.id),
+      String(row.username ?? ""),
+      String(row.email ?? ""),
+      row.role as UserRole,
+      String(row.password_hash ?? row.passwordHash ?? ""),
+      Number(row.is_active ?? row.isActive ?? 1),
+    );
+  }
+
+  private isDuplicateEntryError(err: unknown): boolean {
+    return (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: string }).code === "ER_DUP_ENTRY"
+    );
+  }
+
+  private normalizeDate(value: unknown): string {
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    return value ? String(value) : "";
   }
 }
