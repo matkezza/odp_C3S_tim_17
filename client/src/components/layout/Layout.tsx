@@ -14,12 +14,14 @@ const publicNav = [
 ];
 
 const userNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/communities", label: "Communities", icon: "◎" },
   { to: "/explore", label: "Explore", icon: "✦" },
 ];
 
 const adminNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
   { to: "/communities", label: "Communities", icon: "◌" },
@@ -189,7 +191,11 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   const handleToggleFollow = async (resultUser: UserFollowDto) => {
-    if (!isAuthenticated || user?.id === resultUser.id || pendingFollowUserId !== null) {
+    if (
+      !isAuthenticated ||
+      user?.id === resultUser.id ||
+      pendingFollowUserId !== null
+    ) {
       return;
     }
 
@@ -219,17 +225,21 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#080808]">
+    <div className="relative flex min-h-screen overflow-hidden bg-[#070812] text-white">
+      <div className="pointer-events-none fixed -left-24 top-10 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl" />
+      <div className="pointer-events-none fixed -right-24 bottom-10 h-80 w-80 rounded-full bg-fuchsia-500/10 blur-3xl" />
+      <div className="pointer-events-none fixed left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.03] blur-3xl" />
+
       <aside
-        className={`flex w-60 shrink-0 flex-col border-r ${
+        className={`relative z-10 m-4 mr-0 flex w-64 shrink-0 flex-col overflow-hidden rounded-[2rem] border shadow-2xl shadow-black/40 backdrop-blur-xl ${
           isAdmin
-            ? "border-amber-500/10 bg-[#100d08]"
-            : "border-white/5 bg-[#0d0d0d]"
+            ? "border-amber-400/15 bg-amber-500/[0.06]"
+            : "border-white/10 bg-white/[0.06]"
         }`}
       >
-        <div className="flex h-16 items-center gap-3 border-b border-white/5 px-5">
+        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
           <div
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border ${
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
               isAdmin
                 ? "border-amber-400/20 bg-amber-500/10"
                 : "border-white/12 bg-white/8"
@@ -237,7 +247,7 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             <span
               className={
-                isAdmin ? "text-xs text-amber-300" : "text-xs text-white/50"
+                isAdmin ? "text-xs text-amber-300" : "text-xs text-white/60"
               }
             >
               {isAdmin ? "⭐" : "◈"}
@@ -249,13 +259,13 @@ export function Layout({ children }: { children: ReactNode }) {
               {isAdmin ? "PulseNet Admin" : "PulseNet"}
             </p>
 
-            <p className="text-[10px] uppercase tracking-widest text-white/25">
+            <p className="text-[10px] uppercase tracking-widest text-white/35">
               {user?.role ?? "guest"}
             </p>
           </div>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
+        <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
           {isAuthenticated && (
             <button
               type="button"
@@ -277,8 +287,8 @@ export function Layout({ children }: { children: ReactNode }) {
                   isActive
                     ? isAdmin
                       ? "border-amber-400/20 bg-amber-500/10 text-amber-100"
-                      : "border-white/12 bg-white/8 text-white"
-                    : "border-transparent text-white/35 hover:bg-white/4 hover:text-white/70"
+                      : "border-white/15 bg-white/[0.08] text-white shadow-lg shadow-black/10"
+                    : "border-transparent text-white/40 hover:bg-white/[0.04] hover:text-white/75"
                 }`
               }
             >
@@ -288,19 +298,22 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-white/5 px-4 py-4">
+        <div className="border-t border-white/10 px-4 py-4">
           {isAuthenticated ? (
             <>
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/6">
-                  <span className="text-xs font-medium text-white/40">
+              <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/8">
+                  <span className="text-xs font-medium text-white/60">
                     {user?.username?.[0]?.toUpperCase()}
                   </span>
                 </div>
 
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-white/70">
+                  <p className="truncate text-xs font-medium text-white/75">
                     {user?.username}
+                  </p>
+                  <p className="truncate text-[10px] uppercase tracking-wider text-white/30">
+                    {user?.role}
                   </p>
                 </div>
               </div>
@@ -309,9 +322,9 @@ export function Layout({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => {
                   logout();
-                  navigate("/login");
+                  navigate("/");
                 }}
-                className="w-full text-left text-xs text-white/20 transition-colors hover:text-white/50"
+                className="w-full rounded-xl border border-white/10 px-3 py-2 text-left text-xs text-white/45 transition-colors hover:bg-white/[0.04] hover:text-white"
               >
                 Sign out →
               </button>
@@ -320,13 +333,13 @@ export function Layout({ children }: { children: ReactNode }) {
             <div className="grid gap-2">
               <Link
                 to="/login"
-                className="rounded-xl bg-white px-3 py-2 text-center text-xs font-medium text-black transition hover:bg-white/90"
+                className="rounded-xl bg-white px-3 py-2 text-center text-xs font-semibold text-black transition hover:bg-white/90"
               >
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="rounded-xl border border-white/10 px-3 py-2 text-center text-xs font-medium text-white/60 transition hover:bg-white/5"
+                className="rounded-xl border border-white/10 px-3 py-2 text-center text-xs font-medium text-white/70 transition hover:bg-white/[0.05] hover:text-white"
               >
                 Register
               </Link>
@@ -335,8 +348,10 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
-        <div className="mx-auto max-w-6xl px-8 py-8">{children}</div>
+      <main className="relative z-10 flex-1 overflow-auto p-4">
+        <div className="mx-auto min-h-[calc(100vh-2rem)] max-w-6xl rounded-[2rem] border border-white/10 bg-[#0b0d18]/80 px-6 py-6 shadow-2xl shadow-black/40 backdrop-blur-xl sm:px-8 sm:py-8">
+          {children}
+        </div>
       </main>
 
       {isSearchOpen && (
@@ -345,7 +360,7 @@ export function Layout({ children }: { children: ReactNode }) {
           onMouseDown={closeSearch}
         >
           <aside
-            className="h-full w-full max-w-md border-r border-white/10 bg-[#0d0d0d] p-5 shadow-2xl"
+            className="h-full w-full max-w-md border-r border-white/10 bg-[#0b0d18]/95 p-5 shadow-2xl backdrop-blur-xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between gap-3">

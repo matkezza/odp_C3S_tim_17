@@ -212,6 +212,7 @@ export class UserService implements IUserService {
 
     return this.userRepo.searchByUsername(normalizedUsername, currentUserId);
   }
+
   async followUser(
     currentUserId: number,
     targetUserId: number,
@@ -303,10 +304,6 @@ export class UserService implements IUserService {
     return Result.ok(true);
   }
 
-  private isValidId(id: number): boolean {
-    return Number.isInteger(id) && id > 0;
-  }
-
   async getAll(): Promise<UserDto[]> {
     const users = await this.userRepo.findAll();
 
@@ -365,5 +362,9 @@ export class UserService implements IUserService {
 
   async deactivate(id: number): Promise<boolean> {
     return this.userRepo.deactivate(id);
+  }
+
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
   }
 }

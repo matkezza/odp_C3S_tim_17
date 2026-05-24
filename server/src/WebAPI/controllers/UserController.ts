@@ -51,7 +51,18 @@ export class UserController {
       this.getUserProfile.bind(this),
     );
 
-    this.router.get("/users/:id", this.getUserProfile.bind(this));
+    this.router.get(
+      "/users/admin/:id",
+      authenticate,
+      authorize(UserRole.ADMIN),
+      this.getById.bind(this),
+    );
+
+    this.router.get(
+      "/users/:id",
+      optionalAuthenticate,
+      this.getUserProfile.bind(this),
+    );
 
     this.router.post(
       "/users/:id/follow",
@@ -63,13 +74,6 @@ export class UserController {
       "/users/:id/follow",
       authenticate,
       this.unfollowUser.bind(this),
-    );
-
-    this.router.get(
-      "/users/admin/:id",
-      authenticate,
-      authorize(UserRole.ADMIN),
-      this.getById.bind(this),
     );
 
     this.router.put(
@@ -607,6 +611,7 @@ export class UserController {
         return "Something went wrong.";
     }
   }
+
 
   private getUserErrorStatus(error: UserError): number {
     switch (error) {

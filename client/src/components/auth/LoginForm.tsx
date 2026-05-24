@@ -110,6 +110,11 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
           Kreiraj ga ovdje
         </Link>
         .
+        <div className="mt-3">
+          <Link to="/" className="font-medium text-blue-200 hover:text-white">
+            Nastavi kao gost na landing page
+          </Link>
+        </div>
       </div>
     </div>
   );

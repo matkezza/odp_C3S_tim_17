@@ -26,7 +26,9 @@ export interface IUserService {
   ): Promise<Result<boolean, UserError>>;
 
   getAll(): Promise<UserDto[]>;
+
   getById(id: number): Promise<UserDto | null>;
+
   getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null>;
 
   updateRole(
@@ -53,7 +55,9 @@ export interface IUserService {
   ): Promise<UserProfileDto | null>;
 
   getFollowers(userId: number): Promise<UserFollowDto[] | null>;
+
   getFollowing(userId: number): Promise<UserFollowDto[] | null>;
+
   searchUsers(
     username: string,
     currentUserId: number,
