@@ -5,8 +5,26 @@ import { UserError } from "../../enums/ErrorUser";
 import { UserProfileDto } from "../../DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../DTOs/users/UserFollowDto";
 import { UserDashboardStatsDto } from "../../DTOs/users/UserDashboardDto";
+import { PostDto } from "../../DTOs/post/PostDto";
+import { UserProfileCommentDto } from "../../DTOs/users/UserProfileCommentDto";
 
 export interface IUserService {
+  getUserPosts(userId: number): Promise<PostDto[] | null>;
+
+  getUserComments(userId: number): Promise<UserProfileCommentDto[] | null>;
+
+  removeFollower(
+    currentUserId: number,
+    followerId: number,
+  ): Promise<Result<boolean, UserError>>;
+
+  updateOwnProfile(
+    currentUserId: number,
+    fullName: string,
+    bio: string,
+    profilePicture: string,
+  ): Promise<Result<boolean, UserError>>;
+
   getAll(): Promise<UserDto[]>;
 
   getById(id: number): Promise<UserDto | null>;
@@ -36,7 +54,6 @@ export interface IUserService {
     targetUserId: number,
   ): Promise<UserProfileDto | null>;
 
-  
   getFollowers(userId: number): Promise<UserFollowDto[] | null>;
 
   getFollowing(userId: number): Promise<UserFollowDto[] | null>;

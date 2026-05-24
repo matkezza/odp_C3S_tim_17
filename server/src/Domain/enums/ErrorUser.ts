@@ -8,4 +8,8 @@ export enum UserError {
   FollowFailed = "FOLLOW_FAILED",
   UnfollowFailed = "UNFOLLOW_FAILED",
   AuditLogFailed = "AUDIT_LOG_FAILED",
+  InvalidFollowerId = "INVALID_FOLLOWER_ID",
+  RemoveFollowerFailed = "REMOVE_FOLLOWER_FAILED",
+  InvalidProfileData = "INVALID_PROFILE_DATA",
+  UpdateProfileFailed = "UPDATE_PROFILE_FAILED",
 }

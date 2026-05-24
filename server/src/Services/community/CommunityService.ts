@@ -53,14 +53,16 @@ export class CommunityService implements ICommunityService {
     data: CreateCommunityDto,
     creatorId: number,
   ): Promise<Result<number, CommunityError>> {
-    if (!this.isValidCommunityName(data.name)) {
-      return Result.fail(CommunityError.InvalidCommunityName);
+    const validationError = this.validateCommunityData(data);
+
+    if (validationError) {
+      return Result.fail(validationError);
     }
 
-    const communityId = await this.communityRepo.createCommunity({
-      ...data,
-      name: data.name.trim(),
-    });
+    const normalizedData = this.normalizeCommunityData(data);
+
+    const communityId =
+      await this.communityRepo.createCommunity(normalizedData);
 
     if (communityId === 0) {
       return Result.fail(CommunityError.CreateCommunityFailed);
@@ -97,8 +99,10 @@ export class CommunityService implements ICommunityService {
     userId: number,
     userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>> {
-    if (!this.isValidCommunityName(data.name)) {
-      return Result.fail(CommunityError.InvalidCommunityName);
+    const validationError = this.validateCommunityData(data);
+
+    if (validationError) {
+      return Result.fail(validationError);
     }
 
     const isAdmin = userRole === UserRole.ADMIN;
@@ -111,10 +115,12 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.NotModerator);
     }
 
-    const updated = await this.communityRepo.updateCommunity(communityId, {
-      ...data,
-      name: data.name.trim(),
-    });
+    const normalizedData = this.normalizeCommunityData(data);
+
+    const updated = await this.communityRepo.updateCommunity(
+      communityId,
+      normalizedData,
+    );
 
     if (!updated) {
       return Result.fail(CommunityError.UpdateCommunityFailed);
@@ -417,9 +423,78 @@ export class CommunityService implements ICommunityService {
     return Result.ok(true);
   }
 
+  private validateCommunityData(
+    data: CreateCommunityDto | UpdateCommunityDto,
+  ): CommunityError | null {
+    if (!this.isValidCommunityName(data.name)) {
+      return CommunityError.InvalidCommunityName;
+    }
+
+    if (!this.isValidCommunityDescription(data.description)) {
+      return CommunityError.InvalidCommunityDescription;
+    }
+
+    if (!this.isValidCommunityRules(data.rules)) {
+      return CommunityError.InvalidCommunityRules;
+    }
+
+    if (!this.isValidAvatarPicture(data.avatarPicture)) {
+      return CommunityError.InvalidCommunityAvatar;
+    }
+
+    return null;
+  }
+
+  private normalizeCommunityData<
+    T extends CreateCommunityDto | UpdateCommunityDto,
+  >(data: T): T {
+    return {
+      ...data,
+      name: data.name.trim(),
+      description: data.description?.trim() || null,
+      rules: data.rules?.trim() || null,
+      avatarPicture: data.avatarPicture?.trim() || null,
+    };
+  }
+
   private isValidCommunityName(name: string): boolean {
     const trimmedName = name.trim();
+
     return trimmedName.length >= 3 && trimmedName.length <= 80;
+  }
+
+  private isValidCommunityDescription(description: string | null): boolean {
+    if (description === null) {
+      return true;
+    }
+
+    return description.trim().length <= 500;
+  }
+
+  private isValidCommunityRules(rules: string | null): boolean {
+    if (rules === null) {
+      return true;
+    }
+
+    return rules.trim().length <= 1000;
+  }
+
+  private isValidAvatarPicture(avatarPicture: string | null): boolean {
+    if (avatarPicture === null) {
+      return true;
+    }
+
+    const trimmedAvatar = avatarPicture.trim();
+
+    if (trimmedAvatar.length > 500) {
+      return false;
+    }
+
+    return (
+      trimmedAvatar.startsWith("http://") ||
+      trimmedAvatar.startsWith("https://") ||
+      trimmedAvatar.startsWith("/uploads/")
+    );
   }
 
   private isValidMemberRole(role: string): role is CommunityMemberRole {
@@ -429,7 +504,7 @@ export class CommunityService implements ICommunityService {
   private isValidId(id: number): boolean {
     return Number.isInteger(id) && id > 0;
   }
-  
+
   async removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,

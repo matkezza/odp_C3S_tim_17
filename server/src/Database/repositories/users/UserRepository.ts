@@ -9,6 +9,8 @@ import {
 } from "../../../Domain/repositories/users/IUserRepository";
 import { UserProfileDto } from "../../../Domain/DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../../Domain/DTOs/users/UserFollowDto";
+import { PostDto } from "../../../Domain/DTOs/post/PostDto";
+import { UserProfileCommentDto } from "../../../Domain/DTOs/users/UserProfileCommentDto";
 
 type UserRow = RowDataPacket & {
   id: number;
@@ -26,6 +28,201 @@ export class UserRepository implements IUserRepository {
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
+  async findPostsByUserId(userId: number): Promise<PostDto[]> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username AS author_username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at,
+        COUNT(DISTINCT pl.user_id) AS like_count,
+        COUNT(DISTINCT c.id) AS comment_count,
+        COALESCE(
+          GROUP_CONCAT(
+            DISTINCT CONCAT(t.id, ':', t.name)
+            ORDER BY t.name
+            SEPARATOR ','
+          ),
+          ''
+        ) AS tags
+      FROM posts p
+      INNER JOIN users u
+        ON u.id = p.author_id
+      LEFT JOIN post_likes pl
+        ON pl.post_id = p.id
+      LEFT JOIN comments c
+        ON c.post_id = p.id
+        AND c.is_deleted = FALSE
+      LEFT JOIN post_tags pt
+        ON pt.post_id = p.id
+      LEFT JOIN tags t
+        ON t.id = pt.tag_id
+      WHERE p.author_id = ?
+      GROUP BY
+        p.id,
+        p.community_id,
+        p.author_id,
+        u.username,
+        p.title,
+        p.content,
+        p.media_url,
+        p.created_at,
+        p.updated_at
+      ORDER BY p.created_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map(
+        (row) =>
+          new PostDto(
+            Number(row.id),
+            Number(row.community_id),
+            Number(row.author_id),
+            String(row.author_username ?? ""),
+            String(row.title ?? ""),
+            String(row.content ?? ""),
+            row.media_url ?? null,
+            this.parseTags(row.tags),
+            Number(row.like_count ?? 0),
+            Number(row.comment_count ?? 0),
+            new Date(row.created_at),
+            new Date(row.updated_at),
+          ),
+      );
+    } catch (err) {
+      this.logger.error("UserRepository", "findPostsByUserId failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async findCommentsByUserId(userId: number): Promise<UserProfileCommentDto[]> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return [];
+    }
+
+    try {
+      const [rows] = await res.conn.execute<RowDataPacket[]>(
+        `
+      SELECT
+        c.id,
+        c.post_id,
+        p.title AS post_title,
+        p.community_id,
+        co.name AS community_name,
+        c.content,
+        c.created_at
+      FROM comments c
+      INNER JOIN posts p
+        ON p.id = c.post_id
+      INNER JOIN communities co
+        ON co.id = p.community_id
+      WHERE c.author_id = ?
+        AND c.is_deleted = FALSE
+      ORDER BY c.created_at DESC
+      `,
+        [userId],
+      );
+
+      return rows.map(
+        (row) =>
+          new UserProfileCommentDto(
+            Number(row.id),
+            Number(row.post_id),
+            String(row.post_title ?? ""),
+            Number(row.community_id),
+            String(row.community_name ?? ""),
+            String(row.content ?? ""),
+            new Date(row.created_at),
+          ),
+      );
+    } catch (err) {
+      this.logger.error("UserRepository", "findCommentsByUserId failed", err);
+      return [];
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async removeFollower(
+    profileOwnerId: number,
+    followerId: number,
+  ): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return false;
+    }
+
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `
+      DELETE FROM user_follows
+      WHERE follower_id = ?
+        AND following_id = ?
+      `,
+        [followerId, profileOwnerId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "removeFollower failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
+
+  async updateProfile(
+    userId: number,
+    fullName: string,
+    bio: string,
+    profilePicture: string,
+  ): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) {
+      return false;
+    }
+
+    try {
+      const [result] = await res.conn.execute<ResultSetHeader>(
+        `
+      UPDATE users
+      SET fullName = ?,
+          bio = ?,
+          profilePicture = ?
+      WHERE id = ?
+        AND isActive = 1
+      `,
+        [fullName, bio, profilePicture, userId],
+      );
+
+      return result.affectedRows > 0;
+    } catch (err) {
+      this.logger.error("UserRepository", "updateProfile failed", err);
+      return false;
+    } finally {
+      res.conn.release();
+    }
+  }
 
   async followUser(followerId: number, followingId: number): Promise<boolean> {
     const res = await this.db.getWriteConnection();
@@ -82,7 +279,7 @@ export class UserRepository implements IUserRepository {
   }
 
   async isFollowing(followerId: number, followingId: number): Promise<boolean> {
-    const res = await this.db.getReadConnection();
+    const res = await this.db.getWriteConnection();
 
     if (!res) return false;
 
@@ -108,7 +305,7 @@ export class UserRepository implements IUserRepository {
   }
 
   async countFollowers(userId: number): Promise<number> {
-    const res = await this.db.getReadConnection();
+    const res = await this.db.getWriteConnection();
 
     if (!res) return 0;
 
@@ -132,7 +329,7 @@ export class UserRepository implements IUserRepository {
   }
 
   async countFollowing(userId: number): Promise<number> {
-    const res = await this.db.getReadConnection();
+    const res = await this.db.getWriteConnection();
 
     if (!res) return 0;
 
@@ -156,7 +353,7 @@ export class UserRepository implements IUserRepository {
   }
 
   async findProfileById(userId: number): Promise<UserProfileDto | null> {
-    const res = await this.db.getReadConnection();
+    const res = await this.db.getWriteConnection();
 
     if (!res) {
       return null;
@@ -718,5 +915,23 @@ export class UserRepository implements IUserRepository {
     }
 
     return value ? String(value) : "";
+  }
+
+  private parseTags(rawTags: unknown) {
+    if (typeof rawTags !== "string" || rawTags.trim() === "") {
+      return [];
+    }
+
+    return rawTags
+      .split(",")
+      .map((tag) => {
+        const [id, name] = tag.split(":");
+
+        return {
+          id: Number(id),
+          name: name ?? "",
+        };
+      })
+      .filter((tag) => tag.id > 0 && tag.name.length > 0);
   }
 }

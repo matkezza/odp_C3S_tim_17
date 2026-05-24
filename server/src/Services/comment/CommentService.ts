@@ -72,9 +72,9 @@ export class CommentService implements ICommentService {
       return postValidation;
     }
 
-    const trimmedContent = content.trim();
+    const trimmedContent = this.normalizeCommentContent(content);
 
-    if (trimmedContent.length < 1 || trimmedContent.length > 2000) {
+    if (!this.isValidCommentContent(trimmedContent)) {
       return Result.fail(CommentError.InvalidCommentContent);
     }
 
@@ -204,9 +204,11 @@ export class CommentService implements ICommentService {
         return Result.fail(CommentError.CommentEditForbidden);
       }
 
-      const trimmedContent = payload.content?.trim() ?? "";
+      const trimmedContent = this.normalizeCommentContent(
+        payload.content ?? "",
+      );
 
-      if (trimmedContent.length < 1 || trimmedContent.length > 2000) {
+      if (!this.isValidCommentContent(trimmedContent)) {
         return Result.fail(CommentError.InvalidCommentContent);
       }
 
@@ -255,9 +257,7 @@ export class CommentService implements ICommentService {
 
     const auditCreated = await this.auditRepo.createLog(
       currentUserId,
-      isProblematic
-        ? "MARK_COMMENT_PROBLEMATIC"
-        : "UNMARK_COMMENT_PROBLEMATIC",
+      isProblematic ? "MARK_COMMENT_PROBLEMATIC" : "UNMARK_COMMENT_PROBLEMATIC",
       "comment",
       commentId,
     );
@@ -424,7 +424,51 @@ export class CommentService implements ICommentService {
     return this.communityRepo.isModerator(communityId, currentUserId ?? 0);
   }
 
-  
+  private normalizeCommentContent(content: string): string {
+    return content
+      .replace(/\r\n/g, "\n")
+      .replace(/\r/g, "\n")
+      .split("\n")
+      .map((line) => line.replace(/[ \t]+/g, " ").trim())
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  private isValidCommentContent(content: string): boolean {
+    if (content.length < 3 || content.length > 1000) {
+      return false;
+    }
+
+    if (!/[a-zA-Z0-9čćžšđČĆŽŠĐ]/.test(content)) {
+      return false;
+    }
+
+    if (/(.)\1{9,}/.test(content)) {
+      return false;
+    }
+
+    if (/<\s*script|<\s*iframe|javascript:/i.test(content)) {
+      return false;
+    }
+
+    if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(content)) {
+      return false;
+    }
+
+    const words = content.split(/\s+/).filter(Boolean);
+
+    if (words.length >= 4) {
+      const uniqueWords = new Set(words.map((word) => word.toLowerCase()));
+
+      if (uniqueWords.size <= 2) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   private isValidId(id: number): boolean {
     return Number.isInteger(id) && id > 0;
   }

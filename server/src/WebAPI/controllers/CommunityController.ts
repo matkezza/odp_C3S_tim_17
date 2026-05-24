@@ -1,5 +1,8 @@
 import { Request, Response, Router } from "express";
-import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../../Middlewares/authentification/AuthMiddleware";
 import {
   CommunityMemberRole,
   CommunityMemberStatusAction,
@@ -655,6 +658,9 @@ export class CommunityController {
   private getCommunityStatusCode(error: CommunityError): number {
     switch (error) {
       case CommunityError.InvalidCommunityName:
+      case CommunityError.InvalidCommunityDescription:
+      case CommunityError.InvalidCommunityRules:
+      case CommunityError.InvalidCommunityAvatar:
       case CommunityError.InvalidMemberRole:
       case CommunityError.ModeratorCannotLeave:
       case CommunityError.CannotRemoveModerator:
@@ -684,6 +690,15 @@ export class CommunityController {
     switch (error) {
       case CommunityError.InvalidCommunityName:
         return "Community name must contain between 3 and 80 characters";
+
+      case CommunityError.InvalidCommunityDescription:
+        return "Community description must be 500 characters or less";
+
+      case CommunityError.InvalidCommunityRules:
+        return "Community rules must be 1000 characters or less";
+
+      case CommunityError.InvalidCommunityAvatar:
+        return "Community avatar picture must be a valid URL or uploaded image path";
 
       case CommunityError.InvalidMemberRole:
         return "Invalid member role";

@@ -130,11 +130,7 @@ export class PostService implements IPostService {
 
     const isAdmin = currentUserRole === UserRole.ADMIN;
     const canManage =
-      isAdmin ||
-      (await this.postRepo.canManagePostTags(
-        postId,
-        currentUserId,
-      ));
+      isAdmin || (await this.postRepo.canManagePostTags(postId, currentUserId));
 
     if (!canManage) {
       return Result.fail(PostActionError.Forbidden);
@@ -194,11 +190,7 @@ export class PostService implements IPostService {
 
     const isAdmin = currentUserRole === UserRole.ADMIN;
     const canManage =
-      isAdmin ||
-      (await this.postRepo.canManagePostTags(
-        postId,
-        currentUserId,
-      ));
+      isAdmin || (await this.postRepo.canManagePostTags(postId, currentUserId));
 
     if (!canManage) {
       return Result.fail(PostActionError.Forbidden);
@@ -243,7 +235,9 @@ export class PostService implements IPostService {
   ): Promise<Result<number, PostError>> {
     if (
       !this.isValidId(data.communityId) ||
-      !this.isValidPostData(data.title, data.content)
+      !this.isValidPostData(data.title, data.content) ||
+      !this.isValidMediaUrl(data.mediaUrl) ||
+      !this.areTagsValid(data.tags)
     ) {
       return Result.fail(PostError.InvalidPostData);
     }
@@ -373,7 +367,6 @@ export class PostService implements IPostService {
     });
   }
 
-  
   async updatePost(
     postId: number,
     data: UpdatePostDto,
@@ -500,11 +493,32 @@ export class PostService implements IPostService {
   }
 
   private isValidPostData(title: string, content: string): boolean {
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+
     return (
-      title.trim().length >= 3 &&
-      title.trim().length <= 200 &&
-      content.trim().length >= 1 &&
-      content.trim().length <= 2000
+      cleanTitle.length >= 3 &&
+      cleanTitle.length <= 200 &&
+      cleanContent.length >= 1 &&
+      cleanContent.length <= 2000
+    );
+  }
+
+  private isValidMediaUrl(mediaUrl: string): boolean {
+    const cleanMediaUrl = mediaUrl.trim();
+
+    if (!cleanMediaUrl) {
+      return true;
+    }
+
+    if (cleanMediaUrl.length > 500) {
+      return false;
+    }
+
+    return (
+      cleanMediaUrl.startsWith("http://") ||
+      cleanMediaUrl.startsWith("https://") ||
+      cleanMediaUrl.startsWith("/uploads/")
     );
   }
 
@@ -512,10 +526,35 @@ export class PostService implements IPostService {
     return Array.from(
       new Set(
         tags
-          .map((tag) => tag.trim().toLowerCase())
-          .filter((tag) => tag.length > 0 && tag.length <= 50),
+          .map((tag) => tag.trim().toLowerCase().replace(/^#/, ""))
+          .filter(
+            (tag) =>
+              tag.length >= 2 &&
+              tag.length <= 50 &&
+              /^[a-zA-Z0-9_-]+$/.test(tag),
+          ),
       ),
-    );
+    ).slice(0, 10);
+  }
+
+  private areTagsValid(tags: string[]): boolean {
+    if (!Array.isArray(tags)) {
+      return false;
+    }
+
+    if (tags.length > 10) {
+      return false;
+    }
+
+    return tags.every((tag) => {
+      const cleanTag = tag.trim().toLowerCase().replace(/^#/, "");
+
+      return (
+        cleanTag.length >= 2 &&
+        cleanTag.length <= 50 &&
+        /^[a-zA-Z0-9_-]+$/.test(cleanTag)
+      );
+    });
   }
 
   async getFeedPosts(

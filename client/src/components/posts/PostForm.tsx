@@ -11,6 +11,34 @@ interface PostFormProps {
   ) => Promise<void>;
 }
 
+function isValidMediaUrl(value: string): boolean {
+  const trimmedValue = value.trim();
+
+  if (!trimmedValue) {
+    return true;
+  }
+
+  return (
+    trimmedValue.startsWith("http://") ||
+    trimmedValue.startsWith("https://") ||
+    trimmedValue.startsWith("/uploads/")
+  );
+}
+
+function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase().replace(/^#/, "");
+}
+
+function isValidTag(tag: string): boolean {
+  const normalized = normalizeTag(tag);
+
+  return (
+    normalized.length >= 2 &&
+    normalized.length <= 50 &&
+    /^[a-zA-Z0-9_-]+$/.test(normalized)
+  );
+}
+
 export function PostForm({
   mode,
   initialData,
@@ -36,18 +64,74 @@ export function PostForm({
     });
   }, []);
 
+  const validateForm = (): string | null => {
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+    const cleanMediaUrl = mediaUrl.trim();
+
+    if (mode === "create" && (!communityId || communityId <= 0)) {
+      return "Community is required.";
+    }
+
+    if (cleanTitle.length < 3 || cleanTitle.length > 200) {
+      return "Title must be between 3 and 200 characters.";
+    }
+
+    if (cleanContent.length < 1 || cleanContent.length > 2000) {
+      return "Content must be between 1 and 2000 characters.";
+    }
+
+    if (cleanMediaUrl.length > 500) {
+      return "Media URL must be 500 characters or less.";
+    }
+
+    if (!isValidMediaUrl(cleanMediaUrl)) {
+      return "Media URL must start with http://, https:// or /uploads/.";
+    }
+
+    if (selectedTags.length > 10) {
+      return "You can select up to 10 tags.";
+    }
+
+    const invalidTag = selectedTags.find((tag) => !isValidTag(tag));
+
+    if (invalidTag) {
+      return "Tags must be 2-50 characters and can contain letters, numbers, _ or -.";
+    }
+
+    return null;
+  };
+
   const toggleTag = (tagName: string) => {
+    const normalized = normalizeTag(tagName);
+
+    setMessage("");
+
     setSelectedTags((prev) =>
-      prev.includes(tagName)
-        ? prev.filter((tag) => tag !== tagName)
-        : [...prev, tagName],
+      prev.includes(normalized)
+        ? prev.filter((tag) => tag !== normalized)
+        : [...prev, normalized],
     );
   };
 
   const addCustomTag = () => {
-    const normalized = customTag.trim().toLowerCase();
+    const normalized = normalizeTag(customTag);
+
+    setMessage("");
 
     if (!normalized) {
+      return;
+    }
+
+    if (!isValidTag(normalized)) {
+      setMessage(
+        "Tags must be 2-50 characters and can contain letters, numbers, _ or -.",
+      );
+      return;
+    }
+
+    if (selectedTags.length >= 10) {
+      setMessage("You can select up to 10 tags.");
       return;
     }
 
@@ -59,6 +143,7 @@ export function PostForm({
   };
 
   const removeSelectedTag = (tagName: string) => {
+    setMessage("");
     setSelectedTags((prev) => prev.filter((tag) => tag !== tagName));
   };
 
@@ -66,42 +151,40 @@ export function PostForm({
     event.preventDefault();
     setMessage("");
 
-    if (!title.trim()) {
-      setMessage("Title is required.");
-      return;
-    }
+    const validationMessage = validateForm();
 
-    if (!content.trim()) {
-      setMessage("Content is required.");
+    if (validationMessage) {
+      setMessage(validationMessage);
       return;
     }
 
     setLoading(true);
 
+    const cleanTags = Array.from(
+      new Set(selectedTags.map((tag) => normalizeTag(tag))),
+    );
+
     try {
       if (mode === "create") {
-        if (!communityId) {
-          setMessage("Community is required.");
-          return;
-        }
-
         await onSubmit({
-          communityId,
+          communityId: communityId!,
           title: title.trim(),
           content: content.trim(),
           mediaUrl: mediaUrl.trim(),
-          tags: selectedTags,
+          tags: cleanTags,
         });
       } else {
         await onSubmit({
           title: title.trim(),
           content: content.trim(),
           mediaUrl: mediaUrl.trim(),
-          tags: selectedTags,
+          tags: cleanTags,
         });
       }
-    } catch {
-      setMessage("Something went wrong.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     } finally {
       setLoading(false);
     }
@@ -110,12 +193,13 @@ export function PostForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-5"
+      className="space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6"
     >
       <div>
         <h1 className="text-2xl font-semibold text-white">
           {mode === "create" ? "Create post" : "Edit post"}
         </h1>
+
         <p className="mt-1 text-sm text-white/40">
           Write markdown content, add media URL and choose tags.
         </p>
@@ -123,34 +207,61 @@ export function PostForm({
 
       <div>
         <label className="mb-1 block text-sm text-white/60">Title</label>
+
         <input
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setMessage("");
+          }}
+          maxLength={200}
           placeholder="Post title"
           className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
         />
+
+        <p className="mt-1 text-xs text-white/30">
+          {title.trim().length}/200 characters. Minimum 3 characters.
+        </p>
       </div>
 
       <div>
         <label className="mb-1 block text-sm text-white/60">
           Markdown content
         </label>
+
         <textarea
           value={content}
-          onChange={(event) => setContent(event.target.value)}
+          onChange={(event) => {
+            setContent(event.target.value);
+            setMessage("");
+          }}
+          maxLength={2000}
           placeholder="Write your post using markdown..."
           className="min-h-40 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
         />
+
+        <p className="mt-1 text-xs text-white/30">
+          {content.trim().length}/2000 characters.
+        </p>
       </div>
 
       <div>
         <label className="mb-1 block text-sm text-white/60">Media URL</label>
+
         <input
           value={mediaUrl}
-          onChange={(event) => setMediaUrl(event.target.value)}
-          placeholder="https://example.com/image.png"
+          onChange={(event) => {
+            setMediaUrl(event.target.value);
+            setMessage("");
+          }}
+          maxLength={500}
+          placeholder="https://example.com/image.png or /uploads/image.png"
           className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
         />
+
+        <p className="mt-1 text-xs text-white/30">
+          Optional. Allowed: http://, https:// or /uploads/.
+        </p>
       </div>
 
       <div>
@@ -158,27 +269,35 @@ export function PostForm({
 
         {availableTags.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
-            {availableTags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => toggleTag(tag.name)}
-                className={`rounded-full border px-3 py-1 text-xs cursor-pointer ${
-                  selectedTags.includes(tag.name)
-                    ? "border-white bg-white text-black"
-                    : "border-white/10 text-white/50 hover:bg-white/5"
-                }`}
-              >
-                {tag.name}
-              </button>
-            ))}
+            {availableTags.map((tag) => {
+              const normalized = normalizeTag(tag.name);
+
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => toggleTag(normalized)}
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${
+                    selectedTags.includes(normalized)
+                      ? "border-white bg-white text-black"
+                      : "border-white/10 text-white/50 hover:bg-white/5"
+                  }`}
+                >
+                  #{normalized}
+                </button>
+              );
+            })}
           </div>
         )}
 
         <div className="flex gap-2">
           <input
             value={customTag}
-            onChange={(event) => setCustomTag(event.target.value)}
+            onChange={(event) => {
+              setCustomTag(event.target.value);
+              setMessage("");
+            }}
+            maxLength={50}
             placeholder="Add custom tag"
             className="flex-1 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
           />
@@ -186,11 +305,15 @@ export function PostForm({
           <button
             type="button"
             onClick={addCustomTag}
-            className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/5 cursor-pointer"
+            className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/5"
           >
             Add
           </button>
         </div>
+
+        <p className="mt-1 text-xs text-white/30">
+          Up to 10 tags. Each tag must be 2-50 characters.
+        </p>
 
         {selectedTags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -199,9 +322,9 @@ export function PostForm({
                 key={tag}
                 type="button"
                 onClick={() => removeSelectedTag(tag)}
-                className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-red-500/20 cursor-pointer"
+                className="cursor-pointer rounded-full bg-white/10 px-3 py-1 text-xs text-white/70 hover:bg-red-500/20"
               >
-                {tag} ×
+                #{tag} ×
               </button>
             ))}
           </div>
@@ -240,11 +363,10 @@ export function PostForm({
 
       {message && <p className="text-sm text-red-300">{message}</p>}
 
-
       <button
         type="submit"
         disabled={loading}
-        className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+        className="cursor-pointer rounded-xl bg-white px-4 py-2 text-sm font-medium text-black disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading
           ? "Saving..."

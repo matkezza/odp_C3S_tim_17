@@ -7,6 +7,8 @@ import {
 } from "../../Middlewares/upload/ProfileImageUploadMiddleware";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import Jwt from "jsonwebtoken";
+import { validateRegister } from "../validators/auth/validateRegister";
+import { validateLogin } from "../validators/auth/validateLogin";
 
 export class AuthController {
   private readonly router = Router();
@@ -37,15 +39,18 @@ export class AuthController {
 
       const password = this.getBodyString(req, "_password", "password");
 
-      if (!identifier || !password) {
+      const validation = validateLogin(identifier, password);
+
+      if (!validation.valid) {
         res.status(400).json({
           success: false,
-          message: "Email/username and password are required.",
+          message: validation.message,
         });
         return;
       }
 
       const result = await this.authService.login(identifier, password);
+
       if (!result || result.id === 0) {
         res.status(401).json({
           success: false,
@@ -54,7 +59,12 @@ export class AuthController {
         return;
       }
 
-      await this.auditRepository.createLog(result.id, "LOGIN", "auth", result.id);
+      await this.auditRepository.createLog(
+        result.id,
+        "LOGIN",
+        "auth",
+        result.id,
+      );
 
       const token = this.createToken(result);
 
@@ -113,26 +123,46 @@ export class AuthController {
   private async register(req: Request, res: Response): Promise<void> {
     try {
       const username = this.getBodyString(req, "_username", "username");
+
       const fullName = this.getBodyString(
         req,
         "_fullName",
         "fullName",
         "full_name",
       );
+
       const email = this.getBodyString(req, "_email", "email");
       const password = this.getBodyString(req, "_password", "password");
       const bio = this.getBodyString(req, "_bio", "bio", "biography");
       const role = this.getBodyString(req, "_role", "role") || "user";
 
-      const profilePicture = getProfileImagePath(req);
+      const validation = validateRegister(username, email, password);
 
-      if (!username || !fullName || !email || !password) {
+      if (!validation.valid) {
         res.status(400).json({
           success: false,
-          message: "Username, full name, email and password are required.",
+          message: validation.message,
         });
         return;
       }
+
+      if (!fullName || fullName.length < 2 || fullName.length > 80) {
+        res.status(400).json({
+          success: false,
+          message: "Full name must be 2-80 characters.",
+        });
+        return;
+      }
+
+      if (bio.length > 500) {
+        res.status(400).json({
+          success: false,
+          message: "Bio must be 500 characters or less.",
+        });
+        return;
+      }
+
+      const profilePicture = getProfileImagePath(req);
 
       const result = await this.authService.register(
         username,
