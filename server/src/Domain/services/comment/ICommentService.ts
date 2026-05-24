@@ -42,6 +42,7 @@ export interface ICommentService {
     currentUserRole: UserRole,
   ): Promise<Result<boolean, CommentError>>;
 
+  
   unlikeComment(
     commentId: number,
     currentUserId: number,

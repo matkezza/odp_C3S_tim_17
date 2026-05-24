@@ -417,6 +417,7 @@ export class CommunityService implements ICommunityService {
     return role === "moderator" || role === "member";
   }
 
+  
   async removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,

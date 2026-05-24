@@ -75,6 +75,7 @@ export interface ICommunityService {
     userRole: UserRole,
   ): Promise<Result<boolean, CommunityError>>;
 
+  
   removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,

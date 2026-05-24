@@ -48,6 +48,7 @@ export interface IPostService {
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>>;
 
+  
   getPostDetails(
     postId: number,
     currentUserId: number,

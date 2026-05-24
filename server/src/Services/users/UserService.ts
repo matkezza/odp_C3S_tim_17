@@ -254,6 +254,7 @@ export class UserService implements IUserService {
     );
   }
 
+  
   async deactivate(id: number): Promise<boolean> {
     return this.userRepo.deactivate(id);
   }

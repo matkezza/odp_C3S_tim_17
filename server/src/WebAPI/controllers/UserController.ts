@@ -54,6 +54,7 @@ export class UserController {
       this.followUser.bind(this),
     );
 
+    
     this.router.delete(
       "/users/:id/follow",
       authenticate,

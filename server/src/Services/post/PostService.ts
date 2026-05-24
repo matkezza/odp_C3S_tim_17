@@ -367,6 +367,7 @@ export class PostService implements IPostService {
     });
   }
 
+  
   async updatePost(
     postId: number,
     data: UpdatePostDto,

@@ -419,6 +419,7 @@ export class CommentService implements ICommentService {
     return this.communityRepo.isModerator(communityId, currentUserId);
   }
 
+  
   private isValidId(id: number): boolean {
     return Number.isInteger(id) && id > 0;
   }

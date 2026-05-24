@@ -33,6 +33,7 @@ export interface IUserRepository {
   findByUsernameFromMaster(username: string): Promise<User>;
   findByEmailFromMaster(email: string): Promise<User>;
 
+  
   followUser(followerId: number, followingId: number): Promise<boolean>;
   unfollowUser(followerId: number, followingId: number): Promise<boolean>;
   isFollowing(followerId: number, followingId: number): Promise<boolean>;

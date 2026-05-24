@@ -9,6 +9,7 @@ declare global {
   }
 }
 
+
 export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) { res.status(401).json({ success: false, message: "Missing token" }); return; }

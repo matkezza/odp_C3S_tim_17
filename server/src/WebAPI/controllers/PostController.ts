@@ -289,6 +289,7 @@ export class PostController {
         return;
       }
 
+      
       const query = this.getPostsQueryDto(req.query);
 
       const result = await this.postService.getCommunityPosts(

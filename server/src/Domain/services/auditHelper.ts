@@ -7,6 +7,7 @@ interface AuditData{
     metadata?: Record<string, unknown>;
 }
 
+
 export const logAudit= async ({userId,action,metadata}:AuditData): Promise<void>=>{
     try{
         const db = await getWriteConnection();
