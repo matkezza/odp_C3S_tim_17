@@ -3,6 +3,7 @@ export enum PostActionError {
   PostNotFound = "POST_NOT_FOUND",
   TagNotFound = "TAG_NOT_FOUND",
   AlreadyLiked = "ALREADY_LIKED",
+  OwnPostLikeNotAllowed = "OWN_POST_LIKE_NOT_ALLOWED",
   NotLiked = "NOT_LIKED",
   AlreadyTagged = "ALREADY_TAGGED",
   TagNotOnPost = "TAG_NOT_ON_POST",

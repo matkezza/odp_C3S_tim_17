@@ -36,6 +36,12 @@ export class PostService implements IPostService {
       return Result.fail(PostActionError.PostNotFound);
     }
 
+    const postAuthorId = await this.postRepo.getPostAuthorId(postId);
+
+    if (postAuthorId === currentUserId) {
+      return Result.fail(PostActionError.OwnPostLikeNotAllowed);
+    }
+
     const alreadyLiked = await this.postRepo.isPostLikedByUser(
       postId,
       currentUserId,

@@ -5,10 +5,10 @@ import { postApi } from "../../api_services/post/PostAPIService";
 import type {
   CommunityDetailsDto,
   CommunityMemberDto,
+  CommunityRole,
 } from "../../models/community/CommunityTypes";
 import type { PostDto } from "../../models/posts/PostTypes";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-
 
 type PostSortBy = "createdAt" | "title" | "likes" | "comments";
 type PostSortDirection = "asc" | "desc";
@@ -59,7 +59,7 @@ export default function CommunityDetailsPage() {
     }
   }, [communityId]);
 
-    const loadDetails = useCallback(async () => {
+  const loadDetails = useCallback(async () => {
     if (Number.isNaN(communityId)) return;
 
     setLoading(true);
@@ -92,14 +92,14 @@ export default function CommunityDetailsPage() {
   }, [communityId, loadPosts, user?.role]);
 
   useEffect(() => {
-  const timeoutId = window.setTimeout(() => {
-    void loadDetails();
-  }, 0);
+    const timeoutId = window.setTimeout(() => {
+      void loadDetails();
+    }, 0);
 
-  return () => {
-    window.clearTimeout(timeoutId);
-  };
-}, [loadDetails]);
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadDetails]);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -169,6 +169,34 @@ export default function CommunityDetailsPage() {
     } catch (error) {
       console.error("Failed to remove member:", error);
       setMessage("Failed to remove member.");
+    }
+  };
+
+  const handleChangeMemberRole = async (
+    member: CommunityMemberDto,
+    role: CommunityRole,
+  ) => {
+    if (member.role === role) {
+      return;
+    }
+
+    if (user?.id === member.userId) {
+      setMessage("You cannot change your own community role.");
+      return;
+    }
+
+    try {
+      const res = await communityApi.updateMemberRole(
+        communityId,
+        member.userId,
+        role,
+      );
+
+      setMessage(res.message);
+      await loadDetails();
+    } catch (error) {
+      console.error("Failed to update member role:", error);
+      setMessage("Failed to update member role.");
     }
   };
 
@@ -259,8 +287,10 @@ export default function CommunityDetailsPage() {
   const isAdmin = user?.role === "admin";
   const isActiveMember = membership?.status === "active";
   const isPublicCommunity = community.type === "public";
-  const canViewPosts = isPublicCommunity || isAdmin || isModerator || isActiveMember;
-  const canCreatePost = isAuthenticated && (isAdmin || isModerator || isActiveMember);
+  const canViewPosts =
+    isPublicCommunity || isAdmin || isModerator || isActiveMember;
+  const canCreatePost =
+    isAuthenticated && (isAdmin || isModerator || isActiveMember);
   const isPending = membership?.status === "pending";
   const isNotMember =
     !membership || membership.communityId === 0 || membership.userId === 0;
@@ -688,47 +718,75 @@ export default function CommunityDetailsPage() {
           </div>
         )}
 
-        {(isAuthenticated && (isAdmin || isModerator || isActiveMember)) && (
-        <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
-          <h2 className="text-lg font-medium text-white">Members</h2>
+        {isAuthenticated && (isAdmin || isModerator || isActiveMember) && (
+          <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
+            <h2 className="text-lg font-medium text-white">Members</h2>
 
-          <p className="mt-1 text-sm text-white/40">
-            Active members of this community.
-          </p>
+            <p className="mt-1 text-sm text-white/40">
+              Active members of this community.
+            </p>
 
-          <div className="mt-4 space-y-3">
-            {activeMembers.length === 0 && (
-              <p className="text-sm text-white/30">No active members.</p>
-            )}
+            <div className="mt-4 space-y-3">
+              {activeMembers.length === 0 && (
+                <p className="text-sm text-white/30">No active members.</p>
+              )}
 
-            {activeMembers.map((member) => (
-              <div
-                key={member.userId}
-                className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3"
-              >
-                <div>
-                  <p className="text-sm text-white/70">
-                    User #{member.userId} — {member.role}
-                  </p>
+              {activeMembers.map((member) => {
+                const isCurrentUserMember = user?.id === member.userId;
 
-                  <p className="text-xs text-white/30">
-                    Status: {member.status}
-                  </p>
-                </div>
-
-                {isModerator && member.role !== "moderator" && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveMember(member.userId)}
-                    className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
+                return (
+                  <div
+                    key={member.userId}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-white/10 px-4 py-3"
                   >
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
+                    <div>
+                      <p className="text-sm text-white/70">
+                        User #{member.userId} — {member.role}
+                      </p>
+
+                      <p className="text-xs text-white/30">
+                        Status: {member.status}
+                      </p>
+                    </div>
+
+                    {isModerator && (
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={member.role}
+                          disabled={isCurrentUserMember}
+                          onChange={(event) =>
+                            handleChangeMemberRole(
+                              member,
+                              event.target.value as CommunityRole,
+                            )
+                          }
+                          className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <option value="member">Member</option>
+                          <option value="moderator">Moderator</option>
+                        </select>
+
+                        {member.role !== "moderator" &&
+                          !isCurrentUserMember && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMember(member.userId)}
+                              className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
+                            >
+                              Remove
+                            </button>
+                          )}
+
+                        {isCurrentUserMember && (
+                          <span className="text-xs text-white/30">You</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
         )}
       </div>
     </>

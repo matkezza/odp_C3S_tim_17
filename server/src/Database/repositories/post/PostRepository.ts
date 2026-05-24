@@ -47,6 +47,33 @@ export class PostRepository implements IPostRepository {
     }
   }
 
+  async getPostAuthorId(postId: number): Promise<number> {
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return 0;
+    }
+
+    try {
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+      SELECT author_id
+      FROM posts
+      WHERE id = ?
+      LIMIT 1
+      `,
+        [postId],
+      );
+
+      return Number(rows[0]?.author_id ?? 0);
+    } catch (err) {
+      this.logger.error("PostRepository", "getPostAuthorId failed", err);
+      return 0;
+    } finally {
+      db.conn.release();
+    }
+  }
+
   async isPostLikedByUser(postId: number, userId: number): Promise<boolean> {
     const db = await this.db.getWriteConnection();
 
@@ -85,10 +112,16 @@ export class PostRepository implements IPostRepository {
     try {
       const [result] = await db.conn.execute<ResultSetHeader>(
         `
-      INSERT INTO post_likes (post_id, user_id)
-      VALUES (?, ?)
-      `,
-        [postId, userId],
+  INSERT INTO post_likes (post_id, user_id)
+  SELECT ?, ?
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM posts
+    WHERE id = ?
+      AND author_id = ?
+  )
+  `,
+        [postId, userId, postId, userId],
       );
 
       return result.affectedRows > 0;

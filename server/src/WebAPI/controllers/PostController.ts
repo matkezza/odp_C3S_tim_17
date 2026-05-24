@@ -1,6 +1,9 @@
 import { Request, Response, Router } from "express";
 import { IPostService } from "../../Domain/services/post/IPostService";
-import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../../Middlewares/authentification/AuthMiddleware";
 import {
   GetCommunityPostsQueryDto,
   PostSortBy,
@@ -39,9 +42,14 @@ export class PostController {
 
     this.router.post("/", authenticate, this.createPost.bind(this));
 
-    this.router.get("/explore", optionalAuthenticate, this.getExplorePosts.bind(this));
+    this.router.get(
+      "/explore",
+      optionalAuthenticate,
+      this.getExplorePosts.bind(this),
+    );
 
     this.router.get(
+<<<<<<< Updated upstream
       "/all",
       authenticate,
       authorize(UserRole.ADMIN),
@@ -49,6 +57,12 @@ export class PostController {
     );
 
     this.router.get("/:id", optionalAuthenticate, this.getPostDetails.bind(this));
+=======
+      "/:id",
+      optionalAuthenticate,
+      this.getPostDetails.bind(this),
+    );
+>>>>>>> Stashed changes
 
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
 
@@ -290,7 +304,6 @@ export class PostController {
         });
         return;
       }
-
 
       const query = this.getPostsQueryDto(req.query);
 
@@ -737,6 +750,7 @@ export class PostController {
         return 400;
 
       case PostActionError.Forbidden:
+      case PostActionError.OwnPostLikeNotAllowed:
         return 403;
 
       case PostActionError.LikeFailed:
@@ -764,6 +778,9 @@ export class PostController {
 
       case PostActionError.AlreadyLiked:
         return "You already liked this post.";
+
+      case PostActionError.OwnPostLikeNotAllowed:
+        return "You cannot like your own post.";
 
       case PostActionError.NotLiked:
         return "You have not liked this post.";

@@ -3,6 +3,7 @@ import { readItem } from "../../helpers/local_storage";
 import type {
   CommunityDto,
   CommunityDetailsDto,
+  CommunityRole,
   CommunityStatus,
   CommunityType,
 } from "../../models/community/CommunityTypes";
@@ -130,6 +131,25 @@ export const communityApi = {
     }>(
       `${BASE}/${communityId}/members/${userId}/status`,
       { status },
+      {
+        headers: authHeader(),
+      },
+    );
+
+    return response.data;
+  },
+
+  async updateMemberRole(
+    communityId: number,
+    userId: number,
+    role: CommunityRole,
+  ) {
+    const response = await axios.patch<{
+      success: boolean;
+      message: string;
+    }>(
+      `${BASE}/${communityId}/members/${userId}/role`,
+      { role },
       {
         headers: authHeader(),
       },
