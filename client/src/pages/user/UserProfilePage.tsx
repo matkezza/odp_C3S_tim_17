@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { usersApi } from "../../api_services/users/UsersAPIService";
 import type { UserProfileDto } from "../../api_services/users/IUsersAPIService";
+import { useAuth } from "../../hooks/auth/useAuthHook";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 const SERVER_URL = API_URL.replace(/\/api\/v1\/?$/, "");
@@ -23,6 +24,7 @@ function getAvatarUrl(profilePicture: string): string {
 
 export default function UserProfilePage() {
   const { id } = useParams();
+  const { isAuthenticated } = useAuth();
   const userId = Number(id);
 
   const [profile, setProfile] = useState<UserProfileDto | null>(null);
@@ -92,6 +94,11 @@ export default function UserProfilePage() {
 
   const handleFollowToggle = async () => {
     if (!profile) return;
+
+    if (!isAuthenticated) {
+      setMessage("Sign in to follow users.");
+      return;
+    }
 
     try {
       setActionLoading(true);
@@ -166,7 +173,7 @@ export default function UserProfilePage() {
             </div>
           </div>
 
-          {!profile.isOwnProfile && (
+          {!profile.isOwnProfile && isAuthenticated && (
             <button
               type="button"
               onClick={handleFollowToggle}
@@ -183,6 +190,15 @@ export default function UserProfilePage() {
                   ? "Unfollow"
                   : "Follow"}
             </button>
+          )}
+
+          {!profile.isOwnProfile && !isAuthenticated && (
+            <Link
+              to="/login"
+              className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5"
+            >
+              Sign in to follow
+            </Link>
           )}
         </div>
 
