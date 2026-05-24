@@ -39,6 +39,7 @@ export interface IPostRepository {
 
   addTagToPost(postId: number, tagId: number): Promise<boolean>;
 
+  
   removeTagFromPost(postId: number, tagId: number): Promise<boolean>;
 
   canManagePostTags(postId: number, userId: number): Promise<boolean>;

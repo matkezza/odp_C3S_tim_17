@@ -240,6 +240,7 @@ export function PostForm({
 
       {message && <p className="text-sm text-red-300">{message}</p>}
 
+
       <button
         type="submit"
         disabled={loading}

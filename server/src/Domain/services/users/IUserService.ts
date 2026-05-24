@@ -34,6 +34,7 @@ export interface IUserService {
     targetUserId: number,
   ): Promise<UserProfileDto | null>;
 
+  
   getFollowers(userId: number): Promise<UserFollowDto[] | null>;
   getFollowing(userId: number): Promise<UserFollowDto[] | null>;
   searchUsers(

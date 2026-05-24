@@ -427,9 +427,9 @@ export class CommunityService implements ICommunityService {
   }
 
   private isValidId(id: number): boolean {
-  return Number.isInteger(id) && id > 0;
-}
-
+    return Number.isInteger(id) && id > 0;
+  }
+  
   async removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,
