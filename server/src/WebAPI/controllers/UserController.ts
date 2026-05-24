@@ -1,6 +1,6 @@
 import { Request, Response, Router } from "express";
 import { IUserService } from "../../Domain/services/users/IUserService";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { UserError } from "../../Domain/enums/ErrorUser";
@@ -32,19 +32,19 @@ export class UserController {
 
     this.router.get(
       "/users/:id/followers",
-      authenticate,
+      optionalAuthenticate,
       this.getFollowers.bind(this),
     );
 
     this.router.get(
       "/users/:id/following",
-      authenticate,
+      optionalAuthenticate,
       this.getFollowing.bind(this),
     );
 
     this.router.get(
       "/users/:id/profile",
-      authenticate,
+      optionalAuthenticate,
       this.getUserProfile.bind(this),
     );
 
@@ -193,16 +193,8 @@ export class UserController {
   }
 
   private async getUserProfile(req: Request, res: Response): Promise<void> {
-    const currentUserId = req.user?.id;
+    const currentUserId = req.user?.id ?? null;
     const targetUserId = Number(req.params.id);
-
-    if (!currentUserId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-      return;
-    }
 
     if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
       res.status(400).json({

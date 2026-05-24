@@ -1,5 +1,5 @@
 import { Request, Response, Router } from "express";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import {
   CommunityMemberRole,
   CommunityMemberStatusAction,
@@ -30,7 +30,7 @@ export class CommunityController {
 
     this.router.get(
       "/communities/:id",
-      authenticate,
+      optionalAuthenticate,
       this.getCommunityDetails.bind(this),
     );
 
@@ -330,7 +330,8 @@ export class CommunityController {
   ): Promise<void> {
     try {
       const communityId = Number(req.params.id);
-      const userId = req.user?.id;
+      const userId = req.user?.id ?? null;
+      const userRole = req.user?.role ?? null;
 
       if (!this.isValidId(communityId)) {
         res.status(400).json({
@@ -340,18 +341,10 @@ export class CommunityController {
         return;
       }
 
-      if (!userId || !req.user) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
       const result = await this.communityService.getCommunityDetails(
         communityId,
         userId,
-        req.user.role,
+        userRole,
       );
 
       if (!result.isSuccess) {

@@ -39,12 +39,14 @@ export class UserService implements IUserService {
   }
 
   async getUserProfile(
-    currentUserId: number,
+    currentUserId: number | null,
     targetUserId: number,
   ): Promise<UserProfileDto | null> {
-    if (!this.isValidId(currentUserId) || !this.isValidId(targetUserId)) {
+    if (!this.isValidId(targetUserId)) {
       return null;
     }
+
+    const safeCurrentUserId = currentUserId ?? 0;
 
     const profile = await this.userRepo.findProfileById(targetUserId);
 
@@ -54,11 +56,12 @@ export class UserService implements IUserService {
 
     profile.followersCount = await this.userRepo.countFollowers(targetUserId);
     profile.followingCount = await this.userRepo.countFollowing(targetUserId);
-    profile.isOwnProfile = currentUserId === targetUserId;
+    profile.isOwnProfile = safeCurrentUserId === targetUserId;
 
-    profile.isFollowing = profile.isOwnProfile
-      ? false
-      : await this.userRepo.isFollowing(currentUserId, targetUserId);
+    profile.isFollowing =
+      this.isValidId(safeCurrentUserId) && !profile.isOwnProfile
+        ? await this.userRepo.isFollowing(safeCurrentUserId, targetUserId)
+        : false;
 
     return profile;
   }
