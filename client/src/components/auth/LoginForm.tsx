@@ -17,7 +17,7 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
     const trimmedUsername = username.trim();
 
     if (!trimmedUsername || !password) {
-      setError("Unesi korisničko ime/email i lozinku.");
+      setError("Enter username/email and password.");
       return;
     }
 
@@ -26,13 +26,13 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
       const response = await authApi.login(trimmedUsername, password);
 
       if (!response.success || !response.data) {
-        setError(response.message ?? "Pogrešni kredencijali.");
+        setError(response.message ?? "Invalid credentials.");
         return;
       }
 
       login(response.data);
     } catch {
-      setError("Prijava trenutno nije dostupna.");
+      setError("Login is currently unavailable.");
     } finally {
       setLoading(false);
     }
@@ -48,9 +48,9 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
         <p className="text-xs uppercase tracking-[0.25em] text-blue-200/50">
           Welcome back
         </p>
-        <h1 className="mt-2 text-2xl font-bold text-white">Prijava</h1>
+        <h1 className="mt-2 text-2xl font-bold text-white">Sign in</h1>
         <p className="mt-2 text-sm leading-6 text-white/45">
-          Uđi na nalog i nastavi gdje si stao.
+          Sign in to your account and continue where you left off.
         </p>
       </div>
 
@@ -63,7 +63,7 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-white/35">
-            Username ili email
+            Username or email
           </label>
           <input
             type="text"
@@ -72,16 +72,16 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
             autoComplete="username"
             required
             className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-blue-300/40 focus:bg-white/[0.07]"
-            placeholder="npr. luka123"
+            placeholder="e.g. luka123"
           />
         </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
             <label className="block text-xs font-medium uppercase tracking-wider text-white/35">
-              Lozinka
+              Password
             </label>
-            <span className="text-xs text-white/25">JWT sesija 2h</span>
+            <span className="text-xs text-white/25">JWT session 2h</span>
           </div>
           <input
             type="password"
@@ -99,20 +99,19 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
           disabled={loading}
           className="w-full rounded-2xl bg-white px-4 py-3 text-sm font-bold text-black transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Prijava..." : "Uđi u PulseNet"}
+          {loading ? "Signing in..." : "Sign in to PulseNet"}
         </button>
       </form>
 
-
       <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/45">
-        Nemaš nalog?{" "}
+        Do not have an account?{" "}
         <Link to="/register" className="font-medium text-blue-200 hover:text-white">
-          Kreiraj ga ovdje
+          Create one here
         </Link>
         .
         <div className="mt-3">
           <Link to="/" className="font-medium text-blue-200 hover:text-white">
-            Nastavi kao gost na landing page
+            Continue as guest
           </Link>
         </div>
       </div>
