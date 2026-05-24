@@ -14,7 +14,7 @@ export type JoinCommunityOutcome = "JOINED" | "REQUEST_SENT";
 export interface CommunityDetailsResult {
   community: CommunityDto;
   members: CommunityMemberDTO[];
-  membership?: CommunityMemberDTO;
+  membership: CommunityMemberDTO | null;
   isModerator: boolean;
 }
 
@@ -40,8 +40,8 @@ export interface ICommunityService {
 
   getCommunityDetails(
     communityId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<CommunityDetailsResult, CommunityError>>;
 
   leaveCommunity(

@@ -1,6 +1,6 @@
 import { Request, Response, Router } from "express";
 import { IPostService } from "../../Domain/services/post/IPostService";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import {
   GetCommunityPostsQueryDto,
   PostSortBy,
@@ -17,7 +17,7 @@ export class PostController {
   public constructor(private readonly postService: IPostService) {
     this.router.get(
       "/community/:communityId",
-      authenticate,
+      optionalAuthenticate,
       this.getCommunityPosts.bind(this),
     );
 
@@ -37,9 +37,9 @@ export class PostController {
 
     this.router.post("/", authenticate, this.createPost.bind(this));
 
-    this.router.get("/explore", authenticate, this.getExplorePosts.bind(this));
+    this.router.get("/explore", optionalAuthenticate, this.getExplorePosts.bind(this));
 
-    this.router.get("/:id", authenticate, this.getPostDetails.bind(this));
+    this.router.get("/:id", optionalAuthenticate, this.getPostDetails.bind(this));
 
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
 
@@ -271,7 +271,8 @@ export class PostController {
   private async getCommunityPosts(req: Request, res: Response): Promise<void> {
     try {
       const communityId = Number(req.params.communityId);
-      const currentUserId = req.user?.id;
+      const currentUserId = req.user?.id ?? null;
+      const currentUserRole = req.user?.role ?? null;
 
       if (!this.isValidId(communityId)) {
         res.status(400).json({
@@ -281,20 +282,12 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId || !req.user) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
       const query = this.getPostsQueryDto(req.query);
 
       const result = await this.postService.getCommunityPosts(
         communityId,
         currentUserId,
-        req.user.role,
+        currentUserRole,
         query,
       );
 
@@ -318,7 +311,8 @@ export class PostController {
   private async getPostDetails(req: Request, res: Response): Promise<void> {
     try {
       const postId = Number(req.params.id);
-      const currentUserId = req.user?.id;
+      const currentUserId = req.user?.id ?? null;
+      const currentUserRole = req.user?.role ?? null;
 
       if (!this.isValidId(postId)) {
         res.status(400).json({
@@ -328,18 +322,10 @@ export class PostController {
         return;
       }
 
-      if (!currentUserId || !req.user) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
       const result = await this.postService.getPostDetails(
         postId,
         currentUserId,
-        req.user.role,
+        currentUserRole,
       );
 
       if (!result.isSuccess) {
@@ -560,16 +546,6 @@ export class PostController {
 
   private async getExplorePosts(req: Request, res: Response): Promise<void> {
     try {
-      const currentUserId = req.user?.id;
-
-      if (!currentUserId || !req.user) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
-
       const limit = this.getPageSize(req.query.limit);
       const offset = this.getOffset(req.query.offset);
       const result = await this.postService.getExplorePosts(limit, offset);
