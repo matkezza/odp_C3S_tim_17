@@ -10,6 +10,8 @@ import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class PostController {
   private readonly router = Router();
@@ -38,6 +40,13 @@ export class PostController {
     this.router.post("/", authenticate, this.createPost.bind(this));
 
     this.router.get("/explore", optionalAuthenticate, this.getExplorePosts.bind(this));
+
+    this.router.get(
+      "/all",
+      authenticate,
+      authorize(UserRole.ADMIN),
+      this.getAllPostsForAdmin.bind(this),
+    );
 
     this.router.get("/:id", optionalAuthenticate, this.getPostDetails.bind(this));
 
@@ -564,6 +573,29 @@ export class PostController {
       res.status(500).json({
         success: false,
         message: "Failed to load explore posts",
+      });
+    }
+  }
+
+  private async getAllPostsForAdmin(req: Request, res: Response): Promise<void> {
+    try {
+      const limit = this.getPageSize(req.query.limit);
+      const offset = this.getOffset(req.query.offset);
+      const result = await this.postService.getAllPostsForAdmin(limit, offset);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load all posts",
       });
     }
   }

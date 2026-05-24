@@ -25,6 +25,8 @@ export interface IPostRepository {
 
   findExplorePosts(limit: number, offset: number): Promise<PostDto[]>;
 
+  findAllForAdmin(limit: number, offset: number): Promise<PostDto[]>;
+
   postExists(postId: number): Promise<boolean>;
 
   isPostLikedByUser(postId: number, userId: number): Promise<boolean>;
