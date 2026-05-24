@@ -42,6 +42,7 @@ export const postApi = {
 
     return response.data;
   },
+
   async getByCommunity(communityId: number) {
     const response = await axios.get<{
       success: boolean;
@@ -53,6 +54,7 @@ export const postApi = {
 
     return response.data;
   },
+
   async getById(id: number) {
     const response = await axios.get<{
       success: boolean;
@@ -64,6 +66,7 @@ export const postApi = {
 
     return response.data;
   },
+
   async getFeed() {
     const response = await axios.get<{
       success: boolean;
@@ -75,12 +78,25 @@ export const postApi = {
 
     return response.data;
   },
+
   async getExplore(limit = 20, offset = 0) {
     const response = await axios.get<{
       success: boolean;
       data: PostDto[];
       message?: string;
     }>(`${BASE}/explore?limit=${limit}&offset=${offset}`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
+  async getAllForAdmin(limit = 50, offset = 0) {
+    const response = await axios.get<{
+      success: boolean;
+      data: PostDto[];
+      message?: string;
+    }>(`${BASE}/all?limit=${limit}&offset=${offset}`, {
       headers: authHeader(),
     });
 

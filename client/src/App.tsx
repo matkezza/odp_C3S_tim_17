@@ -16,6 +16,8 @@ import NotFoundPage from "./pages/not_found/NotFoundPage";
 
 import UserDashboard from "./pages/user/UserDashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminCommunitiesPage from "./pages/admin/AdminCommunitiesPage";
+import AdminPostsPage from "./pages/admin/AdminPostsPage";
 import UsersPage from "./pages/admin/UsersPage";
 
 import CreateCommunityPage from "./pages/communities/CreateCommunityPage";
@@ -186,6 +188,24 @@ export default function App() {
         element={
           <ProtectedRoute requiredRole="admin">
             <UsersPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/communities"
+        element={
+          <ProtectedRoute requiredRole="admin">
+            <AdminCommunitiesPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/posts"
+        element={
+          <ProtectedRoute requiredRole="admin">
+            <AdminPostsPage />
           </ProtectedRoute>
         }
       />
