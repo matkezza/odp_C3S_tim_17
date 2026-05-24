@@ -29,19 +29,19 @@ export default function LoginPage() {
           </div>
 
           <h1 className="max-w-xl text-5xl font-bold leading-tight tracking-tight">
-            Vrati se u svoje zajednice i nastavi razgovor.
+            Return to your communities and continue the conversation.
           </h1>
 
           <p className="mt-5 max-w-lg text-base leading-7 text-white/55">
-            Prijavi se, prati objave, odgovori na komentare i upravljaj
-            zajednicama kroz jedan čist dashboard.
+            Sign in, follow posts, reply to comments and manage communities
+            through one clean dashboard.
           </p>
 
           <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
             {[
               ["24/7", "DB health"],
-              ["Audit", "aktivnosti"],
-              ["Tags", "teme"],
+              ["Audit", "activity"],
+              ["Tags", "topics"],
             ].map(([title, subtitle]) => (
               <div
                 key={title}
@@ -53,7 +53,6 @@ export default function LoginPage() {
             ))}
           </div>
         </section>
-
 
         <section className="mx-auto w-full max-w-md rounded-[2rem] border border-white/10 bg-white/[0.06] p-3 shadow-2xl shadow-black/40 backdrop-blur-xl">
           <div className="rounded-[1.5rem] border border-white/10 bg-[#0b0d18]/90 p-6 sm:p-8">

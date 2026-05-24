@@ -21,9 +21,9 @@ export default function LandingPage() {
             </h1>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-white/55">
-              Kao gost možeš da vidiš javne zajednice, javne objave i profile.
-              Za komentare, lajkove, praćenje korisnika i kreiranje sadržaja
-              moraš biti prijavljen.
+              As a guest, you can view public communities, public posts and
+              profiles. To comment, like posts, follow users or create content,
+              you need to sign in.
             </p>
           </div>
 
@@ -67,7 +67,7 @@ export default function LandingPage() {
         <article className="rounded-2xl border border-white/10 bg-black/20 p-5">
           <h2 className="text-base font-semibold text-white">Public reading</h2>
           <p className="mt-2 text-sm leading-6 text-white/45">
-            Gosti mogu da čitaju javne objave i otvaraju javne zajednice.
+            Guests can read public posts and open public communities.
           </p>
         </article>
 
@@ -76,7 +76,7 @@ export default function LandingPage() {
             Login for actions
           </h2>
           <p className="mt-2 text-sm leading-6 text-white/45">
-            Like, comment, follow i create opcije ostaju zaključane za goste.
+            Like, comment, follow and create options stay locked for guests.
           </p>
         </article>
 
@@ -85,7 +85,7 @@ export default function LandingPage() {
             Private stays private
           </h2>
           <p className="mt-2 text-sm leading-6 text-white/45">
-            Privatne zajednice i njihove objave nisu vidljive gostima.
+            Private communities and their posts are not visible to guests.
           </p>
         </article>
       </section>
@@ -100,7 +100,7 @@ export default function LandingPage() {
               Latest public posts
             </h2>
             <p className="mt-1 text-sm text-white/45">
-              Ovo je ono što gost prvo vidi kada uđe u aplikaciju.
+              This is what guests see first when they open the application.
             </p>
           </div>
 
