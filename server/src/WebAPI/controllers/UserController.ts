@@ -48,6 +48,11 @@ export class UserController {
       this.getUserProfile.bind(this),
     );
 
+    this.router.get(
+      "/users/:id",
+      this.getUserProfile.bind(this),
+    );
+
     this.router.post(
       "/users/:id/follow",
       authenticate,
@@ -61,7 +66,7 @@ export class UserController {
     );
 
     this.router.get(
-      "/users/:id",
+      "/users/admin/:id",
       authenticate,
       authorize(UserRole.ADMIN),
       this.getById.bind(this),
