@@ -298,8 +298,8 @@ export class PostService implements IPostService {
 
   async getCommunityPosts(
     communityId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>> {
     if (!this.isValidId(communityId)) {
@@ -312,12 +312,17 @@ export class PostService implements IPostService {
       return Result.fail(PostError.CommunityNotFound);
     }
 
+    const safeUserId = currentUserId ?? 0;
     const isAdmin = currentUserRole === UserRole.ADMIN;
 
     if (community.type === CommunityType.PRIVATE && !isAdmin) {
+      if (!this.isValidId(safeUserId)) {
+        return Result.fail(PostError.PrivateCommunityAccessDenied);
+      }
+
       const membership = await this.communityRepo.findMembership(
         communityId,
-        currentUserId,
+        safeUserId,
       );
 
       if (membership.userId === 0 || membership.status !== "active") {
@@ -332,14 +337,15 @@ export class PostService implements IPostService {
 
   async getPostDetails(
     postId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<PostDetailsDto, PostError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(PostError.InvalidPostId);
     }
 
-    const post = await this.postRepo.findDetailsById(postId, currentUserId);
+    const safeUserId = currentUserId ?? 0;
+    const post = await this.postRepo.findDetailsById(postId, safeUserId);
 
     if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
@@ -349,7 +355,7 @@ export class PostService implements IPostService {
 
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active" &&
+      (!this.isValidId(safeUserId) || post.currentMemberStatus !== "active") &&
       !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);
@@ -367,6 +373,7 @@ export class PostService implements IPostService {
     });
   }
 
+  
   async updatePost(
     postId: number,
     data: UpdatePostDto,
@@ -380,7 +387,8 @@ export class PostService implements IPostService {
       return Result.fail(PostError.InvalidPostData);
     }
 
-    const post = await this.postRepo.findDetailsById(postId, currentUserId);
+    const safeUserId = currentUserId ?? 0;
+    const post = await this.postRepo.findDetailsById(postId, safeUserId);
 
     if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
@@ -390,7 +398,7 @@ export class PostService implements IPostService {
 
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active" &&
+      (!this.isValidId(safeUserId) || post.currentMemberStatus !== "active") &&
       !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);
@@ -435,7 +443,8 @@ export class PostService implements IPostService {
       return Result.fail(PostError.InvalidPostId);
     }
 
-    const post = await this.postRepo.findDetailsById(postId, currentUserId);
+    const safeUserId = currentUserId ?? 0;
+    const post = await this.postRepo.findDetailsById(postId, safeUserId);
 
     if (post.id === 0) {
       return Result.fail(PostError.PostNotFound);
@@ -445,7 +454,7 @@ export class PostService implements IPostService {
 
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active" &&
+      (!this.isValidId(safeUserId) || post.currentMemberStatus !== "active") &&
       !isAdmin
     ) {
       return Result.fail(PostError.AccessDenied);

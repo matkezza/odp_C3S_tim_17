@@ -4,6 +4,7 @@ import { CommunityMemberDTO } from "../../DTOs/community/CommunityMemberDTO";
 import { CreateCommunityDto } from "../../DTOs/community/CreateCommunityDto";
 import { UpdateCommunityDto } from "../../DTOs/community/UpdateCommunityDto";
 
+
 export interface ICommunityRepository {
   createCommunity(data: CreateCommunityDto): Promise<number>;
 

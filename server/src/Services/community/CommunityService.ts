@@ -45,7 +45,7 @@ export class CommunityService implements ICommunityService {
   async getPublicCommunities(): Promise<
     Result<CommunityDto[], CommunityError>
   > {
-    const communities = await this.communityRepo.findAll();
+    const communities = await this.communityRepo.findAllPublic();
     return Result.ok(communities);
   }
 
@@ -266,8 +266,8 @@ export class CommunityService implements ICommunityService {
 
   async getCommunityDetails(
     communityId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<CommunityDetailsResult, CommunityError>> {
     const community = await this.communityRepo.findById(communityId);
 
@@ -275,19 +275,28 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.CommunityNotFound);
     }
 
-    const membership = await this.communityRepo.findMembership(
-      communityId,
-      currentUserId,
-    );
-
+    const safeUserId = currentUserId ?? 0;
+    const isLoggedIn = this.isValidId(safeUserId);
     const isAdmin = currentUserRole === UserRole.ADMIN;
-    const isModerator = await this.communityRepo.isModerator(
-      communityId,
-      currentUserId,
-    );
+
+    const membership = isLoggedIn
+      ? await this.communityRepo.findMembership(communityId, safeUserId)
+      : null;
+
+    if (
+      community.type === CommunityType.PRIVATE &&
+      !isAdmin &&
+      membership?.status !== "active"
+    ) {
+      return Result.fail(CommunityError.PrivateCommunityAccessDenied);
+    }
+
+    const isModerator = isLoggedIn
+      ? await this.communityRepo.isModerator(communityId, safeUserId)
+      : false;
 
     const canSeeMembers =
-      isAdmin || isModerator || membership.status === "active";
+      isAdmin || isModerator || membership?.status === "active";
 
     const members = canSeeMembers
       ? await this.communityRepo.findMembersByCommunityId(communityId)
@@ -417,6 +426,10 @@ export class CommunityService implements ICommunityService {
     return role === "moderator" || role === "member";
   }
 
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
+  }
+  
   async removeMemberFromCommunity(
     communityId: number,
     targetUserId: number,

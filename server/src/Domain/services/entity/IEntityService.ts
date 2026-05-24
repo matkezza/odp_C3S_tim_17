@@ -2,6 +2,7 @@ import { EntityDto } from "../../DTOs/entity/EntityDto";
 import { CreateEntityDto } from "../../DTOs/entity/CreateEntityDto";
 import { PaginatedListDto } from "../../DTOs/entity/PaginatedListDto";
 
+
 export interface IEntityService {
   getAll(page?: number, limit?: number): Promise<PaginatedListDto<EntityDto>>;
   getById(id: number): Promise<EntityDto | null>;

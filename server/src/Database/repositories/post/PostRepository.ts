@@ -528,8 +528,18 @@ export class PostRepository implements IPostRepository {
         ON pt.post_id = p.id
       LEFT JOIN tags t
         ON t.id = pt.tag_id
-      WHERE co.type = 'public'
-         OR cm.status = 'active'
+      WHERE (
+        cm.status = 'active'
+        OR (
+          co.type = 'public'
+          AND p.author_id IN (
+            SELECT uf.following_id
+            FROM user_follows uf
+            WHERE uf.follower_id = ?
+          )
+        )
+      )
+        AND u.isActive = 1
       GROUP BY
         p.id,
         p.community_id,
@@ -543,7 +553,7 @@ export class PostRepository implements IPostRepository {
       ORDER BY p.created_at DESC
       LIMIT 50
       `,
-        [currentUserId],
+        [currentUserId, currentUserId],
       );
 
       return rows.map((row) => this.mapPost(row));

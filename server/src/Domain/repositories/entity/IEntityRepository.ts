@@ -2,6 +2,7 @@ import { Entity } from "../../models/Entity";
 import { EntityDto } from "../../DTOs/entity/EntityDto";
 import { CreateEntityDto } from "../../DTOs/entity/CreateEntityDto";
 
+
 export interface IEntityRepository {
   findById(id: number): Promise<EntityDto | null>;
   findAll(page?: number, limit?: number): Promise<EntityDto[]>;

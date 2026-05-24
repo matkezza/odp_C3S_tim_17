@@ -1,6 +1,9 @@
 import { Request, Response, Router } from "express";
 import { IUserService } from "../../Domain/services/users/IUserService";
-import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { UserError } from "../../Domain/enums/ErrorUser";
@@ -22,7 +25,6 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.getAll.bind(this),
     );
-
 
     this.router.get(
       "/users/me/dashboard-stats",
@@ -87,7 +89,6 @@ export class UserController {
       this.deactivate.bind(this),
     );
   }
-
 
   private async getDashboardStats(req: Request, res: Response): Promise<void> {
     const currentUserId = req.user?.id;

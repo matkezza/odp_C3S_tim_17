@@ -1,5 +1,8 @@
+import type { ReactNode } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/protected_route/ProtectedRoute";
+import { Layout } from "./components/layout/Layout";
+import LandingPage from "./pages/landing/LandingPage";
 import CommunitiesPage from "./pages/communities/CommunitiesPage";
 import CommunityDetailsPage from "./pages/communities/CommunityDetailsPage";
 import PostDetailsPage from "./pages/posts/PostDetailsPage";
@@ -24,11 +27,87 @@ import UserConnectionsPage from "./pages/user/UserConnectionsPage";
 
 import AdminTagsPage from "./pages/admin/AdminTagsPage";
 
+function PublicPage({ children }: { children: ReactNode }) {
+  return <Layout>{children}</Layout>;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+
+      <Route
+        path="/"
+        element={
+          <PublicPage>
+            <LandingPage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/communities"
+        element={
+          <PublicPage>
+            <CommunitiesPage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/communities/:id"
+        element={
+          <PublicPage>
+            <CommunityDetailsPage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/posts/:id"
+        element={
+          <PublicPage>
+            <PostDetailsPage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/explore"
+        element={
+          <PublicPage>
+            <FeedPage mode="explore" />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/users/:id"
+        element={
+          <PublicPage>
+            <UserProfilePage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/users/:id/followers"
+        element={
+          <PublicPage>
+            <UserConnectionsPage />
+          </PublicPage>
+        }
+      />
+
+      <Route
+        path="/users/:id/following"
+        element={
+          <PublicPage>
+            <UserConnectionsPage />
+          </PublicPage>
+        }
+      />
 
       <Route
         path="/dashboard"
@@ -44,42 +123,6 @@ export default function App() {
         element={
           <ProtectedRoute requiredRole="user">
             <FeedPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/users/:id"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <UserProfilePage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/users/:id/followers"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <UserConnectionsPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/users/:id/following"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <UserConnectionsPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/communities"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <CommunitiesPage />
           </ProtectedRoute>
         }
       />
@@ -103,15 +146,6 @@ export default function App() {
       />
 
       <Route
-        path="/communities/:id"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <CommunityDetailsPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
         path="/communities/:communityId/posts/create"
         element={
           <ProtectedRoute requiredRole="user">
@@ -125,15 +159,6 @@ export default function App() {
         element={
           <ProtectedRoute requiredRole="user">
             <EditPostPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/posts/:id"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <PostDetailsPage />
           </ProtectedRoute>
         }
       />
@@ -166,15 +191,6 @@ export default function App() {
       />
 
       <Route
-        path="/explore"
-        element={
-          <ProtectedRoute requiredRole="user">
-            <FeedPage mode="explore" />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
         path="/admin/tags"
         element={
           <ProtectedRoute requiredRole="admin">
@@ -183,7 +199,6 @@ export default function App() {
         }
       />
 
-      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*" element={<Navigate to="/404" replace />} />
     </Routes>

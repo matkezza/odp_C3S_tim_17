@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityDto } from "../../models/community/CommunityTypes";
+import { useAuth } from "../../hooks/auth/useAuthHook";
 
 export default function CommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [loading, setLoading] = useState(true);
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const deletedCommunityId = (
     location.state as { deletedCommunityId?: number } | null
@@ -56,12 +58,21 @@ export default function CommunitiesPage() {
             </p>
           </div>
 
-          <Link
-            to="/communities/create"
-            className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black"
-          >
-            Create community
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              to="/communities/create"
+              className="rounded-xl bg-white px-4 py-2 text-sm font-medium text-black"
+            >
+              Create community
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5"
+            >
+              Sign in to create
+            </Link>
+          )}
         </div>
 
         {loading && <p className="text-white/40">Loading communities...</p>}

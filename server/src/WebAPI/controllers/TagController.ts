@@ -68,6 +68,7 @@ export class TagController {
     res.status(201).json(result);
   }
 
+  
   private async deleteTag(req: Request, res: Response): Promise<void> {
     const id = Number(req.params.id);
     const currentUserId = req.user?.id;
