@@ -1,6 +1,9 @@
 import { Request, Response, Router } from "express";
 import { IUserService } from "../../Domain/services/users/IUserService";
-import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { UserError } from "../../Domain/enums/ErrorUser";
@@ -14,6 +17,7 @@ export class UserController {
       /users/search mora da ide PRE /users/:id,
       jer bi Express inače mogao da protumači "search" kao :id.
     */
+
     this.router.get("/users/search", authenticate, this.searchUsers.bind(this));
 
     this.router.get(
@@ -22,7 +26,6 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.getAll.bind(this),
     );
-
 
     this.router.get(
       "/users/me/dashboard-stats",
@@ -48,10 +51,7 @@ export class UserController {
       this.getUserProfile.bind(this),
     );
 
-    this.router.get(
-      "/users/:id",
-      this.getUserProfile.bind(this),
-    );
+    this.router.get("/users/:id", this.getUserProfile.bind(this));
 
     this.router.post(
       "/users/:id/follow",
@@ -59,7 +59,6 @@ export class UserController {
       this.followUser.bind(this),
     );
 
-    
     this.router.delete(
       "/users/:id/follow",
       authenticate,
@@ -86,8 +85,152 @@ export class UserController {
       authorize(UserRole.ADMIN),
       this.deactivate.bind(this),
     );
+
+    this.router.get(
+      "/users/:id/posts",
+      authenticate,
+      this.getUserPosts.bind(this),
+    );
+
+    this.router.get(
+      "/users/:id/comments",
+      authenticate,
+      this.getUserComments.bind(this),
+    );
+
+    this.router.delete(
+      "/users/me/followers/:followerId",
+      authenticate,
+      this.removeFollower.bind(this),
+    );
+
+    this.router.put(
+      "/users/me/profile",
+      authenticate,
+      this.updateOwnProfile.bind(this),
+    );
   }
 
+  private async getUserPosts(req: Request, res: Response): Promise<void> {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid user id.",
+      });
+      return;
+    }
+
+    const posts = await this.userService.getUserPosts(userId);
+
+    if (!posts) {
+      res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: posts,
+    });
+  }
+
+  private async getUserComments(req: Request, res: Response): Promise<void> {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid user id.",
+      });
+      return;
+    }
+
+    const comments = await this.userService.getUserComments(userId);
+
+    if (!comments) {
+      res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: comments,
+    });
+  }
+
+  private async removeFollower(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+    const followerId = Number(req.params.followerId);
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.userService.removeFollower(
+      currentUserId,
+      followerId,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
+        success: false,
+        message: this.getUserErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Follower removed successfully.",
+    });
+  }
+
+  private async updateOwnProfile(req: Request, res: Response): Promise<void> {
+    const currentUserId = req.user?.id;
+
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const fullName = String(req.body?.fullName ?? "");
+    const bio = String(req.body?.bio ?? "");
+    const profilePicture = String(req.body?.profilePicture ?? "");
+
+    const result = await this.userService.updateOwnProfile(
+      currentUserId,
+      fullName,
+      bio,
+      profilePicture,
+    );
+
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
+        success: false,
+        message: this.getUserErrorMessage(result.error),
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+    });
+  }
 
   private async getDashboardStats(req: Request, res: Response): Promise<void> {
     const currentUserId = req.user?.id;
@@ -459,6 +602,76 @@ export class UserController {
 
       case UserError.AuditLogFailed:
         return "Action completed, but audit log failed.";
+
+      default:
+        return "Something went wrong.";
+    }
+  }
+
+  private getUserErrorStatus(error: UserError): number {
+    switch (error) {
+      case UserError.InvalidUserId:
+      case UserError.InvalidFollowerId:
+      case UserError.InvalidProfileData:
+      case UserError.CannotFollowYourself:
+      case UserError.CannotUnfollowYourself:
+      case UserError.AlreadyFollowing:
+      case UserError.NotFollowing:
+        return 400;
+
+      case UserError.UserNotFound:
+        return 404;
+
+      case UserError.RemoveFollowerFailed:
+        return 404;
+
+      case UserError.FollowFailed:
+      case UserError.UnfollowFailed:
+      case UserError.UpdateProfileFailed:
+        return 500;
+
+      default:
+        return 500;
+    }
+  }
+
+  private getUserErrorMessage(error: UserError): string {
+    switch (error) {
+      case UserError.InvalidUserId:
+        return "Invalid user id.";
+
+      case UserError.InvalidFollowerId:
+        return "Invalid follower id.";
+
+      case UserError.InvalidProfileData:
+        return "Invalid profile data.";
+
+      case UserError.UserNotFound:
+        return "User not found.";
+
+      case UserError.CannotFollowYourself:
+        return "You cannot follow yourself.";
+
+      case UserError.CannotUnfollowYourself:
+        return "You cannot unfollow yourself.";
+
+      case UserError.AlreadyFollowing:
+        return "You already follow this user.";
+
+      case UserError.NotFollowing:
+        return "You are not following this user.";
+
+      case UserError.RemoveFollowerFailed:
+        return "Follower not found.";
+
+      case UserError.FollowFailed:
+        return "Failed to follow user.";
+
+      case UserError.UnfollowFailed:
+        return "Failed to unfollow user.";
+
+      case UserError.UpdateProfileFailed:
+        return "Failed to update profile.";
 
       default:
         return "Something went wrong.";

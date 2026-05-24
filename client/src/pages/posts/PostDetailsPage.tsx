@@ -9,7 +9,11 @@ import type {
   PostDetailsDto,
 } from "../../models/posts/PostTypes";
 
-type CommentSort = "newest" | "popular" | "alphabetical" | "reverse-alphabetical";
+type CommentSort =
+  | "newest"
+  | "popular"
+  | "alphabetical"
+  | "reverse-alphabetical";
 
 interface CommentCardProps {
   comment: PostCommentDto;
@@ -76,10 +80,12 @@ function sortComments(
     );
   });
 
-  return sorted.map((comment): PostCommentDto => ({
-    ...comment,
-    replies: sortComments(comment.replies ?? [], sort),
-  }));
+  return sorted.map(
+    (comment): PostCommentDto => ({
+      ...comment,
+      replies: sortComments(comment.replies ?? [], sort),
+    }),
+  );
 }
 
 function updateCommentTree(
@@ -120,7 +126,7 @@ function CommentCard({
   const submitReply = async () => {
     const trimmed = replyText.trim();
 
-    if (!trimmed) {
+    if (trimmed.length < 3 || trimmed.length > 1000) {
       return;
     }
 
@@ -137,7 +143,7 @@ function CommentCard({
   const submitEdit = async () => {
     const trimmed = editText.trim();
 
-    if (!trimmed) {
+    if (trimmed.length < 3 || trimmed.length > 1000) {
       return;
     }
 
@@ -190,7 +196,11 @@ function CommentCard({
             <button
               type="button"
               onClick={submitEdit}
-              disabled={busy || editText.trim().length === 0}
+              disabled={
+                busy ||
+                editText.trim().length < 3 ||
+                editText.trim().length > 1000
+              }
               className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-black disabled:opacity-50"
             >
               Sačuvaj
@@ -298,7 +308,11 @@ function CommentCard({
           <button
             type="button"
             onClick={submitReply}
-            disabled={busy || replyText.trim().length === 0}
+            disabled={
+              busy ||
+              replyText.trim().length < 3 ||
+              replyText.trim().length > 1000
+            }
             className="mt-2 rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Add reply
@@ -474,13 +488,17 @@ export default function PostDetailsPage() {
 
     const trimmedComment = commentText.trim();
 
-    if (trimmedComment.length === 0) {
-      setError("Comment cannot be empty");
+    if (trimmedComment.length < 3) {
+      setError("Comment must be at least 3 characters.");
+      return;
+    }
+
+    if (trimmedComment.length > 1000) {
+      setError("Comment must be 1000 characters or less.");
       return;
     }
 
     try {
-      setError("");
       const response = await commentApi.add(post.id, trimmedComment, null);
 
       if (!response.success) {
@@ -489,7 +507,7 @@ export default function PostDetailsPage() {
       }
 
       setCommentText("");
-      await loadComments(post.id);
+      await loadPost();
     } catch {
       setError("Failed to add comment");
     }
@@ -823,7 +841,6 @@ export default function PostDetailsPage() {
                 </Link>
               )}
 
-
               {post.canDelete && (
                 <button
                   type="button"
@@ -950,13 +967,16 @@ export default function PostDetailsPage() {
           <div>
             <h2 className="text-xl font-semibold">Comments</h2>
             <p className="mt-1 text-sm text-white/40">
-              Root komentar + jedan nivo reply-ja. Dublje od toga nije dozvoljeno.
+              Root komentar + jedan nivo reply-ja. Dublje od toga nije
+              dozvoljeno.
             </p>
           </div>
 
           <select
             value={commentSort}
-            onChange={(event) => setCommentSort(event.target.value as CommentSort)}
+            onChange={(event) =>
+              setCommentSort(event.target.value as CommentSort)
+            }
             className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none"
           >
             <option value="newest">Newest</option>
@@ -970,6 +990,7 @@ export default function PostDetailsPage() {
           <div className="mt-4">
             <textarea
               value={commentText}
+              maxLength={1000}
               onChange={(event) => setCommentText(event.target.value)}
               placeholder="Write a root comment..."
               className="min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/30"
@@ -978,7 +999,7 @@ export default function PostDetailsPage() {
             <button
               type="button"
               onClick={handleAddComment}
-              disabled={commentText.trim().length === 0}
+              disabled={commentText.trim().length < 3}
               className="mt-3 cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add comment

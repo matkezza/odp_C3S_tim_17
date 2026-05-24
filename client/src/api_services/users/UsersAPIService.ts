@@ -5,9 +5,12 @@ import type {
   UserProfileDto,
   UserFollowDto,
   UserDashboardStatsDto,
+  UserProfileCommentDto,
+  UpdateProfileData,
 } from "./IUsersAPIService";
 import type { UserDto, UserRole } from "../../models/user/UserTypes";
 import { readItem } from "../../helpers/local_storage";
+import type { PostDto } from "../../models/posts/PostTypes";
 
 const BASE = import.meta.env.VITE_API_URL + "/users";
 
@@ -42,7 +45,6 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to load user"));
   },
 
-
   async getDashboardStats() {
     return axios
       .get<ApiResponse<UserDashboardStatsDto>>(`${BASE}/me/dashboard-stats`, {
@@ -52,9 +54,9 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to load dashboard statistics"));
   },
 
-   async getProfile(id: number) {
+  async getProfile(id: number) {
     return axios
-      .get<ApiResponse<UserProfileDto>>(`${BASE}/${id}`, {
+      .get<ApiResponse<UserProfileDto>>(`${BASE}/${id}/profile`, {
         headers: authHeader(),
       })
       .then((r) => r.data)
@@ -125,7 +127,6 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to update user role"));
   },
 
-  
   async deactivate(id: number) {
     return axios
       .patch<ApiResponse<void>>(
@@ -137,5 +138,41 @@ export const usersApi: IUsersAPIService = {
       )
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to deactivate user"));
+  },
+
+  async getUserPosts(id: number) {
+    return axios
+      .get<ApiResponse<PostDto[]>>(`${BASE}/${id}/posts`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load user posts"));
+  },
+
+  async getUserComments(id: number) {
+    return axios
+      .get<ApiResponse<UserProfileCommentDto[]>>(`${BASE}/${id}/comments`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load user comments"));
+  },
+
+  async updateOwnProfile(data: UpdateProfileData) {
+    return axios
+      .put<ApiResponse<void>>(`${BASE}/me/profile`, data, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to update profile"));
+  },
+
+  async removeFollower(followerId: number) {
+    return axios
+      .delete<ApiResponse<void>>(`${BASE}/me/followers/${followerId}`, {
+        headers: authHeader(),
+      })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to remove follower"));
   },
 };

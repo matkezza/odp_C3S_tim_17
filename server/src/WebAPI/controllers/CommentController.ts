@@ -1,6 +1,9 @@
 import { Request, Response, Router } from "express";
 import { ICommentService } from "../../Domain/services/comment/ICommentService";
-import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../../Middlewares/authentification/AuthMiddleware";
 import { CommentError } from "../../Domain/enums/CommentError";
 
 export class CommentController {
@@ -387,7 +390,7 @@ export class CommentController {
         return "Invalid comment id";
 
       case CommentError.InvalidCommentContent:
-        return "Comment content must be between 1 and 2000 characters";
+        return "Comment must be 3-1000 characters and contain meaningful text";
 
       case CommentError.InvalidParentComment:
         return "Invalid parent comment. Reply is allowed only on a root comment from the same post";
@@ -433,7 +436,6 @@ export class CommentController {
     }
   }
 
-  
   public getRouter(): Router {
     return this.router;
   }

@@ -46,13 +46,23 @@ function UserAvatar({ user }: { user: UserFollowDto }) {
   );
 }
 
-function UserCard({ user }: { user: UserFollowDto }) {
+function UserCard({
+  user,
+  canRemoveFollower,
+  removingFollowerId,
+  onRemoveFollower,
+}: {
+  user: UserFollowDto;
+  canRemoveFollower: boolean;
+  removingFollowerId: number | null;
+  onRemoveFollower: (followerId: number) => void;
+}) {
   return (
-    <Link
-      to={`/users/${user.id}`}
-      className="group flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-black/20 p-4 transition hover:bg-white/[0.06]"
-    >
-      <div className="flex min-w-0 items-center gap-4">
+    <div className="group flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-black/20 p-4 transition hover:bg-white/[0.06]">
+      <Link
+        to={`/users/${user.id}`}
+        className="flex min-w-0 flex-1 items-center gap-4"
+      >
         <UserAvatar user={user} />
 
         <div className="min-w-0">
@@ -68,12 +78,28 @@ function UserCard({ user }: { user: UserFollowDto }) {
             </p>
           )}
         </div>
-      </div>
+      </Link>
 
-      <span className="shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs text-white/45 transition group-hover:text-white/70">
-        View profile →
-      </span>
-    </Link>
+      <div className="flex shrink-0 items-center gap-2">
+        {canRemoveFollower && (
+          <button
+            type="button"
+            onClick={() => onRemoveFollower(user.id)}
+            disabled={removingFollowerId === user.id}
+            className="cursor-pointer rounded-xl border border-red-500/20 px-3 py-2 text-xs text-red-300 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {removingFollowerId === user.id ? "Removing..." : "Remove"}
+          </button>
+        )}
+
+        <Link
+          to={`/users/${user.id}`}
+          className="rounded-xl border border-white/10 px-3 py-2 text-xs text-white/45 transition group-hover:text-white/70"
+        >
+          View profile →
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -92,6 +118,10 @@ export default function UserConnectionsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [removingFollowerId, setRemovingFollowerId] = useState<number | null>(
+    null,
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -105,6 +135,7 @@ export default function UserConnectionsPage() {
 
       setLoading(true);
       setError("");
+      setSuccessMessage("");
 
       try {
         const [followersResponse, followingResponse] = await Promise.all([
@@ -139,12 +170,45 @@ export default function UserConnectionsPage() {
       }
     }
 
-    loadConnections();
+    void loadConnections();
 
     return () => {
       mounted = false;
     };
   }, [userId]);
+
+  const handleRemoveFollower = async (followerId: number) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this follower?",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setRemovingFollowerId(followerId);
+      setError("");
+      setSuccessMessage("");
+
+      const response = await usersApi.removeFollower(followerId);
+
+      if (!response.success) {
+        setError(response.message ?? "Failed to remove follower.");
+        return;
+      }
+
+      setFollowers((currentFollowers) =>
+        currentFollowers.filter((user) => user.id !== followerId),
+      );
+
+      setSuccessMessage("Follower removed successfully.");
+    } catch {
+      setError("Failed to remove follower.");
+    } finally {
+      setRemovingFollowerId(null);
+    }
+  };
 
   const activeUsers = activeTab === "followers" ? followers : following;
   const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -166,7 +230,9 @@ export default function UserConnectionsPage() {
   }, [activeUsers, normalizedSearch]);
 
   const isOwnPage = authUser?.id === userId;
+  const canRemoveFollowers = isOwnPage && activeTab === "followers";
   const titlePrefix = isOwnPage ? "Your" : "User";
+
   const emptyMessage =
     activeTab === "followers"
       ? `${titlePrefix} followers list is empty.`
@@ -230,6 +296,12 @@ export default function UserConnectionsPage() {
 
       {!loading && error && <ErrorBox message={error} />}
 
+      {!loading && successMessage && (
+        <div className="rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-200">
+          {successMessage}
+        </div>
+      )}
+
       {!loading && !error && (
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <div className="mb-5 flex items-start justify-between gap-4">
@@ -239,7 +311,9 @@ export default function UserConnectionsPage() {
               </h2>
 
               <p className="mt-1 text-sm text-white/40">
-                Click any user to open their profile.
+                {canRemoveFollowers
+                  ? "You can remove users from your followers list."
+                  : "Click any user to open their profile."}
               </p>
             </div>
 
@@ -255,7 +329,13 @@ export default function UserConnectionsPage() {
           ) : (
             <div className="space-y-3">
               {filteredUsers.map((user) => (
-                <UserCard key={user.id} user={user} />
+                <UserCard
+                  key={user.id}
+                  user={user}
+                  canRemoveFollower={canRemoveFollowers}
+                  removingFollowerId={removingFollowerId}
+                  onRemoveFollower={handleRemoveFollower}
+                />
               ))}
             </div>
           )}

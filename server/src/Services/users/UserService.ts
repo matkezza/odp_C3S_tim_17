@@ -8,15 +8,121 @@ import { UserError } from "../../Domain/enums/ErrorUser";
 import { UserProfileDto } from "../../Domain/DTOs/users/UserProfileDto";
 import { UserFollowDto } from "../../Domain/DTOs/users/UserFollowDto";
 import { UserDashboardStatsDto } from "../../Domain/DTOs/users/UserDashboardDto";
+import { PostDto } from "../../Domain/DTOs/post/PostDto";
+import { UserProfileCommentDto } from "../../Domain/DTOs/users/UserProfileCommentDto";
 
 export class UserService implements IUserService {
   public constructor(
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
+  async getUserPosts(userId: number): Promise<PostDto[] | null> {
+    if (!this.isValidId(userId)) {
+      return null;
+    }
 
+    const user = await this.userRepo.findById(userId);
 
-  async getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null> {
+    if (user.id === 0 || user.isActive === 0) {
+      return null;
+    }
+
+    return this.userRepo.findPostsByUserId(userId);
+  }
+
+  async getUserComments(
+    userId: number,
+  ): Promise<UserProfileCommentDto[] | null> {
+    if (!this.isValidId(userId)) {
+      return null;
+    }
+
+    const user = await this.userRepo.findById(userId);
+
+    if (user.id === 0 || user.isActive === 0) {
+      return null;
+    }
+
+    return this.userRepo.findCommentsByUserId(userId);
+  }
+
+  async removeFollower(
+    currentUserId: number,
+    followerId: number,
+  ): Promise<Result<boolean, UserError>> {
+    if (!this.isValidId(currentUserId) || !this.isValidId(followerId)) {
+      return Result.fail(UserError.InvalidFollowerId);
+    }
+
+    const removed = await this.userRepo.removeFollower(
+      currentUserId,
+      followerId,
+    );
+
+    if (!removed) {
+      return Result.fail(UserError.RemoveFollowerFailed);
+    }
+
+    await this.auditRepo.createLog(
+      currentUserId,
+      "REMOVE_FOLLOWER",
+      "user",
+      followerId,
+    );
+
+    return Result.ok(true);
+  }
+
+  async updateOwnProfile(
+    currentUserId: number,
+    fullName: string,
+    bio: string,
+    profilePicture: string,
+  ): Promise<Result<boolean, UserError>> {
+    if (!this.isValidId(currentUserId)) {
+      return Result.fail(UserError.InvalidUserId);
+    }
+
+    const cleanFullName = fullName.trim();
+    const cleanBio = bio.trim();
+    const cleanProfilePicture = profilePicture.trim();
+
+    if (cleanFullName.length < 2 || cleanFullName.length > 80) {
+      return Result.fail(UserError.InvalidProfileData);
+    }
+
+    if (cleanBio.length > 500) {
+      return Result.fail(UserError.InvalidProfileData);
+    }
+
+    if (cleanProfilePicture.length > 500) {
+      return Result.fail(UserError.InvalidProfileData);
+    }
+
+    const updated = await this.userRepo.updateProfile(
+      currentUserId,
+      cleanFullName,
+      cleanBio,
+      cleanProfilePicture,
+    );
+
+    if (!updated) {
+      return Result.fail(UserError.UpdateProfileFailed);
+    }
+
+    await this.auditRepo.createLog(
+      currentUserId,
+      "UPDATE_PROFILE",
+      "user",
+      currentUserId,
+    );
+
+    return Result.ok(true);
+  }
+
+  async getDashboardStats(
+    userId: number,
+  ): Promise<UserDashboardStatsDto | null> {
     if (!this.isValidId(userId)) {
       return null;
     }
@@ -257,7 +363,6 @@ export class UserService implements IUserService {
     );
   }
 
-  
   async deactivate(id: number): Promise<boolean> {
     return this.userRepo.deactivate(id);
   }

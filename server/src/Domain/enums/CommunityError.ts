@@ -26,4 +26,8 @@ export enum CommunityError {
   MemberRoleUpdateFailed = "MEMBER_ROLE_UPDATE_FAILED",
 
   AuditLogFailed = "AUDIT_LOG_FAILED",
+
+  InvalidCommunityDescription = "INVALID_COMMUNITY_DESCRIPTION",
+  InvalidCommunityRules = "INVALID_COMMUNITY_RULES",
+  InvalidCommunityAvatar = "INVALID_COMMUNITY_AVATAR",
 }
