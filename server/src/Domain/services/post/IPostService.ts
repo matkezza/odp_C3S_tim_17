@@ -72,4 +72,9 @@ export interface IPostService {
     limit: number,
     offset: number,
   ): Promise<Result<PostDto[], PostError>>;
+
+  getAllPostsForAdmin(
+    limit: number,
+    offset: number,
+  ): Promise<Result<PostDto[], PostError>>;
 }

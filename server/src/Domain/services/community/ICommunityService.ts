@@ -38,6 +38,8 @@ export interface ICommunityService {
 
   getPublicCommunities(): Promise<Result<CommunityDto[], CommunityError>>;
 
+  getAllCommunities(): Promise<Result<CommunityDto[], CommunityError>>;
+
   getCommunityDetails(
     communityId: number,
     currentUserId: number | null,

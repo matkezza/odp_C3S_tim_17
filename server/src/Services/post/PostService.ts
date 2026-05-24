@@ -582,4 +582,18 @@ export class PostService implements IPostService {
 
     return Result.ok(posts);
   }
+
+  async getAllPostsForAdmin(
+    limit: number,
+    offset: number,
+  ): Promise<Result<PostDto[], PostError>> {
+    const safeLimit =
+      Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 50;
+
+    const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
+
+    const posts = await this.postRepo.findAllForAdmin(safeLimit, safeOffset);
+
+    return Result.ok(posts);
+  }
 }

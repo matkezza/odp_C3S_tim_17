@@ -49,6 +49,11 @@ export class CommunityService implements ICommunityService {
     return Result.ok(communities);
   }
 
+  async getAllCommunities(): Promise<Result<CommunityDto[], CommunityError>> {
+    const communities = await this.communityRepo.findAll();
+    return Result.ok(communities);
+  }
+
   async createCommunity(
     data: CreateCommunityDto,
     creatorId: number,

@@ -373,7 +373,7 @@ export class CommunityRepository implements ICommunityRepository {
   }
 
   async findAll(): Promise<CommunityDto[]> {
-    const db = await this.db.getWriteConnection();
+    const db = await this.db.getReadConnection();
 
     if (!db) {
       return [];

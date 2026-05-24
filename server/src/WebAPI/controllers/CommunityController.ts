@@ -12,6 +12,8 @@ import { CommunityError } from "../../Domain/enums/CommunityError";
 import { CommunityType } from "../../Domain/enums/CommunityType";
 import { CreateCommunityDto } from "../../Domain/DTOs/community/CreateCommunityDto";
 import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityDto";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class CommunityController {
   private readonly router = Router();
@@ -30,6 +32,13 @@ export class CommunityController {
     );
 
     this.router.get("/communities", this.getCommunities.bind(this));
+
+    this.router.get(
+      "/communities/all",
+      authenticate,
+      authorize(UserRole.ADMIN),
+      this.getAllCommunities.bind(this),
+    );
 
     this.router.get(
       "/communities/:id",
@@ -323,6 +332,27 @@ export class CommunityController {
       res.status(500).json({
         success: false,
         message: "Failed to load communities",
+      });
+    }
+  }
+
+  private async getAllCommunities(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await this.communityService.getAllCommunities();
+
+      if (!result.isSuccess) {
+        this.sendCommunityError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load all communities",
       });
     }
   }
