@@ -8,7 +8,9 @@ import { UserDashboardStatsDto } from "../../DTOs/users/UserDashboardDto";
 
 export interface IUserService {
   getAll(): Promise<UserDto[]>;
+
   getById(id: number): Promise<UserDto | null>;
+
   getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null>;
 
   updateRole(
@@ -30,12 +32,14 @@ export interface IUserService {
   ): Promise<Result<boolean, UserError>>;
 
   getUserProfile(
-    currentUserId: number,
+    currentUserId: number | null,
     targetUserId: number,
   ): Promise<UserProfileDto | null>;
 
   getFollowers(userId: number): Promise<UserFollowDto[] | null>;
+
   getFollowing(userId: number): Promise<UserFollowDto[] | null>;
+
   searchUsers(
     username: string,
     currentUserId: number,

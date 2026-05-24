@@ -7,13 +7,21 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 const SERVER_URL = API_URL.replace(/\/api\/v1\/?$/, "");
 
+const publicNav = [
+  { to: "/", label: "Home", icon: "⌂" },
+  { to: "/communities", label: "Communities", icon: "◎" },
+  { to: "/explore", label: "Explore", icon: "✦" },
+];
+
 const userNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/communities", label: "Communities", icon: "◎" },
   { to: "/explore", label: "Explore", icon: "✦" },
 ];
 
 const adminNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
   { to: "/communities", label: "Communities", icon: "◌" },
@@ -58,7 +66,7 @@ function UserSearchAvatar({ user }: { user: UserFollowDto }) {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -72,7 +80,7 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 
   const isAdmin = user?.role === "admin";
-  const nav = isAdmin ? adminNav : userNav;
+  const nav = !isAuthenticated ? publicNav : isAdmin ? adminNav : userNav;
 
   useEffect(() => {
     if (!isSearchOpen) {
@@ -116,7 +124,7 @@ export function Layout({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!isSearchOpen) {
+      if (!isSearchOpen || !isAuthenticated) {
         setSearchResults([]);
         setSearchLoading(false);
         setSearchMessage("");
@@ -176,14 +184,14 @@ export function Layout({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isSearchOpen, searchQuery]);
+  }, [isAuthenticated, isSearchOpen, searchQuery]);
 
   const closeSearch = () => {
     setIsSearchOpen(false);
   };
 
   const handleToggleFollow = async (resultUser: UserFollowDto) => {
-    if (user?.id === resultUser.id || pendingFollowUserId !== null) {
+    if (!isAuthenticated || user?.id === resultUser.id || pendingFollowUserId !== null) {
       return;
     }
 
@@ -244,20 +252,22 @@ export function Layout({ children }: { children: ReactNode }) {
             </p>
 
             <p className="text-[10px] uppercase tracking-widest text-white/25">
-              {user?.role}
+              {user?.role ?? "guest"}
             </p>
           </div>
         </div>
 
         <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen(true)}
-            className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-white/70 transition-all hover:bg-white/[0.08] hover:text-white"
-          >
-            <span className="text-base leading-none">⌕</span>
-            Search users
-          </button>
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-white/70 transition-all hover:bg-white/[0.08] hover:text-white"
+            >
+              <span className="text-base leading-none">⌕</span>
+              Search users
+            </button>
+          )}
 
           {nav.map((item) => (
             <NavLink
@@ -281,30 +291,49 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-white/5 px-4 py-4">
-          <div className="mb-3 flex items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/6">
-              <span className="text-xs font-medium text-white/40">
-                {user?.username?.[0]?.toUpperCase()}
-              </span>
-            </div>
+          {isAuthenticated ? (
+            <>
+              <div className="mb-3 flex items-center gap-3">
+                <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/6">
+                  <span className="text-xs font-medium text-white/40">
+                    {user?.username?.[0]?.toUpperCase()}
+                  </span>
+                </div>
 
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-white/70">
-                {user?.username}
-              </p>
-            </div>
-          </div>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-white/70">
+                    {user?.username}
+                  </p>
+                </div>
+              </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              navigate("/login");
-            }}
-            className="w-full text-left text-xs text-white/20 transition-colors hover:text-white/50"
-          >
-            Sign out →
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate("/");
+                }}
+                className="w-full text-left text-xs text-white/20 transition-colors hover:text-white/50"
+              >
+                Sign out →
+              </button>
+            </>
+          ) : (
+            <div className="grid gap-2">
+              <Link
+                to="/login"
+                className="rounded-xl bg-white px-3 py-2 text-center text-xs font-medium text-black transition hover:bg-white/90"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className="rounded-xl border border-white/10 px-3 py-2 text-center text-xs font-medium text-white/60 transition hover:bg-white/5"
+              >
+                Register
+              </Link>
+            </div>
+          )}
         </div>
       </aside>
 

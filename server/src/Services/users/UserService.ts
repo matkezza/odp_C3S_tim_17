@@ -15,8 +15,9 @@ export class UserService implements IUserService {
     private readonly auditRepo: IAuditRepository,
   ) {}
 
-
-  async getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null> {
+  async getDashboardStats(
+    userId: number,
+  ): Promise<UserDashboardStatsDto | null> {
     if (!this.isValidId(userId)) {
       return null;
     }
@@ -39,12 +40,14 @@ export class UserService implements IUserService {
   }
 
   async getUserProfile(
-    currentUserId: number,
+    currentUserId: number | null,
     targetUserId: number,
   ): Promise<UserProfileDto | null> {
-    if (!this.isValidId(currentUserId) || !this.isValidId(targetUserId)) {
+    if (!this.isValidId(targetUserId)) {
       return null;
     }
+
+    const safeCurrentUserId = currentUserId ?? 0;
 
     const profile = await this.userRepo.findProfileById(targetUserId);
 
@@ -54,11 +57,12 @@ export class UserService implements IUserService {
 
     profile.followersCount = await this.userRepo.countFollowers(targetUserId);
     profile.followingCount = await this.userRepo.countFollowing(targetUserId);
-    profile.isOwnProfile = currentUserId === targetUserId;
+    profile.isOwnProfile = safeCurrentUserId === targetUserId;
 
-    profile.isFollowing = profile.isOwnProfile
-      ? false
-      : await this.userRepo.isFollowing(currentUserId, targetUserId);
+    profile.isFollowing =
+      this.isValidId(safeCurrentUserId) && !profile.isOwnProfile
+        ? await this.userRepo.isFollowing(safeCurrentUserId, targetUserId)
+        : false;
 
     return profile;
   }
@@ -103,6 +107,7 @@ export class UserService implements IUserService {
 
     return this.userRepo.searchByUsername(normalizedUsername, currentUserId);
   }
+
   async followUser(
     currentUserId: number,
     targetUserId: number,
@@ -194,10 +199,6 @@ export class UserService implements IUserService {
     return Result.ok(true);
   }
 
-  private isValidId(id: number): boolean {
-    return Number.isInteger(id) && id > 0;
-  }
-
   async getAll(): Promise<UserDto[]> {
     const users = await this.userRepo.findAll();
 
@@ -256,5 +257,9 @@ export class UserService implements IUserService {
 
   async deactivate(id: number): Promise<boolean> {
     return this.userRepo.deactivate(id);
+  }
+
+  private isValidId(id: number): boolean {
+    return Number.isInteger(id) && id > 0;
   }
 }
