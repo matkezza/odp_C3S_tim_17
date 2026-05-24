@@ -51,6 +51,17 @@ export class PostService implements IPostService {
       return Result.fail(PostActionError.LikeFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "LIKE_POST",
+      "post",
+      postId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostActionError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -81,6 +92,17 @@ export class PostService implements IPostService {
 
     if (!unliked) {
       return Result.fail(PostActionError.UnlikeFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "UNLIKE_POST",
+      "post",
+      postId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostActionError.AuditLogFailed);
     }
 
     return Result.ok(true);
@@ -136,6 +158,17 @@ export class PostService implements IPostService {
       return Result.fail(PostActionError.AddTagFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "ADD_TAG_TO_POST",
+      "post",
+      postId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostActionError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -187,6 +220,17 @@ export class PostService implements IPostService {
 
     if (!removed) {
       return Result.fail(PostActionError.RemoveTagFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "REMOVE_TAG_FROM_POST",
+      "post",
+      postId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(PostActionError.AuditLogFailed);
     }
 
     return Result.ok(true);

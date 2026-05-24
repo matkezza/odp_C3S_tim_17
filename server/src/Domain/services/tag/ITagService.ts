@@ -9,6 +9,6 @@ export interface TagActionResult {
 export interface ITagService {
   getAllTags(): Promise<TagDto[]>;
 
-  createTag(name: string): Promise<TagActionResult>;
-  deleteTag(id: number): Promise<TagActionResult>;
+  createTag(name: string, currentUserId: number): Promise<TagActionResult>;
+  deleteTag(id: number, currentUserId: number): Promise<TagActionResult>;
 }

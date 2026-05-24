@@ -679,6 +679,9 @@ export class CommunityController {
       case CommunityError.AlreadyMember:
         return 409;
 
+      case CommunityError.AuditLogFailed:
+        return 500;
+
       default:
         return 500;
     }
@@ -742,6 +745,9 @@ export class CommunityController {
 
       case CommunityError.MemberRemoveFailed:
         return "Failed to remove member from community";
+
+      case CommunityError.AuditLogFailed:
+        return "Action completed, but audit log failed";
 
       default:
         return "Community operation failed";

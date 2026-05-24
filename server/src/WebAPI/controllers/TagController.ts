@@ -48,8 +48,17 @@ export class TagController {
 
   private async createTag(req: Request, res: Response): Promise<void> {
     const name = String(req.body?.name ?? "");
+    const currentUserId = req.user?.id;
 
-    const result = await this.tagService.createTag(name);
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.tagService.createTag(name, currentUserId);
 
     if (!result.success) {
       res.status(400).json(result);
@@ -61,8 +70,17 @@ export class TagController {
 
   private async deleteTag(req: Request, res: Response): Promise<void> {
     const id = Number(req.params.id);
+    const currentUserId = req.user?.id;
 
-    const result = await this.tagService.deleteTag(id);
+    if (!currentUserId) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    const result = await this.tagService.deleteTag(id, currentUserId);
 
     if (!result.success) {
       const statusCode = result.message === "Tag not found." ? 404 : 400;

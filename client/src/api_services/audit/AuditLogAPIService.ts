@@ -16,7 +16,7 @@ export interface AuditLogDto {
 
 export interface AuditLogFilters {
   action?: string;
-  userId?: number;
+  userId?: string;
   entityType?: string;
   dateFrom?: string;
   dateTo?: string;

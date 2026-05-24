@@ -130,6 +130,17 @@ export class UserService implements IUserService {
       return Result.fail(UserError.FollowFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "FOLLOW_USER",
+      "user",
+      targetUserId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(UserError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -167,6 +178,17 @@ export class UserService implements IUserService {
 
     if (!unfollowed) {
       return Result.fail(UserError.UnfollowFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "UNFOLLOW_USER",
+      "user",
+      targetUserId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(UserError.AuditLogFailed);
     }
 
     return Result.ok(true);

@@ -734,6 +734,7 @@ export class PostController {
       case PostActionError.UnlikeFailed:
       case PostActionError.AddTagFailed:
       case PostActionError.RemoveTagFailed:
+      case PostActionError.AuditLogFailed:
         return 500;
 
       default:
@@ -778,6 +779,9 @@ export class PostController {
 
       case PostActionError.RemoveTagFailed:
         return "Failed to remove tag from post.";
+
+      case PostActionError.AuditLogFailed:
+        return "Action was completed, but audit log could not be saved.";
 
       default:
         return "Something went wrong.";

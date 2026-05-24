@@ -425,6 +425,7 @@ export class UserController {
 
       case UserError.FollowFailed:
       case UserError.UnfollowFailed:
+      case UserError.AuditLogFailed:
         return 500;
 
       default:
@@ -457,6 +458,9 @@ export class UserController {
 
       case UserError.UnfollowFailed:
         return "Failed to unfollow user.";
+
+      case UserError.AuditLogFailed:
+        return "Action completed, but audit log failed.";
 
       default:
         return "Something went wrong.";
