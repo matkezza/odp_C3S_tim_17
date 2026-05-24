@@ -26,8 +26,8 @@ export class CommentService implements ICommentService {
 
   async getPostComments(
     postId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<PostCommentDto[], CommentError>> {
     const postValidation = await this.validatePostAccess(
       postId,
@@ -48,7 +48,7 @@ export class CommentService implements ICommentService {
 
     const comments = await this.commentRepo.findByPostId(
       postId,
-      currentUserId,
+      currentUserId ?? 0,
       canModerate,
     );
 
@@ -381,14 +381,15 @@ export class CommentService implements ICommentService {
 
   private async validatePostAccess(
     postId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<PostDetailsWithAccessDto, CommentError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(CommentError.InvalidPostId);
     }
 
-    const post = await this.postRepo.findDetailsById(postId, currentUserId);
+    const safeUserId = currentUserId ?? 0;
+    const post = await this.postRepo.findDetailsById(postId, safeUserId);
 
     if (post.id === 0) {
       return Result.fail(CommentError.PostNotFound);
@@ -398,7 +399,7 @@ export class CommentService implements ICommentService {
 
     if (
       post.communityType === CommunityType.PRIVATE &&
-      post.currentMemberStatus !== "active" &&
+      (!this.isValidId(safeUserId) || post.currentMemberStatus !== "active") &&
       !isAdmin
     ) {
       return Result.fail(CommentError.AccessDenied);
@@ -409,14 +410,18 @@ export class CommentService implements ICommentService {
 
   private async canModerateContent(
     communityId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<boolean> {
     if (currentUserRole === UserRole.ADMIN) {
       return true;
     }
 
-    return this.communityRepo.isModerator(communityId, currentUserId);
+    if (!this.isValidId(currentUserId ?? 0)) {
+      return false;
+    }
+
+    return this.communityRepo.isModerator(communityId, currentUserId ?? 0);
   }
 
   

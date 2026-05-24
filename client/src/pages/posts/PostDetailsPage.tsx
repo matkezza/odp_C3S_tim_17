@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
+import { useAuth } from "../../hooks/auth/useAuthHook";
 import type {
   PostCommentDto,
   PostDetailsDto,
@@ -18,6 +19,7 @@ interface CommentCardProps {
   onEdit: (commentId: number, content: string) => Promise<void>;
   onToggleProblematic: (comment: PostCommentDto) => Promise<void>;
   onToggleLike: (comment: PostCommentDto) => Promise<void>;
+  isAuthenticated: boolean;
 }
 
 function sortComments(
@@ -105,6 +107,7 @@ function CommentCard({
   onEdit,
   onToggleProblematic,
   onToggleLike,
+  isAuthenticated,
 }: CommentCardProps) {
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -112,7 +115,7 @@ function CommentCard({
   const [editText, setEditText] = useState(comment.content);
   const [busy, setBusy] = useState(false);
 
-  const canReply = depth === 0 && !comment.isDeleted;
+  const canReply = isAuthenticated && depth === 0 && !comment.isDeleted;
 
   const submitReply = async () => {
     const trimmed = replyText.trim();
@@ -216,18 +219,24 @@ function CommentCard({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-white/40">
-        <button
-          type="button"
-          onClick={() => runAction(() => onToggleLike(comment))}
-          disabled={busy || comment.isDeleted}
-          className={`rounded-lg border px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
-            comment.isLiked
-              ? "border-blue-300/30 bg-blue-500/15 text-blue-100 hover:bg-blue-500/25"
-              : "border-white/10 hover:bg-white/10"
-          }`}
-        >
-          {comment.isLiked ? "Unlike" : "Like"} · {comment.likeCount}
-        </button>
+        {isAuthenticated ? (
+          <button
+            type="button"
+            onClick={() => runAction(() => onToggleLike(comment))}
+            disabled={busy || comment.isDeleted}
+            className={`rounded-lg border px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
+              comment.isLiked
+                ? "border-blue-300/30 bg-blue-500/15 text-blue-100 hover:bg-blue-500/25"
+                : "border-white/10 hover:bg-white/10"
+            }`}
+          >
+            {comment.isLiked ? "Unlike" : "Like"} · {comment.likeCount}
+          </button>
+        ) : (
+          <span className="rounded-lg border border-white/10 px-3 py-1.5 text-white/35">
+            Likes · {comment.likeCount}
+          </span>
+        )}
 
         {canReply && (
           <button
@@ -309,6 +318,7 @@ function CommentCard({
               onEdit={onEdit}
               onToggleProblematic={onToggleProblematic}
               onToggleLike={onToggleLike}
+              isAuthenticated={isAuthenticated}
             />
           ))}
         </div>
@@ -320,6 +330,7 @@ function CommentCard({
 export default function PostDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const [post, setPost] = useState<PostDetailsDto | null>(null);
   const [commentText, setCommentText] = useState("");
@@ -456,6 +467,11 @@ export default function PostDetailsPage() {
       return;
     }
 
+    if (!isAuthenticated) {
+      setError("Sign in to comment.");
+      return;
+    }
+
     const trimmedComment = commentText.trim();
 
     if (trimmedComment.length === 0) {
@@ -481,6 +497,11 @@ export default function PostDetailsPage() {
 
   const handleAddReply = async (parentId: number, content: string) => {
     if (!post) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setError("Sign in to reply.");
       return;
     }
 
@@ -592,6 +613,11 @@ export default function PostDetailsPage() {
       return;
     }
 
+    if (!isAuthenticated) {
+      setError("Sign in to like comments.");
+      return;
+    }
+
     try {
       setError("");
       const response = comment.isLiked
@@ -639,6 +665,11 @@ export default function PostDetailsPage() {
       return;
     }
 
+    if (!isAuthenticated) {
+      setError("Sign in to like posts.");
+      return;
+    }
+
     try {
       setLikeLoading(true);
       setError("");
@@ -680,6 +711,11 @@ export default function PostDetailsPage() {
       return;
     }
 
+    if (!isAuthenticated) {
+      setError("Sign in to manage tags.");
+      return;
+    }
+
     const tagId = Number(selectedTagId);
 
     if (!Number.isInteger(tagId) || tagId <= 0) {
@@ -710,6 +746,11 @@ export default function PostDetailsPage() {
 
   const handleRemoveTag = async (tagId: number) => {
     if (!post) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setError("Sign in to manage tags.");
       return;
     }
 
@@ -881,14 +922,23 @@ export default function PostDetailsPage() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-white/50">
-          <button
-            type="button"
-            onClick={handleLikeToggle}
-            disabled={likeLoading}
-            className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {likeLoading ? "Saving..." : post.isLiked ? "Unlike" : "Like"}
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={handleLikeToggle}
+              disabled={likeLoading}
+              className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {likeLoading ? "Saving..." : post.isLiked ? "Unlike" : "Like"}
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/60 transition hover:bg-white/5"
+            >
+              Sign in to like
+            </Link>
+          )}
 
           <span>Likes: {post.likeCount}</span>
           <span>Comments: {post.commentCount}</span>
@@ -916,23 +966,37 @@ export default function PostDetailsPage() {
           </select>
         </div>
 
-        <div className="mt-4">
-          <textarea
-            value={commentText}
-            onChange={(event) => setCommentText(event.target.value)}
-            placeholder="Write a root comment..."
-            className="min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/30"
-          />
+        {isAuthenticated ? (
+          <div className="mt-4">
+            <textarea
+              value={commentText}
+              onChange={(event) => setCommentText(event.target.value)}
+              placeholder="Write a root comment..."
+              className="min-h-28 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/30"
+            />
 
-          <button
-            type="button"
-            onClick={handleAddComment}
-            disabled={commentText.trim().length === 0}
-            className="mt-3 cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Add comment
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleAddComment}
+              disabled={commentText.trim().length === 0}
+              className="mt-3 cursor-pointer rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Add comment
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-white/10 bg-black/20 p-4">
+            <p className="text-sm text-white/45">
+              Guests can read comments, but must sign in to comment or reply.
+            </p>
+            <Link
+              to="/login"
+              className="mt-3 inline-flex rounded-xl bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-white/90"
+            >
+              Sign in to comment
+            </Link>
+          </div>
+        )}
 
         <div className="mt-6 space-y-4">
           {comments.length > 0 ? (
@@ -946,6 +1010,7 @@ export default function PostDetailsPage() {
                 onEdit={handleEditComment}
                 onToggleProblematic={handleToggleProblematic}
                 onToggleLike={handleToggleCommentLike}
+                isAuthenticated={isAuthenticated}
               />
             ))
           ) : (

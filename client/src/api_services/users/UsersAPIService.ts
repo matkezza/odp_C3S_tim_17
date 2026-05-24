@@ -35,7 +35,7 @@ export const usersApi: IUsersAPIService = {
 
   async getById(id: number) {
     return axios
-      .get<ApiResponse<UserDto>>(`${BASE}/${id}`, {
+      .get<ApiResponse<UserDto>>(`${BASE}/admin/${id}`, {
         headers: authHeader(),
       })
       .then((r) => r.data)
@@ -52,9 +52,9 @@ export const usersApi: IUsersAPIService = {
       .catch((e) => err(e, "Failed to load dashboard statistics"));
   },
 
-  async getProfile(id: number) {
+   async getProfile(id: number) {
     return axios
-      .get<ApiResponse<UserProfileDto>>(`${BASE}/${id}/profile`, {
+      .get<ApiResponse<UserProfileDto>>(`${BASE}/${id}`, {
         headers: authHeader(),
       })
       .then((r) => r.data)

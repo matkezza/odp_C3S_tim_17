@@ -30,7 +30,7 @@ export interface IUserService {
   ): Promise<Result<boolean, UserError>>;
 
   getUserProfile(
-    currentUserId: number,
+    currentUserId: number | null,
     targetUserId: number,
   ): Promise<UserProfileDto | null>;
 

@@ -17,7 +17,7 @@ export default function CommunityDetailsPage() {
   const { id } = useParams();
   const communityId = Number(id);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   const [details, setDetails] = useState<CommunityDetailsDto | null>(null);
   const [message, setMessage] = useState("");
@@ -71,6 +71,7 @@ export default function CommunityDetailsPage() {
         setDetails(res.data);
 
         const canLoadPosts =
+          res.data.community.type === "public" ||
           user?.role === "admin" ||
           res.data.isModerator ||
           res.data.membership?.status === "active";
@@ -122,6 +123,11 @@ export default function CommunityDetailsPage() {
   };
 
   const handleJoin = async () => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+
     const res = await communityApi.join(communityId);
     setMessage(res.message);
     await loadDetails();
@@ -245,15 +251,16 @@ export default function CommunityDetailsPage() {
   }
 
   if (!details) {
-    return <p className="text-white/40">Community not found.</p>;
+    return <p className="text-white/40">{message || "Community not found."}</p>;
   }
 
   const { community, membership, members, isModerator } = details;
 
   const isAdmin = user?.role === "admin";
   const isActiveMember = membership?.status === "active";
-  const canViewPosts = isAdmin || isModerator || isActiveMember;
-  const canCreatePost = canViewPosts;
+  const isPublicCommunity = community.type === "public";
+  const canViewPosts = isPublicCommunity || isAdmin || isModerator || isActiveMember;
+  const canCreatePost = isAuthenticated && (isAdmin || isModerator || isActiveMember);
   const isPending = membership?.status === "pending";
   const isNotMember =
     !membership || membership.communityId === 0 || membership.userId === 0;
@@ -284,13 +291,22 @@ export default function CommunityDetailsPage() {
             </div>
 
             <div>
-              {isNotMember && (
+              {isNotMember && isAuthenticated && (
                 <button
                   onClick={handleJoin}
                   className="rounded-xl bg-white text-black px-4 py-2 text-sm font-medium"
                 >
                   {community.type === "public" ? "Join" : "Request to join"}
                 </button>
+              )}
+
+              {isNotMember && !isAuthenticated && (
+                <Link
+                  to="/login"
+                  className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5"
+                >
+                  Sign in to join
+                </Link>
               )}
 
               {isPending && (
@@ -672,6 +688,7 @@ export default function CommunityDetailsPage() {
           </div>
         )}
 
+        {(isAuthenticated && (isAdmin || isModerator || isActiveMember)) && (
         <div className="rounded-2xl border border-white/10 bg-white/3 p-6">
           <h2 className="text-lg font-medium text-white">Members</h2>
 
@@ -712,6 +729,7 @@ export default function CommunityDetailsPage() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </>
   );

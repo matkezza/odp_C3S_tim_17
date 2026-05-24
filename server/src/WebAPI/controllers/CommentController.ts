@@ -1,6 +1,6 @@
 import { Request, Response, Router } from "express";
 import { ICommentService } from "../../Domain/services/comment/ICommentService";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authenticate, optionalAuthenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { CommentError } from "../../Domain/enums/CommentError";
 
 export class CommentController {
@@ -9,7 +9,7 @@ export class CommentController {
   public constructor(private readonly commentService: ICommentService) {
     this.router.get(
       "/post/:postId",
-      authenticate,
+      optionalAuthenticate,
       this.getPostComments.bind(this),
     );
 
@@ -31,15 +31,8 @@ export class CommentController {
   private async getPostComments(req: Request, res: Response): Promise<void> {
     try {
       const postId = Number(req.params.postId);
-      const currentUserId = req.user?.id;
-
-      if (!currentUserId || !req.user) {
-        res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-        return;
-      }
+      const currentUserId = req.user?.id ?? null;
+      const currentUserRole = req.user?.role ?? null;
 
       if (!this.isValidId(postId)) {
         res.status(400).json({
@@ -52,7 +45,7 @@ export class CommentController {
       const result = await this.commentService.getPostComments(
         postId,
         currentUserId,
-        req.user.role,
+        currentUserRole,
       );
 
       if (!result.isSuccess) {

@@ -11,8 +11,8 @@ export interface CommentPatchPayload {
 export interface ICommentService {
   getPostComments(
     postId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<PostCommentDto[], CommentError>>;
 
   addComment(

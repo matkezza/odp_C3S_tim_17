@@ -43,16 +43,16 @@ export interface IPostService {
 
   getCommunityPosts(
     communityId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>>;
 
   
   getPostDetails(
     postId: number,
-    currentUserId: number,
-    currentUserRole: UserRole,
+    currentUserId: number | null,
+    currentUserRole: UserRole | null,
   ): Promise<Result<PostDetailsDto, PostError>>;
 
   updatePost(
