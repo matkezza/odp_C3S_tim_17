@@ -53,14 +53,14 @@ const tagRepository = new TagRepository(db, logger);
 const authService = new AuthService(userRepo);
 const userService = new UserService(userRepo, auditRepository);
 const entityService = new EntityService(entityRepo);
-const communityService = new CommunityService(communityRepo);
+const communityService = new CommunityService(communityRepo, auditRepository);
 const auditLogService = new AuditLogService(auditLogRepo);
 const postService = new PostService(
   postRepository,
   communityRepo,
   auditRepository,
 );
-const tagService = new TagService(tagRepository);
+const tagService = new TagService(tagRepository, auditRepository);
 const commentService = new CommentService(
   commentRepository,
   postRepository,

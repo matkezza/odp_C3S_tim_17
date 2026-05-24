@@ -294,6 +294,17 @@ export class CommentService implements ICommentService {
       return Result.fail(CommentError.CommentLikeFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "LIKE_COMMENT",
+      "comment",
+      commentId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommentError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -319,6 +330,17 @@ export class CommentService implements ICommentService {
 
     if (!unliked) {
       return Result.fail(CommentError.CommentUnlikeFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      "UNLIKE_COMMENT",
+      "comment",
+      commentId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommentError.AuditLogFailed);
     }
 
     return Result.ok(true);

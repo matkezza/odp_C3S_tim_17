@@ -3,17 +3,28 @@ import {
   TagActionResult,
 } from "../../Domain/services/tag/ITagService";
 import { ITagRepository } from "../../Domain/repositories/tag/ITagRepository";
+import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { TagDto } from "../../Domain/DTOs/tag/TagDto";
 
 export class TagService implements ITagService {
-  public constructor(private readonly tagRepository: ITagRepository) {}
+  public constructor(
+    private readonly tagRepository: ITagRepository,
+    private readonly auditRepository: IAuditRepository,
+  ) {}
 
   async getAllTags(): Promise<TagDto[]> {
     return await this.tagRepository.findall();
   }
 
-  async createTag(name: string): Promise<TagActionResult> {
+  async createTag(name: string, currentUserId: number): Promise<TagActionResult> {
     const normalizedName = name.trim().toLowerCase();
+
+    if (!Number.isInteger(currentUserId) || currentUserId <= 0) {
+      return {
+        success: false,
+        message: "Invalid user id.",
+      };
+    }
 
     if (!normalizedName) {
       return {
@@ -47,6 +58,20 @@ export class TagService implements ITagService {
       };
     }
 
+    const auditCreated = await this.auditRepository.createLog(
+      currentUserId,
+      "CREATE_TAG",
+      "tag",
+      tag.id,
+    );
+
+    if (!auditCreated) {
+      return {
+        success: false,
+        message: "Tag created, but audit log failed.",
+      };
+    }
+
     return {
       success: true,
       message: "Tag created successfully.",
@@ -54,7 +79,14 @@ export class TagService implements ITagService {
     };
   }
 
-  async deleteTag(id: number): Promise<TagActionResult> {
+  async deleteTag(id: number, currentUserId: number): Promise<TagActionResult> {
+    if (!Number.isInteger(currentUserId) || currentUserId <= 0) {
+      return {
+        success: false,
+        message: "Invalid user id.",
+      };
+    }
+
     if (!Number.isInteger(id) || id <= 0) {
       return {
         success: false,
@@ -68,6 +100,20 @@ export class TagService implements ITagService {
       return {
         success: false,
         message: "Tag not found.",
+      };
+    }
+
+    const auditCreated = await this.auditRepository.createLog(
+      currentUserId,
+      "DELETE_TAG",
+      "tag",
+      id,
+    );
+
+    if (!auditCreated) {
+      return {
+        success: false,
+        message: "Tag deleted, but audit log failed.",
       };
     }
 

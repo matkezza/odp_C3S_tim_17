@@ -24,4 +24,6 @@ export enum CommunityError {
   PendingRequestNotFound = "PENDING_REQUEST_NOT_FOUND",
   MemberStatusUpdateFailed = "MEMBER_STATUS_UPDATE_FAILED",
   MemberRoleUpdateFailed = "MEMBER_ROLE_UPDATE_FAILED",
+
+  AuditLogFailed = "AUDIT_LOG_FAILED",
 }

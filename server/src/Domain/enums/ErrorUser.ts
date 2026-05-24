@@ -7,4 +7,5 @@ export enum UserError {
   NotFollowing = "NOT_FOLLOWING",
   FollowFailed = "FOLLOW_FAILED",
   UnfollowFailed = "UNFOLLOW_FAILED",
+  AuditLogFailed = "AUDIT_LOG_FAILED",
 }

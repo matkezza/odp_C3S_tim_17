@@ -6,6 +6,7 @@ import {
   JoinCommunityOutcome,
 } from "../../Domain/services/community/ICommunityService";
 import { ICommunityRepository } from "../../Domain/repositories/community/ICommunityRepository";
+import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { CommunityDto } from "../../Domain/DTOs/community/CommunityDto";
 import { CreateCommunityDto } from "../../Domain/DTOs/community/CreateCommunityDto";
 import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityDto";
@@ -15,7 +16,10 @@ import { CommunityError } from "../../Domain/enums/CommunityError";
 import { UserRole } from "../../Domain/enums/UserRole";
 
 export class CommunityService implements ICommunityService {
-  public constructor(private readonly communityRepo: ICommunityRepository) {}
+  public constructor(
+    private readonly communityRepo: ICommunityRepository,
+    private readonly auditRepo: IAuditRepository,
+  ) {}
 
   async getMyCommunities(
     userId: number,
@@ -73,6 +77,17 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.AssignModeratorFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      creatorId,
+      "CREATE_COMMUNITY",
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
+    }
+
     return Result.ok(communityId);
   }
 
@@ -105,6 +120,17 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.UpdateCommunityFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      userId,
+      "UPDATE_COMMUNITY",
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -127,6 +153,17 @@ export class CommunityService implements ICommunityService {
 
     if (!deleted) {
       return Result.fail(CommunityError.DeleteCommunityFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      userId,
+      "DELETE_COMMUNITY",
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
     }
 
     return Result.ok(true);
@@ -161,6 +198,17 @@ export class CommunityService implements ICommunityService {
 
     if (!updated) {
       return Result.fail(CommunityError.MemberRoleUpdateFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      currentUserId,
+      `CHANGE_COMMUNITY_MEMBER_ROLE_TO_${role.toUpperCase()}`,
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
     }
 
     return Result.ok(true);
@@ -199,9 +247,21 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.JoinFailed);
     }
 
-    return Result.ok(
-      community.type === CommunityType.PUBLIC ? "JOINED" : "REQUEST_SENT",
+    const outcome =
+      community.type === CommunityType.PUBLIC ? "JOINED" : "REQUEST_SENT";
+
+    const auditCreated = await this.auditRepo.createLog(
+      userId,
+      outcome === "JOINED" ? "JOIN_COMMUNITY" : "REQUEST_JOIN_COMMUNITY",
+      "community",
+      communityId,
     );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
+    }
+
+    return Result.ok(outcome);
   }
 
   async getCommunityDetails(
@@ -264,6 +324,17 @@ export class CommunityService implements ICommunityService {
       return Result.fail(CommunityError.LeaveFailed);
     }
 
+    const auditCreated = await this.auditRepo.createLog(
+      userId,
+      "LEAVE_COMMUNITY",
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
+    }
+
     return Result.ok(true);
   }
 
@@ -294,6 +365,17 @@ export class CommunityService implements ICommunityService {
         return Result.fail(CommunityError.PendingRequestNotFound);
       }
 
+      const auditCreated = await this.auditRepo.createLog(
+        moderatorId,
+        "REJECT_COMMUNITY_JOIN_REQUEST",
+        "community",
+        communityId,
+      );
+
+      if (!auditCreated) {
+        return Result.fail(CommunityError.AuditLogFailed);
+      }
+
       return Result.ok(true);
     }
 
@@ -305,6 +387,22 @@ export class CommunityService implements ICommunityService {
 
     if (!updated) {
       return Result.fail(CommunityError.MemberStatusUpdateFailed);
+    }
+
+    const action =
+      status === "active"
+        ? "ACCEPT_COMMUNITY_JOIN_REQUEST"
+        : `UPDATE_COMMUNITY_MEMBER_STATUS_TO_${status.toUpperCase()}`;
+
+    const auditCreated = await this.auditRepo.createLog(
+      moderatorId,
+      action,
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
     }
 
     return Result.ok(true);
@@ -355,6 +453,17 @@ export class CommunityService implements ICommunityService {
 
     if (!removed) {
       return Result.fail(CommunityError.MemberRemoveFailed);
+    }
+
+    const auditCreated = await this.auditRepo.createLog(
+      moderatorId,
+      "REMOVE_COMMUNITY_MEMBER",
+      "community",
+      communityId,
+    );
+
+    if (!auditCreated) {
+      return Result.fail(CommunityError.AuditLogFailed);
     }
 
     return Result.ok(true);

@@ -31,7 +31,7 @@ export function PostForm({
   useEffect(() => {
     tagApi.getAll().then((res) => {
       if (res.success) {
-        setAvailableTags(res.data);
+        setAvailableTags(res.data ?? []);
       }
     });
   }, []);

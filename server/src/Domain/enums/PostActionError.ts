@@ -11,4 +11,5 @@ export enum PostActionError {
   UnlikeFailed = "UNLIKE_FAILED",
   AddTagFailed = "ADD_TAG_FAILED",
   RemoveTagFailed = "REMOVE_TAG_FAILED",
+  AuditLogFailed = "AUDIT_LOG_FAILED",
 }
