@@ -24,8 +24,10 @@ const adminNav = [
   { to: "/", label: "Home", icon: "⌂" },
   { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
-  { to: "/communities", label: "Communities", icon: "◌" },
-  { to: "/explore", label: "Explore", icon: "✦" },
+  { to: "/admin/communities", label: "All communities", icon: "◌" },
+  { to: "/admin/posts", label: "All posts", icon: "✦" },
+  { to: "/communities", label: "Public communities", icon: "◇" },
+  { to: "/explore", label: "Explore", icon: "✧" },
   { to: "/admin/audit-logs", label: "Audit logs", icon: "▤" },
   { to: "/admin/tags", label: "Tags", icon: "#" },
 ];
@@ -473,4 +475,4 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
     </div>
   );
-}
+} 

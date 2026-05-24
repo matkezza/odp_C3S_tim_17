@@ -35,6 +35,18 @@ export const communityApi = {
     return response.data;
   },
 
+  async getAllForAdmin() {
+    const response = await axios.get<{
+      success: boolean;
+      data: CommunityDto[];
+      message?: string;
+    }>(`${BASE}/all`, {
+      headers: authHeader(),
+    });
+
+    return response.data;
+  },
+
   async getById(id: number) {
     const response = await axios.get<{
       success: boolean;
@@ -46,6 +58,7 @@ export const communityApi = {
 
     return response.data;
   },
+
   async create(data: CommunityFormData) {
     const response = await axios.post<{
       success: boolean;
@@ -54,6 +67,7 @@ export const communityApi = {
     }>(BASE, data, {
       headers: authHeader(),
     });
+
     return response.data;
   },
 
@@ -64,6 +78,7 @@ export const communityApi = {
     }>(`${BASE}/${id}`, data, {
       headers: authHeader(),
     });
+
     return response.data;
   },
 
@@ -74,6 +89,7 @@ export const communityApi = {
     }>(`${BASE}/${id}`, {
       headers: authHeader(),
     });
+
     return response.data;
   },
 
@@ -145,3 +161,4 @@ export const communityApi = {
     return response.data;
   },
 };
+ 
