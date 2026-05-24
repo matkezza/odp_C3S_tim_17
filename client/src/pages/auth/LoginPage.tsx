@@ -5,16 +5,16 @@ import { authApi } from "../../api_services/auth/AuthAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 
 export default function LoginPage() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!isAuthenticated || !user) {
+    if (!isAuthenticated) {
       return;
     }
 
-    navigate(user.role === "admin" ? "/admin" : "/dashboard");
-  }, [isAuthenticated, user, navigate]);
+    navigate("/");
+  }, [isAuthenticated, navigate]);
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#070812] px-4 py-8 text-white sm:px-6 lg:px-10">

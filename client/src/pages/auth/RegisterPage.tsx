@@ -5,13 +5,13 @@ import { authApi } from "../../api_services/auth/AuthAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 
 export default function RegisterPage() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!isAuthenticated || !user) return;
-    navigate(user.role === "admin" ? "/admin" : "/dashboard");
-  }, [isAuthenticated, user, navigate]);
+    if (!isAuthenticated) return;
+    navigate("/");
+  }, [isAuthenticated, navigate]);
 
   return (
     <main className="min-h-screen bg-[#080808] flex items-center justify-center px-4">
