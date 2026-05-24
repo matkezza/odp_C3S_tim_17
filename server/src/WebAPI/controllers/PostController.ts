@@ -13,8 +13,6 @@ import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
-import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
-import { UserRole } from "../../Domain/enums/UserRole";
 
 export class PostController {
   private readonly router = Router();
@@ -49,20 +47,10 @@ export class PostController {
     );
 
     this.router.get(
-<<<<<<< Updated upstream
-      "/all",
-      authenticate,
-      authorize(UserRole.ADMIN),
-      this.getAllPostsForAdmin.bind(this),
-    );
-
-    this.router.get("/:id", optionalAuthenticate, this.getPostDetails.bind(this));
-=======
       "/:id",
       optionalAuthenticate,
       this.getPostDetails.bind(this),
     );
->>>>>>> Stashed changes
 
     this.router.put("/:id", authenticate, this.updatePost.bind(this));
 
@@ -590,29 +578,6 @@ export class PostController {
     }
   }
 
-  private async getAllPostsForAdmin(req: Request, res: Response): Promise<void> {
-    try {
-      const limit = this.getPageSize(req.query.limit);
-      const offset = this.getOffset(req.query.offset);
-      const result = await this.postService.getAllPostsForAdmin(limit, offset);
-
-      if (!result.isSuccess) {
-        this.sendPostError(res, result.error);
-        return;
-      }
-
-      res.status(200).json({
-        success: true,
-        data: result.value,
-      });
-    } catch {
-      res.status(500).json({
-        success: false,
-        message: "Failed to load all posts",
-      });
-    }
-  }
-
   private getOffset(value: unknown): number {
     const offset = Number(value);
 
@@ -750,7 +715,6 @@ export class PostController {
         return 400;
 
       case PostActionError.Forbidden:
-      case PostActionError.OwnPostLikeNotAllowed:
         return 403;
 
       case PostActionError.LikeFailed:
@@ -778,9 +742,6 @@ export class PostController {
 
       case PostActionError.AlreadyLiked:
         return "You already liked this post.";
-
-      case PostActionError.OwnPostLikeNotAllowed:
-        return "You cannot like your own post.";
 
       case PostActionError.NotLiked:
         return "You have not liked this post.";
