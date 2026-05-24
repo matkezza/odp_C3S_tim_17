@@ -14,12 +14,14 @@ const publicNav = [
 ];
 
 const userNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/dashboard", label: "Dashboard", icon: "⬡" },
   { to: "/communities", label: "Communities", icon: "◎" },
   { to: "/explore", label: "Explore", icon: "✦" },
 ];
 
 const adminNav = [
+  { to: "/", label: "Home", icon: "⌂" },
   { to: "/admin", label: "Admin home", icon: "⭐" },
   { to: "/admin/users", label: "Users", icon: "◎" },
   { to: "/communities", label: "Communities", icon: "◌" },
@@ -309,7 +311,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => {
                   logout();
-                  navigate("/login");
+                  navigate("/");
                 }}
                 className="w-full text-left text-xs text-white/20 transition-colors hover:text-white/50"
               >

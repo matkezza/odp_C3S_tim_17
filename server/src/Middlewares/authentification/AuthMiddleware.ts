@@ -33,7 +33,10 @@ export const authenticate = (
   const decoded = decodeToken(req.headers.authorization);
 
   if (!decoded) {
-    res.status(401).json({ success: false, message: "Unauthorized" });
+    res.status(401).json({
+      success: false,
+      message: "Unauthorized",
+    });
     return;
   }
 
