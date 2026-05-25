@@ -16,7 +16,7 @@ export interface CommentApiResponse<T = boolean> {
 }
 
 
-const getErrorMessage = (error: any, fallback: string) => {
+const getErrorMessage = (error: Error, fallback: string) => {
   if (!axios.isAxiosError(error)) {
     return fallback;
   }
@@ -25,7 +25,7 @@ const getErrorMessage = (error: any, fallback: string) => {
   return responseData?.message ?? fallback;
 };
 
-const fail = <T>(error: any, fallback: string): CommentApiResponse<T> => ({
+const fail = <T>(error: Error, fallback: string): CommentApiResponse<T> => ({
   success: false,
   message: getErrorMessage(error, fallback),
 });
@@ -42,7 +42,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<PostCommentDto[]>(error, "Failed to load comments");
+      return fail<PostCommentDto[]>(error as Error, "Failed to load comments");
     }
   },
 
@@ -66,7 +66,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<{ commentId: number }>(error, "Failed to add comment");
+      return fail<{ commentId: number }>(error as Error, "Failed to add comment");
     }
   },
 
@@ -81,7 +81,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<boolean>(error, "Failed to delete comment");
+      return fail<boolean>(error as Error, "Failed to delete comment");
     }
   },
 
@@ -100,7 +100,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<boolean>(error, "Failed to update comment");
+      return fail<boolean>(error as Error, "Failed to update comment");
     }
   },
 
@@ -128,7 +128,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<boolean>(error, "Failed to like comment");
+      return fail<boolean>(error as Error, "Failed to like comment");
     }
   },
 
@@ -143,7 +143,7 @@ export const commentApi = {
 
       return response.data;
     } catch (error) {
-      return fail<boolean>(error, "Failed to remove comment like");
+      return fail<boolean>(error as Error, "Failed to remove comment like");
     }
   },
 };

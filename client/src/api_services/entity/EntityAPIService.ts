@@ -10,7 +10,7 @@ const authHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-const err = <T>(e: any, fallback: string): ApiResponse<T> => ({
+const err = <T>(e: Error, fallback: string): ApiResponse<T> => ({
   success: false,
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });

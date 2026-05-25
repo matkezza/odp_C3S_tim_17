@@ -6,6 +6,9 @@ import {
 } from "../../Middlewares/authentification/AuthMiddleware";
 import { CommentError } from "../../Domain/enums/CommentError";
 
+type RequestScalar = string | number | boolean | undefined;
+type RequestBodyValue = RequestScalar | RequestScalar[];
+
 export class CommentController {
   private readonly router = Router();
 
@@ -325,8 +328,8 @@ export class CommentController {
     }
   }
 
-  private getParentId(value: any): number | undefined {
-    if (value === undefined || value === undefined || value === "") {
+  private getParentId(value: RequestBodyValue): number | undefined {
+    if (value === undefined || value === "") {
       return undefined;
     }
 

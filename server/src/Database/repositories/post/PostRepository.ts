@@ -40,7 +40,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "postExists failed", err);
+      this.logger.error("PostRepository", "postExists failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -67,7 +67,7 @@ export class PostRepository implements IPostRepository {
 
       return Number(rows[0]?.author_id ?? 0);
     } catch (err) {
-      this.logger.error("PostRepository", "getPostAuthorId failed", err);
+      this.logger.error("PostRepository", "getPostAuthorId failed", String(err));
       return 0;
     } finally {
       db.conn.release();
@@ -95,7 +95,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "isPostLikedByUser failed", err);
+      this.logger.error("PostRepository", "isPostLikedByUser failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -126,7 +126,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "likePost failed", err);
+      this.logger.error("PostRepository", "likePost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -152,7 +152,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "unlikePost failed", err);
+      this.logger.error("PostRepository", "unlikePost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -179,7 +179,46 @@ export class PostRepository implements IPostRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "tagExists failed", err);
+      this.logger.error("PostRepository", "tagExists failed", String(err));
+      return false;
+    } finally {
+      db.conn.release();
+    }
+  }
+
+
+
+  async tagsExistByNames(names: string[]): Promise<boolean> {
+    const cleanNames = Array.from(
+      new Set(names.map((name) => name.trim().toLowerCase())),
+    ).filter((name) => name.length > 0);
+
+    if (cleanNames.length === 0) {
+      return true;
+    }
+
+    const db = await this.db.getWriteConnection();
+
+    if (!db) {
+      return false;
+    }
+
+    try {
+      const placeholders = cleanNames.map(() => "?").join(", ");
+      const [rows] = await db.conn.execute<RowDataPacket[]>(
+        `
+        SELECT LOWER(name) AS name
+        FROM tags
+        WHERE LOWER(name) IN (${placeholders})
+        `,
+        cleanNames,
+      );
+
+      const foundNames = new Set(rows.map((row) => String(row.name)));
+
+      return cleanNames.every((name) => foundNames.has(name));
+    } catch (err) {
+      this.logger.error("PostRepository", "tagsExistByNames failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -207,7 +246,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "isTagOnPost failed", err);
+      this.logger.error("PostRepository", "isTagOnPost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -232,7 +271,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "addTagToPost failed", err);
+      this.logger.error("PostRepository", "addTagToPost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -258,7 +297,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "removeTagFromPost failed", err);
+      this.logger.error("PostRepository", "removeTagFromPost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -295,7 +334,7 @@ export class PostRepository implements IPostRepository {
 
       return Number(rows[0]?.can_manage ?? 0) === 1;
     } catch (err) {
-      this.logger.error("PostRepository", "canManagePostTags failed", err);
+      this.logger.error("PostRepository", "canManagePostTags failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -381,7 +420,7 @@ export class PostRepository implements IPostRepository {
       return postId;
     } catch (err) {
       await db.conn.rollback();
-      this.logger.error("PostRepository", "createPost failed", err);
+      this.logger.error("PostRepository", "createPost failed", String(err));
       return 0;
     } finally {
       db.conn.release();
@@ -508,7 +547,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.map((row) => this.mapPost(row));
     } catch (err) {
-      this.logger.error("PostRepository", "findByCommunityId failed", err);
+      this.logger.error("PostRepository", "findByCommunityId failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -591,7 +630,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.map((row) => this.mapPost(row));
     } catch (err) {
-      this.logger.error("PostRepository", "getFeedPosts failed", err);
+      this.logger.error("PostRepository", "getFeedPosts failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -700,7 +739,7 @@ export class PostRepository implements IPostRepository {
         canDelete: canManage,
       };
     } catch (err) {
-      this.logger.error("PostRepository", "findDetailsById failed", err);
+      this.logger.error("PostRepository", "findDetailsById failed", String(err));
       return this.emptyPostDetails();
     } finally {
       db.conn.release();
@@ -748,7 +787,7 @@ export class PostRepository implements IPostRepository {
       return true;
     } catch (err) {
       await db.conn.rollback();
-      this.logger.error("PostRepository", "updatePost failed", err);
+      this.logger.error("PostRepository", "updatePost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -770,7 +809,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "deletePost failed", err);
+      this.logger.error("PostRepository", "deletePost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -811,7 +850,7 @@ export class PostRepository implements IPostRepository {
 
       return result.insertId;
     } catch (err) {
-      this.logger.error("PostRepository", "addComment failed", err);
+      this.logger.error("PostRepository", "addComment failed", String(err));
       return 0;
     } finally {
       db.conn.release();
@@ -843,7 +882,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "isRootCommentOnPost failed", err);
+      this.logger.error("PostRepository", "isRootCommentOnPost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -889,7 +928,7 @@ export class PostRepository implements IPostRepository {
         isProblematic: Boolean(row.is_problematic),
       };
     } catch (err) {
-      this.logger.error("PostRepository", "findCommentById failed", err);
+      this.logger.error("PostRepository", "findCommentById failed", String(err));
       return undefined;
     } finally {
       db.conn.release();
@@ -917,7 +956,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "softDeleteComment failed", err);
+      this.logger.error("PostRepository", "softDeleteComment failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -943,7 +982,7 @@ export class PostRepository implements IPostRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("PostRepository", "markCommentProblematic failed", err);
+      this.logger.error("PostRepository", "markCommentProblematic failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -964,16 +1003,17 @@ export class PostRepository implements IPostRepository {
     );
 
     for (const tag of cleanTags) {
-      const [tagResult] = await conn.execute<ResultSetHeader>(
+      const [tagRows] = await conn.execute<RowDataPacket[]>(
         `
-        INSERT INTO tags (name)
-        VALUES (?)
-        ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), name = VALUES(name)
+        SELECT id
+        FROM tags
+        WHERE LOWER(name) = LOWER(?)
+        LIMIT 1
         `,
         [tag],
       );
 
-      const tagId = tagResult.insertId;
+      const tagId = Number(tagRows[0]?.id ?? 0);
 
       if (tagId === 0) {
         continue;
@@ -1131,7 +1171,7 @@ export class PostRepository implements IPostRepository {
     }, 0);
   }
 
-  private parseTags(rawTags: any): PostTagDto[] {
+  private parseTags(rawTags: string | undefined): PostTagDto[] {
     if (typeof rawTags !== "string" || rawTags.trim() === "") {
       return [];
     }
@@ -1216,7 +1256,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.map((row) => this.mapPost(row));
     } catch (err) {
-      this.logger.error("PostRepository", "findExplorePosts failed", err);
+      this.logger.error("PostRepository", "findExplorePosts failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -1290,7 +1330,7 @@ export class PostRepository implements IPostRepository {
 
       return rows.map((row) => this.mapPost(row));
     } catch (err) {
-      this.logger.error("PostRepository", "findAllForAdmin failed", err);
+      this.logger.error("PostRepository", "findAllForAdmin failed", String(err));
       return [];
     } finally {
       db.conn.release();

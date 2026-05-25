@@ -39,6 +39,8 @@ export interface IPostRepository {
 
   tagExists(tagId: number): Promise<boolean>;
 
+  tagsExistByNames(names: string[]): Promise<boolean>;
+
   isTagOnPost(postId: number, tagId: number): Promise<boolean>;
 
   addTagToPost(postId: number, tagId: number): Promise<boolean>;

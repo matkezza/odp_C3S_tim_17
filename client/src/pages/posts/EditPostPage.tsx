@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Layout } from "../../components/layout/Layout";
 import { PostForm } from "../../components/posts/PostForm";
 import { postApi } from "../../api_services/post/PostAPIService";
 import type { PostFormData } from "../../api_services/post/PostAPIService";
@@ -12,7 +11,9 @@ export default function EditPostPage() {
   const postId = Number(id);
   const navigate = useNavigate();
 
-  const [initialData, setInitialData] = useState<EditPostFormData | undefined>(undefined);
+  const [initialData, setInitialData] = useState<EditPostFormData | undefined>(
+    undefined,
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -47,7 +48,14 @@ export default function EditPostPage() {
   const handleUpdate = async (
     data: PostFormData | Omit<PostFormData, "communityId">,
   ) => {
-    const res = await postApi.update(postId, data as EditPostFormData);
+    const editData: EditPostFormData = {
+      title: data.title,
+      content: data.content,
+      mediaUrl: data.mediaUrl,
+      tags: data.tags,
+    };
+
+    const res = await postApi.update(postId, editData);
 
     if (!res.success) {
       throw new Error(res.message || "Failed to update post.");
@@ -57,24 +65,14 @@ export default function EditPostPage() {
   };
 
   if (loading) {
-    return (
-      <Layout>
-        <p className="text-white/40">Loading post...</p>
-      </Layout>
-    );
+    return <p className="text-white/40">Loading post...</p>;
   }
 
   if (!initialData) {
-    return (
-      <Layout>
-        <p className="text-white/40">Post not found.</p>
-      </Layout>
-    );
+    return <p className="text-white/40">Post not found.</p>;
   }
 
   return (
-    <Layout>
-      <PostForm mode="edit" initialData={initialData} onSubmit={handleUpdate} />
-    </Layout>
+    <PostForm mode="edit" initialData={initialData} onSubmit={handleUpdate} />
   );
 }

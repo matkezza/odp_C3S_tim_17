@@ -6,6 +6,8 @@ import { ITagRepository } from "../../Domain/repositories/tag/ITagRepository";
 import { IAuditRepository } from "../../Domain/repositories/audit/IAuditRepository";
 import { TagDto } from "../../Domain/DTOs/tag/TagDto";
 
+const TAG_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{N}_-]{2,50}$/u;
+
 export class TagService implements ITagService {
   public constructor(
     private readonly tagRepository: ITagRepository,
@@ -33,10 +35,11 @@ export class TagService implements ITagService {
       };
     }
 
-    if (normalizedName.length > 50) {
+    if (!TAG_NAME_PATTERN.test(normalizedName)) {
       return {
         success: false,
-        message: "Tag name must be 50 characters or less.",
+        message:
+          "Tag must be 2-50 characters, contain at least one letter, and use only letters, numbers, _ or -.",
       };
     }
 

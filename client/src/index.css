@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+button:not(:disabled),
+[role="button"],
+a,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}

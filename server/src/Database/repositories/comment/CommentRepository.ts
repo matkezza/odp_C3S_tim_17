@@ -101,7 +101,7 @@ export class CommentRepository implements ICommentRepository {
 
       return this.buildCommentTree(flatComments);
     } catch (err) {
-      this.logger.error("CommentRepository", "findByPostId failed", err);
+      this.logger.error("CommentRepository", "findByPostId failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -142,7 +142,7 @@ export class CommentRepository implements ICommentRepository {
 
       return result.insertId;
     } catch (err) {
-      this.logger.error("CommentRepository", "addComment failed", err);
+      this.logger.error("CommentRepository", "addComment failed", String(err));
       return 0;
     } finally {
       db.conn.release();
@@ -188,7 +188,7 @@ export class CommentRepository implements ICommentRepository {
         isProblematic: Boolean(row.is_problematic),
       };
     } catch (err) {
-      this.logger.error("CommentRepository", "findCommentById failed", err);
+      this.logger.error("CommentRepository", "findCommentById failed", String(err));
       return this.emptyCommentAccess();
     } finally {
       db.conn.release();
@@ -217,7 +217,7 @@ export class CommentRepository implements ICommentRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("CommentRepository", "isCommentOnPost failed", err);
+      this.logger.error("CommentRepository", "isCommentOnPost failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -245,7 +245,7 @@ export class CommentRepository implements ICommentRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommentRepository", "softDeleteComment failed", err);
+      this.logger.error("CommentRepository", "softDeleteComment failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -278,7 +278,7 @@ export class CommentRepository implements ICommentRepository {
       this.logger.error(
         "CommentRepository",
         "updateCommentContent failed",
-        err,
+        String(err),
       );
       return false;
     } finally {
@@ -312,7 +312,7 @@ export class CommentRepository implements ICommentRepository {
       this.logger.error(
         "CommentRepository",
         "updateCommentProblematicStatus failed",
-        err,
+        String(err),
       );
       return false;
     } finally {
@@ -339,7 +339,7 @@ export class CommentRepository implements ICommentRepository {
 
       return true;
     } catch (err) {
-      this.logger.error("CommentRepository", "likeComment failed", err);
+      this.logger.error("CommentRepository", "likeComment failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -365,7 +365,7 @@ export class CommentRepository implements ICommentRepository {
 
       return true;
     } catch (err) {
-      this.logger.error("CommentRepository", "unlikeComment failed", err);
+      this.logger.error("CommentRepository", "unlikeComment failed", String(err));
       return false;
     } finally {
       db.conn.release();
