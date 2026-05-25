@@ -19,7 +19,7 @@ export default function AdminPostsPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [deletingPostId, setDeletingPostId] = useState<number | null>(null);
+  const [deletingPostId, setDeletingPostId] = useState<number | undefined>(undefined);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -118,7 +118,7 @@ export default function AdminPostsPage() {
       setPosts(previousPosts);
       setError("Failed to delete post");
     } finally {
-      setDeletingPostId(null);
+      setDeletingPostId(undefined);
     }
   };
 

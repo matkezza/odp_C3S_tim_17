@@ -64,7 +64,7 @@ export function PostForm({
     });
   }, []);
 
-  const validateForm = (): string | null => {
+  const validateForm = (): string | undefined => {
     const cleanTitle = title.trim();
     const cleanContent = content.trim();
     const cleanMediaUrl = mediaUrl.trim();
@@ -99,7 +99,7 @@ export function PostForm({
       return "Tags must be 2-50 characters and can contain letters, numbers, _ or -.";
     }
 
-    return null;
+    return undefined;
   };
 
   const toggleTag = (tagName: string) => {

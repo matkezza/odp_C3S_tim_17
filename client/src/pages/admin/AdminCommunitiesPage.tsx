@@ -15,8 +15,8 @@ import type { CommunityDto } from "../../models/community/CommunityTypes";
 export default function AdminCommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deletingCommunityId, setDeletingCommunityId] = useState<number | null>(
-    null,
+  const [deletingCommunityId, setDeletingCommunityId] = useState<number | undefined>(
+    undefined,
   );
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -84,7 +84,7 @@ export default function AdminCommunitiesPage() {
       setCommunities(previousCommunities);
       setError("Failed to delete community");
     } finally {
-      setDeletingCommunityId(null);
+      setDeletingCommunityId(undefined);
     }
   };
 

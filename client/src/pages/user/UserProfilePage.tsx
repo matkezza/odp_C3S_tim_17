@@ -31,7 +31,7 @@ export default function UserProfilePage() {
   const { isAuthenticated } = useAuth();
   const userId = Number(id);
 
-  const [profile, setProfile] = useState<UserProfileDto | null>(null);
+  const [profile, setProfile] = useState<UserProfileDto | undefined>(undefined);
   const [posts, setPosts] = useState<PostDto[]>([]);
   const [comments, setComments] = useState<UserProfileCommentDto[]>([]);
 
@@ -62,7 +62,7 @@ export default function UserProfilePage() {
       setSuccessMessage("");
 
       if (!Number.isInteger(userId) || userId <= 0) {
-        setProfile(null);
+        setProfile(undefined);
         setMessage("Invalid user id.");
         setLoading(false);
         return;
@@ -76,7 +76,7 @@ export default function UserProfilePage() {
         }
 
         if (!profileResponse.success || !profileResponse.data) {
-          setProfile(null);
+          setProfile(undefined);
           setMessage(profileResponse.message || "Failed to load profile.");
           return;
         }
@@ -99,7 +99,7 @@ export default function UserProfilePage() {
         }
       } catch {
         if (!cancelled) {
-          setProfile(null);
+          setProfile(undefined);
           setMessage("Failed to load profile.");
         }
       } finally {

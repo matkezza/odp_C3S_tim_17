@@ -42,7 +42,7 @@ export function CommunityForm({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  const validateForm = (): string | null => {
+  const validateForm = (): string | undefined => {
     const cleanName = name.trim();
     const cleanDescription = description.trim();
     const cleanRules = rules.trim();
@@ -72,7 +72,7 @@ export function CommunityForm({
       return "Community visibility must be public or private.";
     }
 
-    return null;
+    return undefined;
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {

@@ -18,7 +18,7 @@ export default function UsersPage() {
 
   const [users, setUsers] = useState<UserDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [savingUserId, setSavingUserId] = useState<number | null>(null);
+  const [savingUserId, setSavingUserId] = useState<number | undefined>(undefined);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -79,7 +79,7 @@ export default function UsersPage() {
       setUsers(previousUsers);
       setError("Failed to update user role");
     } finally {
-      setSavingUserId(null);
+      setSavingUserId(undefined);
     }
   };
 

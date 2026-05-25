@@ -11,8 +11,8 @@ export interface CommentPatchPayload {
 export interface ICommentService {
   getPostComments(
     postId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<Result<PostCommentDto[], CommentError>>;
 
   addComment(
@@ -20,7 +20,7 @@ export interface ICommentService {
     authorId: number,
     currentUserRole: UserRole,
     content: string,
-    parentId: number | null,
+    parentId: number | undefined,
   ): Promise<Result<number, CommentError>>;
 
   softDeleteComment(

@@ -24,7 +24,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [profileImage, setProfileImage] = useState<File | null>(null);
+  const [profileImage, setProfileImage] = useState<File | undefined>(undefined);
   const [fileName, setFileName] = useState("No image selected");
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [touched, setTouched] = useState<RegisterTouched>({});
@@ -232,7 +232,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
                 accept=".jpeg,.jpg,.png,.gif"
                 className="hidden"
                 onChange={(e) => {
-                  const file = e.currentTarget.files?.[0] ?? null;
+                  const file = e.currentTarget.files?.[0] ?? undefined;
                   const imageError = validateProfileImage(file);
 
                   setProfileImage(file);

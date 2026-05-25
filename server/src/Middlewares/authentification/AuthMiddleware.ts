@@ -11,9 +11,9 @@ declare global {
   }
 }
 
-function decodeToken(header: string | undefined): JwtPayload | null {
+function decodeToken(header: string | undefined): JwtPayload | undefined {
   if (!header?.startsWith("Bearer ")) {
-    return null;
+    return undefined;
   }
 
   const token = header.slice(7);
@@ -21,7 +21,7 @@ function decodeToken(header: string | undefined): JwtPayload | null {
   try {
     return jwt.verify(token, process.env.JWT_SECRET ?? "") as JwtPayload;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -61,6 +61,7 @@ export const optionalAuthenticate = (
       id: decoded.id,
       username: decoded.username,
       role: decoded.role as UserRole,
+      profilePicture: decoded.profilePicture ?? "",
     };
   }
 

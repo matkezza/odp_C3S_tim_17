@@ -16,7 +16,7 @@ export interface CommentApiResponse<T = boolean> {
 }
 
 
-const getErrorMessage = (error: unknown, fallback: string) => {
+const getErrorMessage = (error: any, fallback: string) => {
   if (!axios.isAxiosError(error)) {
     return fallback;
   }
@@ -25,7 +25,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
   return responseData?.message ?? fallback;
 };
 
-const fail = <T>(error: unknown, fallback: string): CommentApiResponse<T> => ({
+const fail = <T>(error: any, fallback: string): CommentApiResponse<T> => ({
   success: false,
   message: getErrorMessage(error, fallback),
 });
@@ -49,7 +49,7 @@ export const commentApi = {
   async add(
     postId: number,
     content: string,
-    parentId: number | null,
+    parentId?: number,
   ): Promise<CommentApiResponse<{ commentId: number }>> {
     try {
       const response = await axios.post<CommentApiResponse<{ commentId: number }>>(

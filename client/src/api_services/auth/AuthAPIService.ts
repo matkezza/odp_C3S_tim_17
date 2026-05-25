@@ -4,7 +4,7 @@ import type { IAuthAPIService } from "./IAuthAPIService";
 
 const BASE = `${import.meta.env.VITE_API_URL}/auth`;
 
-const err = (e: unknown, fallback: string): AuthResponse => ({
+const err = (e: any, fallback: string): AuthResponse => ({
   success: false,
   message: axios.isAxiosError(e)
     ? ((e.response?.data as { message?: string })?.message ?? fallback)

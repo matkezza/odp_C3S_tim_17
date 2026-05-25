@@ -11,7 +11,7 @@ export class PostDto {
     public authorUsername: string,
     public title: string,
     public content: string,
-    public mediaUrl: string | null,
+    public mediaUrl: string | undefined,
     public tags: PostTagDto[],
     public likeCount: number,
     public commentCount: number,

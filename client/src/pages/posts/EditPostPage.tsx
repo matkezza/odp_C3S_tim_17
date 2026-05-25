@@ -12,7 +12,7 @@ export default function EditPostPage() {
   const postId = Number(id);
   const navigate = useNavigate();
 
-  const [initialData, setInitialData] = useState<EditPostFormData | null>(null);
+  const [initialData, setInitialData] = useState<EditPostFormData | undefined>(undefined);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -93,12 +93,12 @@ export class HealthController {
         });
     }
 
-    private getTargetNode(body: unknown): string {
+    private getTargetNode(body: any): string {
         if (!body || typeof body !== "object" || !("targetNode" in body)) {
             return "";
         }
 
-        const value = (body as { targetNode?: unknown }).targetNode;
+        const value = (body as { targetNode?: any }).targetNode;
 
         if (typeof value !== "string") {
             return "";

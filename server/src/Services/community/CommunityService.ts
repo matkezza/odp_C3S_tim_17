@@ -277,8 +277,8 @@ export class CommunityService implements ICommunityService {
 
   async getCommunityDetails(
     communityId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<Result<CommunityDetailsResult, CommunityError>> {
     const community = await this.communityRepo.findById(communityId);
 
@@ -292,7 +292,7 @@ export class CommunityService implements ICommunityService {
 
     const membership = isLoggedIn
       ? await this.communityRepo.findMembership(communityId, safeUserId)
-      : null;
+      : undefined;
 
     if (
       community.type === CommunityType.PRIVATE &&
@@ -456,9 +456,9 @@ export class CommunityService implements ICommunityService {
     return {
       ...data,
       name: data.name.trim(),
-      description: data.description?.trim() || null,
-      rules: data.rules?.trim() || null,
-      avatarPicture: data.avatarPicture?.trim() || null,
+      description: data.description?.trim() || undefined,
+      rules: data.rules?.trim() || undefined,
+      avatarPicture: data.avatarPicture?.trim() || undefined,
     };
   }
 
@@ -468,24 +468,24 @@ export class CommunityService implements ICommunityService {
     return trimmedName.length >= 3 && trimmedName.length <= 80;
   }
 
-  private isValidCommunityDescription(description: string | null): boolean {
-    if (description === null) {
+  private isValidCommunityDescription(description: string | undefined): boolean {
+    if (description === undefined) {
       return true;
     }
 
     return description.trim().length <= 500;
   }
 
-  private isValidCommunityRules(rules: string | null): boolean {
-    if (rules === null) {
+  private isValidCommunityRules(rules: string | undefined): boolean {
+    if (rules === undefined) {
       return true;
     }
 
     return rules.trim().length <= 1000;
   }
 
-  private isValidAvatarPicture(avatarPicture: string | null): boolean {
-    if (avatarPicture === null) {
+  private isValidAvatarPicture(avatarPicture: string | undefined): boolean {
+    if (avatarPicture === undefined) {
       return true;
     }
 

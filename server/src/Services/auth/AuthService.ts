@@ -30,7 +30,7 @@ export class AuthService implements IAuthService {
       return new AuthUserDto();
     }
 
-    return new AuthUserDto(user.id, user.username, user.role);
+    return new AuthUserDto(user.id, user.username, user.role, user.profilePicture);
   }
 
   async register(
@@ -89,6 +89,11 @@ export class AuthService implements IAuthService {
       return new AuthUserDto();
     }
 
-    return new AuthUserDto(created.id, created.username, created.role);
+    return new AuthUserDto(
+      created.id,
+      created.username,
+      created.role,
+      created.profilePicture,
+    );
   }
 }

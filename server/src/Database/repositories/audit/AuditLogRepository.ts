@@ -12,7 +12,7 @@ export class AuditLogRepository implements IAuditLogRepository {
   ) {}
 
   private mapAuditLog(row: RowDataPacket): AuditLogDto {
-    let metadata: unknown | null = row.metadata ?? null;
+    let metadata: any | undefined = row.metadata ?? undefined;
 
     if (typeof metadata === "string") {
       try {
@@ -24,11 +24,11 @@ export class AuditLogRepository implements IAuditLogRepository {
 
     return new AuditLogDto(
       row.id,
-      row.user_id ?? null,
-      row.username ?? null,
+      row.user_id ?? undefined,
+      row.username ?? undefined,
       row.action,
-      row.entity_type ?? null,
-      row.entity_id ?? null,
+      row.entity_type ?? undefined,
+      row.entity_id ?? undefined,
       metadata,
       new Date(row.created_at),
     );
@@ -82,7 +82,7 @@ export class AuditLogRepository implements IAuditLogRepository {
           al.action,
           al.entity_type,
           al.entity_id,
-          NULL AS metadata,
+          '' AS metadata,
           al.created_at
         FROM audit_logs al
         LEFT JOIN users u ON u.id = al.user_id

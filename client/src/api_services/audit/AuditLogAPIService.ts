@@ -5,12 +5,12 @@ const BASE = `${import.meta.env.VITE_API_URL}/audits/logs`;
 
 export interface AuditLogDto {
   id: number;
-  userId: number | null;
-  username: string | null;
+  userId: number | undefined;
+  username: string | undefined;
   action: string;
-  entityType: string | null;
-  entityId: number | null;
-  metadata: unknown | null;
+  entityType: string | undefined;
+  entityId: number | undefined;
+  metadata: any | undefined;
   createdAt: string;
 }
 

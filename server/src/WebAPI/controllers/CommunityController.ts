@@ -363,8 +363,8 @@ export class CommunityController {
   ): Promise<void> {
     try {
       const communityId = Number(req.params.id);
-      const userId = req.user?.id ?? null;
-      const userRole = req.user?.role ?? null;
+      const userId = req.user?.id ?? undefined;
+      const userRole = req.user?.role ?? undefined;
 
       if (!this.isValidId(communityId)) {
         res.status(400).json({
@@ -599,11 +599,11 @@ export class CommunityController {
     }
   }
 
-  private getCreateCommunityDto(body: unknown): CreateCommunityDto | null {
-    if (!this.isObject(body)) return null;
+  private getCreateCommunityDto(body: any): CreateCommunityDto | undefined {
+    if (!this.isObject(body)) return undefined;
 
     const type = this.parseCommunityType(body.type);
-    if (!type) return null;
+    if (!type) return undefined;
 
     return {
       name: this.getRequiredString(body.name),
@@ -616,11 +616,11 @@ export class CommunityController {
     };
   }
 
-  private getUpdateCommunityDto(body: unknown): UpdateCommunityDto | null {
-    if (!this.isObject(body)) return null;
+  private getUpdateCommunityDto(body: any): UpdateCommunityDto | undefined {
+    if (!this.isObject(body)) return undefined;
 
     const type = this.parseCommunityType(body.type);
-    if (!type) return null;
+    if (!type) return undefined;
 
     return {
       name: this.getRequiredString(body.name),
@@ -633,7 +633,7 @@ export class CommunityController {
     };
   }
 
-  private parseCommunityType(value: unknown): CommunityType | null {
+  private parseCommunityType(value: any): CommunityType | undefined {
     const type = String(value ?? "public")
       .trim()
       .toLowerCase();
@@ -641,22 +641,22 @@ export class CommunityController {
     if (type === CommunityType.PUBLIC) return CommunityType.PUBLIC;
     if (type === CommunityType.PRIVATE) return CommunityType.PRIVATE;
 
-    return null;
+    return undefined;
   }
 
-  private getRequiredString(value: unknown): string {
+  private getRequiredString(value: any): string {
     return typeof value === "string" ? value.trim() : "";
   }
 
-  private getOptionalString(value: unknown): string | null {
-    if (typeof value !== "string") return null;
+  private getOptionalString(value: any): string | undefined {
+    if (typeof value !== "string") return undefined;
 
     const trimmedValue = value.trim();
-    return trimmedValue.length > 0 ? trimmedValue : null;
+    return trimmedValue.length > 0 ? trimmedValue : undefined;
   }
 
-  private isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
+  private isObject(value: any): value is Record<string, any> {
+    return typeof value === "object" && value !== undefined;
   }
 
   private isValidId(id: number): boolean {

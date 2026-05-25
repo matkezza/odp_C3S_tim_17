@@ -21,7 +21,7 @@ export default function UserDashboard() {
   const [feedPosts, setFeedPosts] = useState<PostDto[]>([]);
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
   const [dashboardStats, setDashboardStats] =
-    useState<UserDashboardStatsDto | null>(null);
+    useState<UserDashboardStatsDto | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -60,7 +60,7 @@ export default function UserDashboard() {
         if (statsResponse.success && statsResponse.data) {
           setDashboardStats(statsResponse.data);
         } else {
-          setDashboardStats(null);
+          setDashboardStats(undefined);
         }
       } catch (err) {
         console.error("Failed to load dashboard:", err);

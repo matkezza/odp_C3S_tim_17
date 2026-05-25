@@ -163,7 +163,7 @@ export function validateBiography(value: string): string {
   return "";
 }
 
-export function validateProfileImage(file: File | null): string {
+export function validateProfileImage(file: File | undefined): string {
   if (!file) return "";
 
   const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif"];
@@ -198,7 +198,7 @@ export function validateField(field: RegisterField, value: string): string {
 
 export function validateRegisterForm(
   form: RegisterFormState,
-  profileImage: File | null,
+  profileImage: File | undefined,
 ): RegisterErrors {
   return {
     username: validateUsername(form.username),

@@ -54,7 +54,7 @@ export interface IUserService {
   ): Promise<Result<boolean, UserError>>;
 
   getUserProfile(
-    currentUserId: number | null,
+    currentUserId: number | undefined,
     targetUserId: number,
   ): Promise<Result<UserProfileDto, UserError>>;
 

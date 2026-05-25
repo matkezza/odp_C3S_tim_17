@@ -13,6 +13,6 @@ export interface IAuthAPIService {
     password: string,
     biography: string,
     role: string,
-    profileImage: File | null,
+    profileImage: File | undefined,
   ): Promise<AuthResponse>;
 }

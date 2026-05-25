@@ -42,7 +42,7 @@ export interface IUserRepository {
   countFollowing(userId: number): Promise<number>;
   countPublishedPosts(userId: number): Promise<number>;
   countActiveCommunityMemberships(userId: number): Promise<number>;
-  findProfileById(userId: number): Promise<UserProfileDto | null>;
+  findProfileById(userId: number): Promise<UserProfileDto | undefined>;
   findFollowers(userId: number): Promise<UserFollowDto[]>;
   findFollowing(userId: number): Promise<UserFollowDto[]>;
   searchByUsername(

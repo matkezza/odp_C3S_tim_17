@@ -298,8 +298,8 @@ export class PostService implements IPostService {
 
   async getCommunityPosts(
     communityId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
     query: GetCommunityPostsQueryDto,
   ): Promise<Result<PostDto[], PostError>> {
     if (!this.isValidId(communityId)) {
@@ -337,8 +337,8 @@ export class PostService implements IPostService {
 
   async getPostDetails(
     postId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<Result<PostDetailsDto, PostError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(PostError.InvalidPostId);

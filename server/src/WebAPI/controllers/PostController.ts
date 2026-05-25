@@ -291,8 +291,8 @@ export class PostController {
   private async getCommunityPosts(req: Request, res: Response): Promise<void> {
     try {
       const communityId = Number(req.params.communityId);
-      const currentUserId = req.user?.id ?? null;
-      const currentUserRole = req.user?.role ?? null;
+      const currentUserId = req.user?.id ?? undefined;
+      const currentUserRole = req.user?.role ?? undefined;
 
       if (!this.isValidId(communityId)) {
         res.status(400).json({
@@ -331,8 +331,8 @@ export class PostController {
   private async getPostDetails(req: Request, res: Response): Promise<void> {
     try {
       const postId = Number(req.params.id);
-      const currentUserId = req.user?.id ?? null;
-      const currentUserRole = req.user?.role ?? null;
+      const currentUserId = req.user?.id ?? undefined;
+      const currentUserRole = req.user?.role ?? undefined;
 
       if (!this.isValidId(postId)) {
         res.status(400).json({
@@ -489,9 +489,9 @@ export class PostController {
     }
   }
 
-  private getCreatePostDto(body: unknown): CreatePostDto | null {
+  private getCreatePostDto(body: any): CreatePostDto | undefined {
     if (!this.isObject(body)) {
-      return null;
+      return undefined;
     }
 
     return {
@@ -503,9 +503,9 @@ export class PostController {
     };
   }
 
-  private getUpdatePostDto(body: unknown): UpdatePostDto | null {
+  private getUpdatePostDto(body: any): UpdatePostDto | undefined {
     if (!this.isObject(body)) {
-      return null;
+      return undefined;
     }
 
     return {
@@ -530,7 +530,7 @@ export class PostController {
     };
   }
 
-  private parseSortBy(value: unknown): PostSortBy {
+  private parseSortBy(value: any): PostSortBy {
     if (
       value === "createdAt" ||
       value === "title" ||
@@ -543,7 +543,7 @@ export class PostController {
     return "createdAt";
   }
 
-  private parseSortDirection(value: unknown): SortDirection {
+  private parseSortDirection(value: any): SortDirection {
     if (value === "asc" || value === "desc") {
       return value;
     }
@@ -551,15 +551,15 @@ export class PostController {
     return "desc";
   }
 
-  private isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
+  private isObject(value: any): value is Record<string, any> {
+    return typeof value === "object" && value !== undefined;
   }
 
-  private getRequiredString(value: unknown): string {
+  private getRequiredString(value: any): string {
     return typeof value === "string" ? value.trim() : "";
   }
 
-  private getOptionalString(value: unknown): string {
+  private getOptionalString(value: any): string {
     if (typeof value !== "string") {
       return "";
     }
@@ -567,7 +567,7 @@ export class PostController {
     return value.trim();
   }
 
-  private getStringArray(value: unknown): string[] {
+  private getStringArray(value: any): string[] {
     if (!Array.isArray(value)) {
       return [];
     }
@@ -578,7 +578,7 @@ export class PostController {
       .filter((item) => item.length > 0);
   }
 
-  private getPositiveNumber(value: unknown): number {
+  private getPositiveNumber(value: any): number {
     const numberValue = Number(value);
 
     if (!Number.isInteger(numberValue) || numberValue <= 0) {
@@ -611,7 +611,7 @@ export class PostController {
     }
   }
 
-  private getOffset(value: unknown): number {
+  private getOffset(value: any): number {
     const offset = Number(value);
 
     if (!Number.isInteger(offset) || offset < 0) {
@@ -621,7 +621,7 @@ export class PostController {
     return offset;
   }
 
-  private getPage(value: unknown): number {
+  private getPage(value: any): number {
     const page = Number(value);
 
     if (!Number.isInteger(page) || page <= 0) {
@@ -631,7 +631,7 @@ export class PostController {
     return page;
   }
 
-  private getPageSize(value: unknown): number {
+  private getPageSize(value: any): number {
     const pageSize = Number(value);
 
     if (!Number.isInteger(pageSize) || pageSize <= 0) {

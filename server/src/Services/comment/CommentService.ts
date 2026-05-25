@@ -26,8 +26,8 @@ export class CommentService implements ICommentService {
 
   async getPostComments(
     postId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<Result<PostCommentDto[], CommentError>> {
     const postValidation = await this.validatePostAccess(
       postId,
@@ -60,7 +60,7 @@ export class CommentService implements ICommentService {
     authorId: number,
     currentUserRole: UserRole,
     content: string,
-    parentId: number | null,
+    parentId: number | undefined,
   ): Promise<Result<number, CommentError>> {
     const postValidation = await this.validatePostAccess(
       postId,
@@ -78,7 +78,7 @@ export class CommentService implements ICommentService {
       return Result.fail(CommentError.InvalidCommentContent);
     }
 
-    if (parentId !== null) {
+    if (parentId !== undefined) {
       if (!this.isValidId(parentId)) {
         return Result.fail(CommentError.InvalidParentComment);
       }
@@ -89,7 +89,7 @@ export class CommentService implements ICommentService {
         parentComment.id === 0 ||
         parentComment.postId !== postId ||
         parentComment.isDeleted ||
-        parentComment.parentId !== null
+        parentComment.parentId !== undefined
       ) {
         return Result.fail(CommentError.InvalidParentComment);
       }
@@ -108,7 +108,7 @@ export class CommentService implements ICommentService {
 
     const auditCreated = await this.auditRepo.createLog(
       authorId,
-      parentId === null ? "CREATE_COMMENT" : "CREATE_COMMENT_REPLY",
+      parentId === undefined ? "CREATE_COMMENT" : "CREATE_COMMENT_REPLY",
       "comment",
       commentId,
     );
@@ -381,8 +381,8 @@ export class CommentService implements ICommentService {
 
   private async validatePostAccess(
     postId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<Result<PostDetailsWithAccessDto, CommentError>> {
     if (!this.isValidId(postId)) {
       return Result.fail(CommentError.InvalidPostId);
@@ -410,8 +410,8 @@ export class CommentService implements ICommentService {
 
   private async canModerateContent(
     communityId: number,
-    currentUserId: number | null,
-    currentUserRole: UserRole | null,
+    currentUserId: number | undefined,
+    currentUserRole: UserRole | undefined,
   ): Promise<boolean> {
     if (currentUserRole === UserRole.ADMIN) {
       return true;

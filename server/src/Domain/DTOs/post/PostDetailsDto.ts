@@ -9,7 +9,7 @@ export interface PostCommentDto {
   authorId: number;
   authorUsername: string;
   content: string;
-  parentId: number | null;
+  parentId: number | undefined;
   isDeleted: boolean;
   isProblematic: boolean;
   likeCount: number;
@@ -25,7 +25,7 @@ export interface CommentAccessDto {
   id: number;
   postId: number;
   authorId: number;
-  parentId: number | null;
+  parentId: number | undefined;
   isDeleted: boolean;
   isProblematic: boolean;
 }
@@ -38,7 +38,7 @@ export interface PostDetailsDto {
   authorUsername: string;
   title: string;
   content: string;
-  mediaUrl: string | null;
+  mediaUrl: string | undefined;
   createdAt: Date;
   updatedAt: Date;
   likeCount: number;
@@ -52,5 +52,5 @@ export interface PostDetailsDto {
 
 export interface PostDetailsWithAccessDto extends PostDetailsDto {
   communityType: "public" | "private";
-  currentMemberStatus: "active" | "pending" | "banned" | null;
+  currentMemberStatus: "active" | "pending" | "banned" | undefined;
 }

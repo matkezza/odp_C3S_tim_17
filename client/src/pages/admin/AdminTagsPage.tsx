@@ -15,7 +15,7 @@ export default function AdminTagsPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | undefined>(undefined);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -111,7 +111,7 @@ export default function AdminTagsPage() {
       setTags(previousTags);
       setError("Failed to delete tag");
     } finally {
-      setDeletingId(null);
+      setDeletingId(undefined);
     }
   };
 

@@ -14,7 +14,7 @@ export interface ICommentRepository {
     postId: number,
     authorId: number,
     content: string,
-    parentId: number | null,
+    parentId: number | undefined,
   ): Promise<number>;
 
   findCommentById(commentId: number): Promise<CommentAccessDto>;

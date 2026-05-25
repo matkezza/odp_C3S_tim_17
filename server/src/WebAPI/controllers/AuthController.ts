@@ -220,12 +220,14 @@ export class AuthController {
     id: number;
     username: string;
     role: string;
+    profilePicture?: string;
   }): string {
     return Jwt.sign(
       {
         id: user.id,
         username: user.username,
         role: user.role,
+        profilePicture: user.profilePicture ?? "",
       },
       process.env.JWT_SECRET ?? "",
       {

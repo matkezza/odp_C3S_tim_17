@@ -308,12 +308,12 @@ export class PostRepository implements IPostRepository {
       communityId: 0,
       communityName: "",
       communityType: "public",
-      currentMemberStatus: null,
+      currentMemberStatus: undefined,
       authorId: 0,
       authorUsername: "",
       title: "",
       content: "",
-      mediaUrl: null,
+      mediaUrl: undefined,
       createdAt: new Date(0),
       updatedAt: new Date(0),
       likeCount: 0,
@@ -334,7 +334,7 @@ export class PostRepository implements IPostRepository {
       row.author_username ?? "",
       row.title,
       row.content,
-      row.media_url ?? null,
+      row.media_url ?? undefined,
       this.parseTags(row.tags),
       Number(row.like_count ?? 0),
       Number(row.comment_count ?? 0),
@@ -364,7 +364,7 @@ export class PostRepository implements IPostRepository {
           authorId,
           data.title,
           data.content,
-          data.mediaUrl || null,
+          data.mediaUrl || "",
         ],
       );
 
@@ -683,12 +683,12 @@ export class PostRepository implements IPostRepository {
         communityId: Number(row.community_id),
         communityName: row.community_name,
         communityType: row.community_type,
-        currentMemberStatus: row.current_member_status ?? null,
+        currentMemberStatus: row.current_member_status ?? undefined,
         authorId: Number(row.author_id),
         authorUsername: row.author_username ?? "",
         title: row.title,
         content: row.content,
-        mediaUrl: row.media_url ?? null,
+        mediaUrl: row.media_url ?? undefined,
         createdAt: new Date(row.created_at),
         updatedAt: new Date(row.updated_at),
         likeCount,
@@ -726,7 +726,7 @@ export class PostRepository implements IPostRepository {
             updated_at = NOW()
         WHERE id = ?
         `,
-        [data.title, data.content, data.mediaUrl || null, postId],
+        [data.title, data.content, data.mediaUrl || "", postId],
       );
 
       if (postResult.affectedRows === 0) {
@@ -781,23 +781,33 @@ export class PostRepository implements IPostRepository {
     postId: number,
     authorId: number,
     content: string,
-    parentId: number | null,
+    parentId: number | undefined,
   ): Promise<number> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return 0;
     }
 
     try {
-      const [result] = await db.conn.execute<ResultSetHeader>(
-        `
-        INSERT INTO comments
-        (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
-        VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
-        `,
-        [postId, authorId, content, parentId],
-      );
+      const hasParent = parentId !== undefined && parentId > 0;
+      const [result] = hasParent
+        ? await db.conn.execute<ResultSetHeader>(
+            `
+            INSERT INTO comments
+            (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
+            VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
+            `,
+            [postId, authorId, content, parentId],
+          )
+        : await db.conn.execute<ResultSetHeader>(
+            `
+            INSERT INTO comments
+            (post_id, author_id, content, is_deleted, is_problematic, created_at)
+            VALUES (?, ?, ?, FALSE, FALSE, NOW())
+            `,
+            [postId, authorId, content],
+          );
 
       return result.insertId;
     } catch (err) {
@@ -825,7 +835,7 @@ export class PostRepository implements IPostRepository {
         FROM comments
         WHERE id = ?
           AND post_id = ?
-          AND parent_id IS NULL
+          AND COALESCE(parent_id, 0) = 0
         LIMIT 1
         `,
         [commentId, postId],
@@ -840,11 +850,11 @@ export class PostRepository implements IPostRepository {
     }
   }
 
-  async findCommentById(commentId: number): Promise<CommentAccessDto | null> {
+  async findCommentById(commentId: number): Promise<CommentAccessDto | undefined> {
     const db = await this.db.getReadConnection();
 
     if (!db) {
-      return null;
+      return undefined;
     }
 
     try {
@@ -865,7 +875,7 @@ export class PostRepository implements IPostRepository {
       );
 
       if (rows.length === 0) {
-        return null;
+        return undefined;
       }
 
       const row = rows[0];
@@ -874,13 +884,13 @@ export class PostRepository implements IPostRepository {
         id: Number(row.id),
         postId: Number(row.post_id),
         authorId: Number(row.author_id),
-        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        parentId: row.parent_id == undefined ? undefined : Number(row.parent_id),
         isDeleted: Boolean(row.is_deleted),
         isProblematic: Boolean(row.is_problematic),
       };
     } catch (err) {
       this.logger.error("PostRepository", "findCommentById failed", err);
-      return null;
+      return undefined;
     } finally {
       db.conn.release();
     }
@@ -1037,7 +1047,7 @@ export class PostRepository implements IPostRepository {
         c.is_problematic,
         c.created_at,
         COUNT(DISTINCT cl.user_id) AS like_count,
-        MAX(CASE WHEN current_like.user_id IS NULL THEN 0 ELSE 1 END) AS is_liked
+        MAX(COALESCE(current_like.user_id > 0, 0)) AS is_liked
       FROM comments c
       INNER JOIN users u
         ON u.id = c.author_id
@@ -1073,7 +1083,7 @@ export class PostRepository implements IPostRepository {
         authorId,
         authorUsername: row.author_username ?? "",
         content: isDeleted ? "[komentar obrisan]" : row.content,
-        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        parentId: row.parent_id == undefined ? undefined : Number(row.parent_id),
         isDeleted,
         isProblematic,
         likeCount: Number(row.like_count ?? 0),
@@ -1098,7 +1108,7 @@ export class PostRepository implements IPostRepository {
     }
 
     for (const comment of comments) {
-      if (comment.parentId === null) {
+      if (comment.parentId === undefined) {
         rootComments.push(comment);
         continue;
       }
@@ -1121,7 +1131,7 @@ export class PostRepository implements IPostRepository {
     }, 0);
   }
 
-  private parseTags(rawTags: unknown): PostTagDto[] {
+  private parseTags(rawTags: any): PostTagDto[] {
     if (typeof rawTags !== "string" || rawTags.trim() === "") {
       return [];
     }
