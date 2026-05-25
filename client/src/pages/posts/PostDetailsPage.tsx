@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
@@ -373,7 +373,7 @@ export default function PostDetailsPage() {
     }
   };
 
-  const loadPost = async () => {
+  const loadPost = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -408,9 +408,9 @@ export default function PostDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [postId]);
 
-  const loadTags = async () => {
+  const loadTags = useCallback(async () => {
     try {
       const response = await tagApi.getAll();
 
@@ -420,27 +420,27 @@ export default function PostDetailsPage() {
     } catch {
       // Tagovi nisu kritični za prikaz posta.
     }
-  };
+  }, []);
 
-useEffect(() => {
-  const timeoutId = window.setTimeout(() => {
-    void loadPost();
-  }, 0);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void loadPost();
+    }, 0);
 
-  return () => {
-    window.clearTimeout(timeoutId);
-  };
-}, [postId]);
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadPost]);
 
-useEffect(() => {
-  const timeoutId = window.setTimeout(() => {
-    void loadTags();
-  }, 0);
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      void loadTags();
+    }, 0);
 
-  return () => {
-    window.clearTimeout(timeoutId);
-  };
-}, []);
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadTags]);
 
   const comments = useMemo(
     () => sortComments(post?.comments ?? [], commentSort),

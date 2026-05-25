@@ -134,7 +134,6 @@ export class AuthController {
       const email = this.getBodyString(req, "_email", "email");
       const password = this.getBodyString(req, "_password", "password");
       const bio = this.getBodyString(req, "_bio", "bio", "biography");
-      const role = this.getBodyString(req, "_role", "role") || "user";
 
       const validation = validateRegister(username, email, password);
 
@@ -170,7 +169,6 @@ export class AuthController {
         email,
         password,
         bio,
-        role,
         profilePicture,
       );
 

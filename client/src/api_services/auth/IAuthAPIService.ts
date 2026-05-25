@@ -12,7 +12,6 @@ export interface IAuthAPIService {
     email: string,
     password: string,
     biography: string,
-    role: string,
     profileImage: File | undefined,
   ): Promise<AuthResponse>;
 }

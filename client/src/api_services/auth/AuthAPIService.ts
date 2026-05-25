@@ -48,7 +48,6 @@ export const authApi: IAuthAPIService = {
     email,
     password,
     biography,
-    role,
     profileImage,
   ) {
     const data = new FormData();
@@ -58,7 +57,6 @@ export const authApi: IAuthAPIService = {
     data.append("_email", email.trim());
     data.append("_password", password);
     data.append("_bio", biography.trim());
-    data.append("_role", role);
 
     if (profileImage) {
       data.append("_profileImage", profileImage);

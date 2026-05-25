@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FocusEvent, FormEvent } from "react";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 import {
@@ -31,20 +32,16 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   const [touched, setTouched] = useState<RegisterTouched>({});
 
   useEffect(() => {
-    if (!profileImage) {
-      setProfilePreviewUrl("");
-      return;
-    }
-
-    const nextPreviewUrl = URL.createObjectURL(profileImage);
-    setProfilePreviewUrl(nextPreviewUrl);
-
-    return () => URL.revokeObjectURL(nextPreviewUrl);
-  }, [profileImage]);
+    return () => {
+      if (profilePreviewUrl) {
+        URL.revokeObjectURL(profilePreviewUrl);
+      }
+    };
+  }, [profilePreviewUrl]);
 
   const set =
     (field: RegisterField) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const rawValue = e.currentTarget.value;
 
       const value =
@@ -68,7 +65,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
 
   const blur =
     (field: RegisterField) =>
-    (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const value = e.currentTarget.value;
 
       setTouched((prev) => ({
@@ -81,7 +78,8 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
         [field]: validateField(field, value),
       }));
     };
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
@@ -110,9 +108,9 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
       form.email,
       form.password,
       form.biography,
-      "user",
       profileImage,
     );
+
     setLoading(false);
 
     if (!res.success || !res.data) {
@@ -125,7 +123,6 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
 
   return (
     <div className="w-full max-w-[min(96vw,1180px)] flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 lg:gap-[clamp(2rem,4vw,4rem)] px-3 py-6 sm:px-6 sm:py-8">
-      {/* LEVA KOLONA / BRANDING */}
       <div className="w-full lg:w-[45%] shrink-0 flex flex-col justify-center items-center lg:items-start text-center lg:text-left rounded-3xl border border-white/10 bg-white/[0.035] px-5 py-6 shadow-2xl shadow-black/20 lg:p-[clamp(1.5rem,4vw,3.5rem)]">
         <div className="w-11 h-11 sm:w-12 sm:h-12 lg:w-[clamp(4rem,6vw,5.5rem)] lg:h-[clamp(4rem,6vw,5.5rem)] rounded-2xl lg:rounded-3xl bg-white/8 border border-white/12 flex items-center justify-center mb-2 lg:mb-8">
           <span className="text-white/70 text-xl lg:text-[clamp(1.8rem,3vw,2.8rem)]">
@@ -171,7 +168,6 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
         </div>
       </div>
 
-      {/* DESNA KOLONA / FORMA */}
       <div className="w-full lg:w-[55%] flex-1 min-h-0 flex items-center justify-center">
         <div className="w-full max-w-md rounded-3xl border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-7">
           <div className="text-center mb-7">
@@ -248,8 +244,10 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
                 onChange={(e) => {
                   const file = e.currentTarget.files?.[0] ?? undefined;
                   const imageError = validateProfileImage(file);
+                  const nextPreviewUrl = file ? URL.createObjectURL(file) : "";
 
                   setProfileImage(file);
+                  setProfilePreviewUrl(nextPreviewUrl);
                   setFileName(file ? file.name : "No image selected");
 
                   setTouched((prev) => ({
@@ -316,7 +314,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 rounded-xl bg-white py-3 text-sm font-semibold text-black shadow-lg shadow-white/10 transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-2 cursor-pointer rounded-xl bg-white py-3 text-sm font-semibold text-black shadow-lg shadow-white/10 transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Creating account…" : "Create account"}
             </button>
@@ -326,7 +324,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
             Already have an account?{" "}
             <a
               href="/login"
-              className="text-white/60 transition-colors hover:text-white"
+              className="cursor-pointer text-white/60 transition-colors hover:text-white"
             >
               Sign in
             </a>

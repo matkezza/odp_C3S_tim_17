@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Empty,
   ErrorBox,
@@ -35,7 +35,7 @@ export default function AdminTagsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadTags = async () => {
+  const loadTags = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -53,11 +53,17 @@ export default function AdminTagsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    void loadTags();
-  }, []);
+    const timeoutId = window.setTimeout(() => {
+      void loadTags();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [loadTags]);
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
