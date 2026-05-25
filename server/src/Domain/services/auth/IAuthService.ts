@@ -9,7 +9,6 @@ export interface IAuthService {
     email: string,
     password: string,
     bio: string,
-    role: string,
     profilePicture: string,
   ): Promise<AuthUserDto>;
 }

@@ -39,7 +39,6 @@ export class AuthService implements IAuthService {
     email: string,
     password: string,
     bio: string,
-    role: string,
     profilePicture: string,
   ): Promise<AuthUserDto> {
     const normalizedUsername = username.trim();
@@ -72,13 +71,11 @@ export class AuthService implements IAuthService {
       return new AuthUserDto();
     }
 
-    const userRole = role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER;
-
     const created = await this.userRepo.createRegisteredUser({
       username: normalizedUsername,
       fullName: normalizedFullName,
       email: normalizedEmail,
-      role: userRole,
+      role: UserRole.USER,
       passwordHash: hash,
       bio: normalizedBio,
       profilePicture,
