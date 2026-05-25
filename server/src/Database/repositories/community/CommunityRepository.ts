@@ -46,6 +46,9 @@ export class CommunityRepository implements ICommunityRepository {
       row.role,
       row.status,
       new Date(row.joined_at),
+      String(row.username ?? ""),
+      String(row.fullName ?? row.full_name ?? ""),
+      String(row.profilePicture ?? row.profile_picture ?? ""),
     );
   }
 
@@ -80,10 +83,10 @@ export class CommunityRepository implements ICommunityRepository {
           ` VALUES (?, ?, ?, ?, ?)`,
         [
           data.name,
-          data.description || null,
+          data.description || "",
           data.type,
-          data.avatarPicture || null,
-          data.rules || null,
+          data.avatarPicture || "",
+          data.rules || "",
         ],
       );
 
@@ -213,10 +216,10 @@ export class CommunityRepository implements ICommunityRepository {
             `,
         [
           data.name,
-          data.description,
-          data.rules,
+          data.description ?? "",
+          data.rules ?? "",
           data.type,
-          data.avatarPicture,
+          data.avatarPicture ?? "",
           communityId,
         ],
       );
@@ -406,10 +409,20 @@ export class CommunityRepository implements ICommunityRepository {
     try {
       const [rows] = await db.conn.execute<RowDataPacket[]>(
         `
-            SELECT *
-            FROM community_members
-            WHERE community_id = ?
-            ORDER BY joined_at DESC
+            SELECT
+              cm.community_id,
+              cm.user_id,
+              cm.role,
+              cm.status,
+              cm.joined_at,
+              u.username,
+              u.fullName,
+              u.profilePicture
+            FROM community_members cm
+            INNER JOIN users u
+              ON u.id = cm.user_id
+            WHERE cm.community_id = ?
+            ORDER BY cm.joined_at DESC
             `,
         [communityId],
       );

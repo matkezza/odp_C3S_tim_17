@@ -18,7 +18,7 @@ export class CommentRepository implements ICommentRepository {
       id: 0,
       postId: 0,
       authorId: 0,
-      parentId: null,
+      parentId: undefined,
       isDeleted: false,
       isProblematic: false,
     };
@@ -49,7 +49,7 @@ export class CommentRepository implements ICommentRepository {
           c.is_problematic,
           c.created_at,
           COUNT(DISTINCT cl.user_id) AS like_count,
-          MAX(CASE WHEN current_like.user_id IS NULL THEN 0 ELSE 1 END) AS is_liked
+          MAX(COALESCE(current_like.user_id > 0, 0)) AS is_liked
         FROM comments c
         INNER JOIN users u
           ON u.id = c.author_id
@@ -86,7 +86,7 @@ export class CommentRepository implements ICommentRepository {
           authorId,
           authorUsername: row.author_username ?? "",
           content: isDeleted ? "[komentar obrisan]" : row.content,
-          parentId: row.parent_id === null ? null : Number(row.parent_id),
+          parentId: row.parent_id == undefined ? undefined : Number(row.parent_id),
           isDeleted,
           isProblematic,
           likeCount: Number(row.like_count ?? 0),
@@ -112,7 +112,7 @@ export class CommentRepository implements ICommentRepository {
     postId: number,
     authorId: number,
     content: string,
-    parentId: number | null,
+    parentId: number | undefined,
   ): Promise<number> {
     const db = await this.db.getWriteConnection();
 
@@ -121,14 +121,24 @@ export class CommentRepository implements ICommentRepository {
     }
 
     try {
-      const [result] = await db.conn.execute<ResultSetHeader>(
-        `
-        INSERT INTO comments
-        (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
-        VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
-        `,
-        [postId, authorId, content, parentId],
-      );
+      const hasParent = parentId !== undefined && parentId > 0;
+      const [result] = hasParent
+        ? await db.conn.execute<ResultSetHeader>(
+            `
+            INSERT INTO comments
+            (post_id, author_id, content, parent_id, is_deleted, is_problematic, created_at)
+            VALUES (?, ?, ?, ?, FALSE, FALSE, NOW())
+            `,
+            [postId, authorId, content, parentId],
+          )
+        : await db.conn.execute<ResultSetHeader>(
+            `
+            INSERT INTO comments
+            (post_id, author_id, content, is_deleted, is_problematic, created_at)
+            VALUES (?, ?, ?, FALSE, FALSE, NOW())
+            `,
+            [postId, authorId, content],
+          );
 
       return result.insertId;
     } catch (err) {
@@ -173,7 +183,7 @@ export class CommentRepository implements ICommentRepository {
         id: Number(row.id),
         postId: Number(row.post_id),
         authorId: Number(row.author_id),
-        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        parentId: row.parent_id == undefined ? undefined : Number(row.parent_id),
         isDeleted: Boolean(row.is_deleted),
         isProblematic: Boolean(row.is_problematic),
       };
@@ -371,7 +381,7 @@ export class CommentRepository implements ICommentRepository {
     }
 
     for (const comment of comments) {
-      if (comment.parentId === null) {
+      if (comment.parentId === undefined) {
         rootComments.push(comment);
         continue;
       }

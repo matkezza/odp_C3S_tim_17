@@ -54,7 +54,7 @@ function UserCard({
 }: {
   user: UserFollowDto;
   canRemoveFollower: boolean;
-  removingFollowerId: number | null;
+  removingFollowerId: number | undefined;
   onRemoveFollower: (followerId: number) => void;
 }) {
   return (
@@ -119,8 +119,8 @@ export default function UserConnectionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [removingFollowerId, setRemovingFollowerId] = useState<number | null>(
-    null,
+  const [removingFollowerId, setRemovingFollowerId] = useState<number | undefined>(
+    undefined,
   );
 
   useEffect(() => {
@@ -206,7 +206,7 @@ export default function UserConnectionsPage() {
     } catch {
       setError("Failed to remove follower.");
     } finally {
-      setRemovingFollowerId(null);
+      setRemovingFollowerId(undefined);
     }
   };
 

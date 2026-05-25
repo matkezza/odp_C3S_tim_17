@@ -1,12 +1,12 @@
 export class AuditLogDto {
   public constructor(
     public id: number,
-    public userId: number | null,
-    public username: string | null,
+    public userId: number | undefined,
+    public username: string | undefined,
     public action: string,
-    public entityType: string | null,
-    public entityId: number | null,
-    public metadata: unknown | null,
+    public entityType: string | undefined,
+    public entityId: number | undefined,
+    public metadata: any | undefined,
     public createdAt: Date,
   ) {}
 }

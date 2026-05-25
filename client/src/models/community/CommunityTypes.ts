@@ -18,11 +18,14 @@ export interface CommunityMemberDto {
   role: CommunityRole;
   status: CommunityStatus;
   joinedAt: string;
+  username: string;
+  fullName: string;
+  profilePicture: string;
 }
 
 export interface CommunityDetailsDto {
   community: CommunityDto;
   members: CommunityMemberDto[];
-  membership: CommunityMemberDto | null;
+  membership: CommunityMemberDto | undefined;
   isModerator: boolean;
 }

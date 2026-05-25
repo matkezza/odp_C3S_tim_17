@@ -13,13 +13,21 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 type PostSortBy = "createdAt" | "title" | "likes" | "comments";
 type PostSortDirection = "asc" | "desc";
 
+function getMemberDisplayName(member: CommunityMemberDto): string {
+  return member.fullName || member.username || `User #${member.userId}`;
+}
+
+function getMemberHandle(member: CommunityMemberDto): string {
+  return member.username ? `@${member.username}` : `User #${member.userId}`;
+}
+
 export default function CommunityDetailsPage() {
   const { id } = useParams();
   const communityId = Number(id);
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
 
-  const [details, setDetails] = useState<CommunityDetailsDto | null>(null);
+  const [details, setDetails] = useState<CommunityDetailsDto | undefined>(undefined);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -294,6 +302,7 @@ export default function CommunityDetailsPage() {
   const isPending = membership?.status === "pending";
   const isNotMember =
     !membership || membership.communityId === 0 || membership.userId === 0;
+  const canShowJoin = isNotMember && !isModerator && !isAdmin;
 
   const pendingMembers = members.filter(
     (member) => member.status === "pending",
@@ -321,7 +330,7 @@ export default function CommunityDetailsPage() {
             </div>
 
             <div>
-              {isNotMember && isAuthenticated && (
+              {canShowJoin && isAuthenticated && (
                 <button
                   onClick={handleJoin}
                   className="rounded-xl bg-white text-black px-4 py-2 text-sm font-medium"
@@ -330,7 +339,7 @@ export default function CommunityDetailsPage() {
                 </button>
               )}
 
-              {isNotMember && !isAuthenticated && (
+              {canShowJoin && !isAuthenticated && (
                 <Link
                   to="/login"
                   className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium text-white/60 transition hover:bg-white/5"
@@ -690,10 +699,10 @@ export default function CommunityDetailsPage() {
                   className="flex items-center justify-between rounded-xl border border-white/10 p-4"
                 >
                   <div>
-                    <p className="text-sm text-white">User #{member.userId}</p>
+                    <p className="text-sm text-white">{getMemberDisplayName(member)}</p>
 
                     <p className="text-xs text-white/30">
-                      Status: {member.status}
+                      {getMemberHandle(member)} · Status: {member.status}
                     </p>
                   </div>
 
@@ -741,11 +750,11 @@ export default function CommunityDetailsPage() {
                   >
                     <div>
                       <p className="text-sm text-white/70">
-                        User #{member.userId} — {member.role}
+                        {getMemberDisplayName(member)} — {member.role}
                       </p>
 
                       <p className="text-xs text-white/30">
-                        Status: {member.status}
+                        {getMemberHandle(member)} · Status: {member.status}
                       </p>
                     </div>
 

@@ -4,7 +4,7 @@ import {getWriteConnection} from "../../Database/connection/DbConnectionPool";
 interface AuditData{
     userId?: number;
     action: string;
-    metadata?: Record<string, unknown>;
+    metadata?: Record<string, any>;
 }
 
 
@@ -19,7 +19,7 @@ export const logAudit= async ({userId,action,metadata}:AuditData): Promise<void>
         const {conn} = db;
         //neki bezveze komentar
         await conn.execute(`INSERT INTO audits(user_id,action,metadata,created_at) VALUES(?,?,?,NOW())`,
-            [userId||null, action, metadata?JSON.stringify(metadata):null,]
+            [userId || 0, action, metadata ? JSON.stringify(metadata) : ""]
         );
         conn.release();
         

@@ -11,7 +11,7 @@ const allowedMimeTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif"];
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, uploadDirectory);
+    cb(undefined as never, uploadDirectory);
   },
 
   filename: function (req, file, cb) {
@@ -23,7 +23,7 @@ const storage = multer.diskStorage({
 
     const uniqueFileName = `${file.fieldname}-${safeBaseName}-${Date.now()}${extension}`;
 
-    cb(null, uniqueFileName);
+    cb(undefined as never, uniqueFileName);
   },
 });
 
@@ -37,7 +37,7 @@ function fileFilter(
     return;
   }
 
-  cb(null, true);
+  cb(undefined as never, true);
 }
 
 export const uploadProfileImage = multer({

@@ -332,7 +332,7 @@ export default function PostDetailsPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
-  const [post, setPost] = useState<PostDetailsDto | null>(null);
+  const [post, setPost] = useState<PostDetailsDto | undefined>(undefined);
   const [commentText, setCommentText] = useState("");
   const [commentSort, setCommentSort] = useState<CommentSort>("newest");
   const [loading, setLoading] = useState(true);
@@ -493,7 +493,7 @@ useEffect(() => {
 
     try {
       setError("");
-      const response = await commentApi.add(post.id, trimmedComment, null);
+      const response = await commentApi.add(post.id, trimmedComment);
 
       if (!response.success) {
         setError(response.message ?? "Failed to add comment");

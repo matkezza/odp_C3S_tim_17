@@ -154,7 +154,7 @@ export class UserService implements IUserService {
   }
 
   async getUserProfile(
-    currentUserId: number | null,
+    currentUserId: number | undefined,
     targetUserId: number,
   ): Promise<Result<UserProfileDto, UserError>> {
     if (!this.isValidId(targetUserId)) {

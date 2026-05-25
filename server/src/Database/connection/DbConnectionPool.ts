@@ -96,7 +96,7 @@ export class DbManager {
   private readonly slaves: NodeInfo[];
   private activeWriter: NodeInfo;
   private slaveRrIndex: number = 0;
-  private healthTimer: NodeJS.Timeout | null = null;
+  private healthTimer: NodeJS.Timeout | undefined = undefined;
   private isFailoverInProgress: boolean = false;
 
   public constructor(private readonly logger: ILoggerService) {
@@ -145,7 +145,7 @@ export class DbManager {
 
   private async checkNode(info: NodeInfo): Promise<void> {
     const start = Date.now();
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
     try {
       conn = await info.pool.getConnection();
       await conn.query("SELECT 1");
@@ -163,7 +163,7 @@ export class DbManager {
   }
 
   private async setReadOnly(info: NodeInfo, readOnly: boolean): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await info.pool.getConnection();
@@ -194,7 +194,7 @@ export class DbManager {
   }
 
   private async ensureReplicationUserOnSource(source: NodeInfo): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await source.pool.getConnection();
@@ -216,7 +216,7 @@ export class DbManager {
   }
 
   private async getBinaryLogPosition(source: NodeInfo): Promise<BinaryLogPosition> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await source.pool.getConnection();
@@ -241,7 +241,7 @@ export class DbManager {
   }
 
   private async stopReplicaIfRunning(info: NodeInfo): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await info.pool.getConnection();
@@ -261,7 +261,7 @@ export class DbManager {
   }
 
   private async resetReplicaMetadataIfPresent(info: NodeInfo): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await info.pool.getConnection();
@@ -303,7 +303,7 @@ export class DbManager {
     source: NodeInfo,
     sourcePosition: BinaryLogPosition,
   ): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await replica.pool.getConnection();
@@ -419,33 +419,44 @@ export class DbManager {
     );
   }
 
-  private getAutomaticFailoverCandidate(): NodeInfo | null {
+  private getAutomaticFailoverCandidate(): NodeInfo | undefined {
     return (
       this.getAllNodeInfos().find(
         (node) =>
           node.name !== this.activeWriter.name &&
           node.node.status !== NodeStatus.OFFLINE,
-      ) ?? null
+      ) ?? undefined
     );
   }
 
   private async createSystemAuditLog(
     action: string,
     entityType: string,
-    entityId: number | null,
+    entityId: number | undefined,
   ): Promise<void> {
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await this.activeWriter.pool.getConnection();
-      await conn.execute(
-        `
-        INSERT INTO audit_logs
-        (user_id, action, entity_type, entity_id, created_at)
-        VALUES (NULL, ?, ?, ?, NOW())
-        `,
-        [action, entityType, entityId],
-      );
+      if (entityId !== undefined) {
+        await conn.execute(
+          `
+          INSERT INTO audit_logs
+          (action, entity_type, entity_id, created_at)
+          VALUES (?, ?, ?, NOW())
+          `,
+          [action, entityType, entityId],
+        );
+      } else {
+        await conn.execute(
+          `
+          INSERT INTO audit_logs
+          (action, entity_type, created_at)
+          VALUES (?, ?, NOW())
+          `,
+          [action, entityType],
+        );
+      }
     } catch (err) {
       this.logger.warn(
         "DB",
@@ -498,7 +509,7 @@ export class DbManager {
       await this.createSystemAuditLog(
         "AUTO_FAILOVER",
         "db_node",
-        null,
+        undefined,
       );
 
       return true;
@@ -584,7 +595,7 @@ export class DbManager {
   public async getWriteConnection(): Promise<{
     conn: PoolConnection;
     nodeName: string;
-  } | null> {
+  } | undefined> {
     if (this.activeWriter.node.status === NodeStatus.OFFLINE) {
       const recovered = await this.ensureActiveWriterAvailable(
         "write connection requested while active writer is offline",
@@ -595,7 +606,7 @@ export class DbManager {
           "DB",
           `${this.activeWriter.name} is OFFLINE — write not possible`,
         );
-        return null;
+        return undefined;
       }
     }
 
@@ -619,7 +630,7 @@ export class DbManager {
       );
 
       if (!recovered || this.activeWriter.name === writer.name) {
-        return null;
+        return undefined;
       }
 
       try {
@@ -634,7 +645,7 @@ export class DbManager {
           `Failed to connect to promoted writer ${this.activeWriter.name}`,
           fallbackErr,
         );
-        return null;
+        return undefined;
       }
     }
   }
@@ -643,7 +654,7 @@ export class DbManager {
   public async getReadConnection(): Promise<{
     conn: PoolConnection;
     nodeName: string;
-  } | null> {
+  } | undefined> {
     const candidates = this.getReadCandidates();
     const n = candidates.length;
 
@@ -682,7 +693,7 @@ export class DbManager {
         `Failed to connect to active writer ${this.activeWriter.name} for fallback read`,
         err,
       );
-      return null;
+      return undefined;
     }
   }
 
@@ -737,10 +748,10 @@ class SimpleLogger implements ILoggerService {
   warn(context: string, message: string) {
     console.warn(`[WARN] ${context}: ${message}`);
   }
-  error(context: string, message: string, err?: unknown) {
+  error(context: string, message: string, err?: any) {
     console.error(`[ERROR] ${context}: ${message}`, err);
   }
-  debug(context: string, message: string, err?: unknown) {
+  debug(context: string, message: string, err?: any) {
     console.debug(`[DEBUG] ${context}: ${message}`);
   }
 }

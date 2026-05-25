@@ -70,15 +70,15 @@ function UserSearchAvatar({ user }: { user: UserFollowDto }) {
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(undefined as never);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<UserFollowDto[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchMessage, setSearchMessage] = useState("");
-  const [pendingFollowUserId, setPendingFollowUserId] = useState<number | null>(
-    null,
+  const [pendingFollowUserId, setPendingFollowUserId] = useState<number | undefined>(
+    undefined,
   );
 
   const isAdmin = user?.role === "admin";
@@ -196,7 +196,7 @@ export function Layout({ children }: { children: ReactNode }) {
     if (
       !isAuthenticated ||
       user?.id === resultUser.id ||
-      pendingFollowUserId !== null
+      pendingFollowUserId !== undefined
     ) {
       return;
     }
@@ -223,7 +223,7 @@ export function Layout({ children }: { children: ReactNode }) {
       setSearchMessage(response.message ?? "Follow action failed.");
     }
 
-    setPendingFollowUserId(null);
+    setPendingFollowUserId(undefined);
   };
 
   return (
@@ -258,11 +258,11 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <div>
             <p className="text-sm font-semibold tracking-tight text-white">
-              {isAdmin ? "PulseNet Admin" : "PulseNet"}
+              {user?.username ?? "PulseNet"}
             </p>
 
             <p className="text-[10px] uppercase tracking-widest text-white/35">
-              {user?.role ?? "guest"}
+              {isAuthenticated ? user?.role : "guest"}
             </p>
           </div>
         </div>
@@ -303,11 +303,22 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="border-t border-white/10 px-4 py-4">
           {isAuthenticated ? (
             <>
-              <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/8">
-                  <span className="text-xs font-medium text-white/60">
-                    {user?.username?.[0]?.toUpperCase()}
-                  </span>
+              <Link
+                to={`/users/${user?.id}`}
+                className="mb-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:bg-white/[0.07]"
+              >
+                <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/8">
+                  {getAvatarUrl(user?.profilePicture ?? "") ? (
+                    <img
+                      src={getAvatarUrl(user?.profilePicture ?? "")}
+                      alt={user?.username ?? "profile"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xs font-medium text-white/60">
+                      {user?.username?.[0]?.toUpperCase()}
+                    </span>
+                  )}
                 </div>
 
                 <div className="min-w-0">
@@ -315,10 +326,10 @@ export function Layout({ children }: { children: ReactNode }) {
                     {user?.username}
                   </p>
                   <p className="truncate text-[10px] uppercase tracking-wider text-white/30">
-                    {user?.role}
+                    {user?.role} profile
                   </p>
                 </div>
-              </div>
+              </Link>
 
               <button
                 type="button"

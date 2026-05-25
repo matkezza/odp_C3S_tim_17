@@ -9,7 +9,7 @@ export interface PostCommentDto {
   authorId: number;
   authorUsername: string;
   content: string;
-  parentId: number | null;
+  parentId: number | undefined;
   isDeleted: boolean;
   likeCount: number;
   isLiked: boolean;
@@ -29,7 +29,7 @@ export interface PostDetailsDto {
   authorUsername: string;
   title: string;
   content: string;
-  mediaUrl: string | null;
+  mediaUrl: string | undefined;
   createdAt: string;
   updatedAt: string;
   likeCount: number;
@@ -48,7 +48,7 @@ export interface PostDto {
   authorUsername: string;
   title: string;
   content: string;
-  mediaUrl: string | null;
+  mediaUrl: string | undefined;
   tags: PostTagDto[];
   likeCount: number;
   commentCount: number;

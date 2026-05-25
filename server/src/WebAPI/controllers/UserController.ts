@@ -346,7 +346,7 @@ export class UserController {
   }
 
   private async getUserProfile(req: Request, res: Response): Promise<void> {
-    const currentUserId = req.user?.id ?? null;
+    const currentUserId = req.user?.id ?? undefined;
     const targetUserId = Number(req.params.id);
 
     if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
@@ -550,7 +550,7 @@ export class UserController {
     return this.router;
   }
 
-  private getQueryString(value: unknown): string {
+  private getQueryString(value: any): string {
     return typeof value === "string" ? value.trim() : "";
   }
 

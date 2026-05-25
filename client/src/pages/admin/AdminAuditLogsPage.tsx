@@ -19,7 +19,7 @@ export default function AdminAuditLogsPage() {
 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
-  const [selectedMetadata, setSelectedMetadata] = useState<unknown | null>(null);
+  const [selectedMetadata, setSelectedMetadata] = useState<any | undefined>(undefined);
 
   async function loadAuditLogs(currentFilters: AuditLogFilters = filters) {
     try {
@@ -112,13 +112,13 @@ export default function AdminAuditLogsPage() {
     return new Date(value).toLocaleString();
   }
 
-  function formatMetadata(metadata: unknown) {
+  function formatMetadata(metadata: any) {
     if (!metadata) {
       return "No metadata.";
     }
 
     try {
-      return JSON.stringify(metadata, null, 2);
+      return JSON.stringify(metadata, undefined, 2);
     } catch {
       return String(metadata);
     }
@@ -265,7 +265,7 @@ export default function AdminAuditLogsPage() {
         )}
       </section>
 
-      {selectedMetadata !== null && (
+      {selectedMetadata !== undefined && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0b0b0f] p-5 shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-4">
@@ -275,7 +275,7 @@ export default function AdminAuditLogsPage() {
 
               <button
                 type="button"
-                onClick={() => setSelectedMetadata(null)}
+                onClick={() => setSelectedMetadata(undefined)}
                 className="rounded-xl border border-white/10 px-3 py-1 text-sm text-white/60 hover:text-white transition-colors"
               >
                 Close

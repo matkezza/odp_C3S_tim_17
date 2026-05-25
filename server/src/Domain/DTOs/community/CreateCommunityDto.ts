@@ -2,8 +2,8 @@ import { CommunityType } from "../../enums/CommunityType";
 
 export interface CreateCommunityDto {
   name: string;
-  description: string | null;
+  description: string | undefined;
   type: CommunityType;
-  avatarPicture: string | null;
-  rules: string | null;
+  avatarPicture: string | undefined;
+  rules: string | undefined;
 }

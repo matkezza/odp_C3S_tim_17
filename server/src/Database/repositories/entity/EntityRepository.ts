@@ -18,15 +18,15 @@ export class EntityRepository implements IEntityRepository {
     return new EntityDto(r.id, r.userId, r.status as EntityStatus, new Date(r.createdAt));
   }
 
-  async findById(id: number): Promise<EntityDto | null> {
+  async findById(id: number): Promise<EntityDto | undefined> {
     const res = await this.db.getReadConnection();
-    if (!res) return null;
+    if (!res) return undefined;
     try {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM entities WHERE id = ?`, [id]);
-      return rows.length > 0 ? this.map(rows[0]) : null;
+      return rows.length > 0 ? this.map(rows[0]) : undefined;
     } catch (err) {
       this.logger.error("EntityRepository", "findById failed", err);
-      return null;
+      return undefined;
     } finally { res.conn.release(); }
   }
 

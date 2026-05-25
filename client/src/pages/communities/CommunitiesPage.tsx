@@ -11,7 +11,7 @@ export default function CommunitiesPage() {
   const { isAuthenticated } = useAuth();
 
   const deletedCommunityId = (
-    location.state as { deletedCommunityId?: number } | null
+    location.state as { deletedCommunityId?: number } | undefined
   )?.deletedCommunityId;
 
   const loadCommunities = useCallback(async () => {

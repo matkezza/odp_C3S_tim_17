@@ -23,14 +23,14 @@ const normalizeNodeStatus = (status: string) => {
 export default function AdminDashboard() {
   const { user } = useAuth();
 
-  const [clusterState, setClusterState] = useState<DbClusterState | null>(null);
+  const [clusterState, setClusterState] = useState<DbClusterState | undefined>(undefined);
   const [selectedNode, setSelectedNode] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isFailoverLoading, setIsFailoverLoading] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | undefined>(undefined);
 
   const failoverCandidates = useMemo(() => {
     if (!clusterState) {

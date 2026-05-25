@@ -50,11 +50,11 @@ export class TagRepository implements ITagRepository {
     }
   }
 
-  async create(name: string): Promise<TagDto | null> {
+  async create(name: string): Promise<TagDto | undefined> {
     const db = await this.db.getWriteConnection();
 
     if (!db) {
-      return null;
+      return undefined;
     }
 
     try {
@@ -67,13 +67,13 @@ export class TagRepository implements ITagRepository {
       );
 
       if (result.insertId === 0) {
-        return null;
+        return undefined;
       }
 
       return new TagDto(result.insertId, name);
     } catch (error) {
       this.logger.error("TagRepository", "create failed", error);
-      return null;
+      return undefined;
     } finally {
       db.conn.release();
     }

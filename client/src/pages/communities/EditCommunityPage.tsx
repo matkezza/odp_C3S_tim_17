@@ -10,8 +10,8 @@ export default function EditCommunityPage() {
   const communityId = Number(id);
   const navigate = useNavigate();
 
-  const [initialData, setInitialData] = useState<CommunityFormData | null>(
-    null,
+  const [initialData, setInitialData] = useState<CommunityFormData | undefined>(
+    undefined,
   );
   const [loading, setLoading] = useState(true);
 

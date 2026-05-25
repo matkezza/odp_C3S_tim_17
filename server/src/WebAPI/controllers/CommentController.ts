@@ -34,8 +34,8 @@ export class CommentController {
   private async getPostComments(req: Request, res: Response): Promise<void> {
     try {
       const postId = Number(req.params.postId);
-      const currentUserId = req.user?.id ?? null;
-      const currentUserRole = req.user?.role ?? null;
+      const currentUserId = req.user?.id ?? undefined;
+      const currentUserRole = req.user?.role ?? undefined;
 
       if (!this.isValidId(postId)) {
         res.status(400).json({
@@ -94,7 +94,7 @@ export class CommentController {
         return;
       }
 
-      if (parentId !== null && !this.isValidId(parentId)) {
+      if (parentId !== undefined && !this.isValidId(parentId)) {
         res.status(400).json({
           success: false,
           message: "Invalid parent comment id",
@@ -325,9 +325,9 @@ export class CommentController {
     }
   }
 
-  private getParentId(value: unknown): number | null {
-    if (value === undefined || value === null || value === "") {
-      return null;
+  private getParentId(value: any): number | undefined {
+    if (value === undefined || value === undefined || value === "") {
+      return undefined;
     }
 
     return Number(value);

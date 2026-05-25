@@ -169,7 +169,7 @@ export const postApi = {
     return response.data;
   },
 
-  async addComment(postId: number, content: string, parentId: number | null) {
+  async addComment(postId: number, content: string, parentId?: number) {
     const response = await axios.post<{
       success: boolean;
       data: {

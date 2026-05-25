@@ -17,10 +17,12 @@ type UserRow = RowDataPacket & {
   username: string;
   email: string;
   role: string;
-  password_hash?: string | null;
-  passwordHash?: string | null;
-  is_active?: number | null;
-  isActive?: number | null;
+  password_hash?: string | undefined;
+  passwordHash?: string | undefined;
+  is_active?: number | undefined;
+  isActive?: number | undefined;
+  profilePicture?: string | undefined;
+  profile_picture?: string | undefined;
 };
 
 export class UserRepository implements IUserRepository {
@@ -95,7 +97,7 @@ export class UserRepository implements IUserRepository {
             String(row.author_username ?? ""),
             String(row.title ?? ""),
             String(row.content ?? ""),
-            row.media_url ?? null,
+            row.media_url ?? undefined,
             this.parseTags(row.tags),
             Number(row.like_count ?? 0),
             Number(row.comment_count ?? 0),
@@ -352,11 +354,11 @@ export class UserRepository implements IUserRepository {
     }
   }
 
-  async findProfileById(userId: number): Promise<UserProfileDto | null> {
+  async findProfileById(userId: number): Promise<UserProfileDto | undefined> {
     const res = await this.db.getWriteConnection();
 
     if (!res) {
-      return null;
+      return undefined;
     }
 
     try {
@@ -378,7 +380,7 @@ export class UserRepository implements IUserRepository {
       );
 
       if (rows.length === 0) {
-        return null;
+        return undefined;
       }
 
       const row = rows[0];
@@ -393,7 +395,7 @@ export class UserRepository implements IUserRepository {
       );
     } catch (err) {
       this.logger.error("UserRepository", "findProfileById failed", err);
-      return null;
+      return undefined;
     } finally {
       res.conn.release();
     }
@@ -485,8 +487,8 @@ export class UserRepository implements IUserRepository {
           u.username,
           u.fullName,
           u.profilePicture,
-          NULL AS followedAt,
-          CASE WHEN uf.follower_id IS NULL THEN 0 ELSE 1 END AS isFollowing
+          '' AS followedAt,
+          COALESCE(uf.follower_id > 0, 0) AS isFollowing
         FROM users u
         LEFT JOIN user_follows uf
           ON uf.follower_id = ?
@@ -658,6 +660,7 @@ export class UserRepository implements IUserRepository {
         data.role,
         data.passwordHash,
         1,
+        data.profilePicture,
       );
     } catch (err) {
       console.error("createRegisteredUser failed:", err);
@@ -897,19 +900,20 @@ export class UserRepository implements IUserRepository {
       row.role as UserRole,
       String(row.password_hash ?? row.passwordHash ?? ""),
       Number(row.is_active ?? row.isActive ?? 1),
+      String(row.profilePicture ?? row.profile_picture ?? ""),
     );
   }
 
-  private isDuplicateEntryError(err: unknown): boolean {
+  private isDuplicateEntryError(err: any): boolean {
     return (
       typeof err === "object" &&
-      err !== null &&
+      err !== undefined &&
       "code" in err &&
       (err as { code?: string }).code === "ER_DUP_ENTRY"
     );
   }
 
-  private normalizeDate(value: unknown): string {
+  private normalizeDate(value: any): string {
     if (value instanceof Date) {
       return value.toISOString();
     }
@@ -917,7 +921,7 @@ export class UserRepository implements IUserRepository {
     return value ? String(value) : "";
   }
 
-  private parseTags(rawTags: unknown) {
+  private parseTags(rawTags: any) {
     if (typeof rawTags !== "string" || rawTags.trim() === "") {
       return [];
     }
