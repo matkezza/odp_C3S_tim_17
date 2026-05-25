@@ -21,4 +21,4 @@ async function start(): Promise<void> {
   });
 }
 
-start().catch((err) => logger.error("Server", "Fatal startup error", err));
+start().catch((err) => logger.error("Server", "Fatal startup error", String(err)));

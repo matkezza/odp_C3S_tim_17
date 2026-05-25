@@ -33,7 +33,7 @@ export class AuditRepository implements IAuditRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("AuditRepository", "createLog failed", err);
+      this.logger.error("AuditRepository", "createLog failed", String(err));
       return false;
     } finally {
       db.conn.release();

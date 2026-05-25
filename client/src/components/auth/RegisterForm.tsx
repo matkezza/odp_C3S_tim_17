@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 import {
@@ -25,9 +25,23 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [profileImage, setProfileImage] = useState<File | undefined>(undefined);
+  const [profilePreviewUrl, setProfilePreviewUrl] = useState("");
   const [fileName, setFileName] = useState("No image selected");
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [touched, setTouched] = useState<RegisterTouched>({});
+
+  useEffect(() => {
+    if (!profileImage) {
+      setProfilePreviewUrl("");
+      return;
+    }
+
+    const nextPreviewUrl = URL.createObjectURL(profileImage);
+    setProfilePreviewUrl(nextPreviewUrl);
+
+    return () => URL.revokeObjectURL(nextPreviewUrl);
+  }, [profileImage]);
+
   const set =
     (field: RegisterField) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -110,9 +124,9 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   };
 
   return (
-    <div className="w-full h-dvh overflow-hidden max-w-[min(94vw,1150px)] flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-3 lg:gap-[clamp(2rem,4vw,4rem)] px-3 py-3 sm:px-5 sm:py-5">
+    <div className="w-full max-w-[min(96vw,1180px)] flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-4 lg:gap-[clamp(2rem,4vw,4rem)] px-3 py-6 sm:px-6 sm:py-8">
       {/* LEVA KOLONA / BRANDING */}
-      <div className="w-full lg:w-[45%] shrink-0 flex flex-col justify-center items-center lg:items-start text-center lg:text-left rounded-3xl lg:border lg:border-white/10 lg:bg-white/[0.03] px-3 py-2 lg:p-[clamp(1.5rem,4vw,3.5rem)]">
+      <div className="w-full lg:w-[45%] shrink-0 flex flex-col justify-center items-center lg:items-start text-center lg:text-left rounded-3xl border border-white/10 bg-white/[0.035] px-5 py-6 shadow-2xl shadow-black/20 lg:p-[clamp(1.5rem,4vw,3.5rem)]">
         <div className="w-11 h-11 sm:w-12 sm:h-12 lg:w-[clamp(4rem,6vw,5.5rem)] lg:h-[clamp(4rem,6vw,5.5rem)] rounded-2xl lg:rounded-3xl bg-white/8 border border-white/12 flex items-center justify-center mb-2 lg:mb-8">
           <span className="text-white/70 text-xl lg:text-[clamp(1.8rem,3vw,2.8rem)]">
             ◈
@@ -159,8 +173,8 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
 
       {/* DESNA KOLONA / FORMA */}
       <div className="w-full lg:w-[55%] flex-1 min-h-0 flex items-center justify-center">
-        <div className="w-full max-w-sm max-h-full overflow-y-auto pr-1 custom-scroll">
-          <div className="text-center mb-10">
+        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-black/20 p-5 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-7">
+          <div className="text-center mb-7">
             <h1 className="text-[clamp(1.25rem,2vw,1.7rem)] font-semibold text-white">
               Create account
             </h1>
@@ -250,32 +264,46 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
                 }}
               />
 
-              <div
-                className={`rounded-xl p-[1px] transition-colors ${
-                  touched.profileImage && errors.profileImage
-                    ? "bg-red-500/70"
-                    : touched.profileImage &&
-                        profileImage &&
-                        !errors.profileImage
-                      ? ""
-                      : "bg-white/10"
-                }`}
-                style={
-                  touched.profileImage && profileImage && !errors.profileImage
-                    ? {
-                        backgroundImage:
-                          "linear-gradient(135deg, #fff 0%, var(--primary-light, #ff7ad9) 45%, var(--secondary, #b86cff) 100%)",
-                      }
-                    : undefined
-                }
-              >
-                <label
-                  htmlFor="fileupload"
-                  className="w-full bg-[#101010] rounded-[11px] px-4 py-3 text-white text-sm cursor-pointer flex items-center justify-between gap-4 hover:bg-white/[0.06] transition-colors"
+              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/10">
+                  {profilePreviewUrl ? (
+                    <img
+                      src={profilePreviewUrl}
+                      alt="Profile preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-lg text-white/55">◈</span>
+                  )}
+                </div>
+
+                <div
+                  className={`flex-1 rounded-xl p-[1px] transition-colors ${
+                    touched.profileImage && errors.profileImage
+                      ? "bg-red-500/70"
+                      : touched.profileImage &&
+                          profileImage &&
+                          !errors.profileImage
+                        ? ""
+                        : "bg-white/10"
+                  }`}
+                  style={
+                    touched.profileImage && profileImage && !errors.profileImage
+                      ? {
+                          backgroundImage:
+                            "linear-gradient(135deg, #fff 0%, var(--primary-light, #ff7ad9) 45%, var(--secondary, #b86cff) 100%)",
+                        }
+                      : undefined
+                  }
                 >
-                  <span className="text-white">Choose image</span>
-                  <span className="text-white/40 truncate">{fileName}</span>
-                </label>
+                  <label
+                    htmlFor="fileupload"
+                    className="flex w-full cursor-pointer flex-col gap-1 rounded-[11px] bg-[#101010] px-4 py-3 text-sm text-white transition-colors hover:bg-white/[0.06] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                  >
+                    <span className="font-medium text-white">Choose image</span>
+                    <span className="truncate text-white/40">{fileName}</span>
+                  </label>
+                </div>
               </div>
 
               <p className="min-h-4 mt-1 text-xs text-red-300">
@@ -288,7 +316,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 bg-white hover:bg-white/90 disabled:opacity-50 text-black font-semibold rounded-xl py-3 text-sm transition-colors"
+              className="mt-2 rounded-xl bg-white py-3 text-sm font-semibold text-black shadow-lg shadow-white/10 transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Creating account…" : "Create account"}
             </button>
@@ -298,7 +326,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
             Already have an account?{" "}
             <a
               href="/login"
-              className="text-white/60 hover:text-white transition-colors"
+              className="text-white/60 transition-colors hover:text-white"
             >
               Sign in
             </a>

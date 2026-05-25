@@ -1,3 +1,5 @@
+import type { JsonValue } from "../../types/common/JsonValue";
+
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
 
@@ -10,7 +12,7 @@ export interface AuditLogDto {
   action: string;
   entityType: string | undefined;
   entityId: number | undefined;
-  metadata: any | undefined;
+  metadata: JsonValue | undefined;
   createdAt: string;
 }
 

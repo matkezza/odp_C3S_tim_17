@@ -15,6 +15,10 @@ import { UpdateCommunityDto } from "../../Domain/DTOs/community/UpdateCommunityD
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 
+type RequestScalar = string | number | boolean | undefined;
+type RequestBodyValue = RequestScalar | RequestScalar[];
+type RequestBodyRecord = Record<string, RequestBodyValue>;
+
 export class CommunityController {
   private readonly router = Router();
 
@@ -599,7 +603,7 @@ export class CommunityController {
     }
   }
 
-  private getCreateCommunityDto(body: any): CreateCommunityDto | undefined {
+  private getCreateCommunityDto(body: Request["body"]): CreateCommunityDto | undefined {
     if (!this.isObject(body)) return undefined;
 
     const type = this.parseCommunityType(body.type);
@@ -616,7 +620,7 @@ export class CommunityController {
     };
   }
 
-  private getUpdateCommunityDto(body: any): UpdateCommunityDto | undefined {
+  private getUpdateCommunityDto(body: Request["body"]): UpdateCommunityDto | undefined {
     if (!this.isObject(body)) return undefined;
 
     const type = this.parseCommunityType(body.type);
@@ -633,7 +637,7 @@ export class CommunityController {
     };
   }
 
-  private parseCommunityType(value: any): CommunityType | undefined {
+  private parseCommunityType(value: RequestBodyValue): CommunityType | undefined {
     const type = String(value ?? "public")
       .trim()
       .toLowerCase();
@@ -644,19 +648,19 @@ export class CommunityController {
     return undefined;
   }
 
-  private getRequiredString(value: any): string {
+  private getRequiredString(value: RequestBodyValue): string {
     return typeof value === "string" ? value.trim() : "";
   }
 
-  private getOptionalString(value: any): string | undefined {
+  private getOptionalString(value: RequestBodyValue): string | undefined {
     if (typeof value !== "string") return undefined;
 
     const trimmedValue = value.trim();
     return trimmedValue.length > 0 ? trimmedValue : undefined;
   }
 
-  private isObject(value: any): value is Record<string, any> {
-    return typeof value === "object" && value !== undefined;
+  private isObject(value: Request["body"]): value is RequestBodyRecord {
+    return Object.prototype.toString.call(value) === "[object Object]";
   }
 
   private isValidId(id: number): boolean {

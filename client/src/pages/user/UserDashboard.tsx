@@ -288,7 +288,7 @@ export default function UserDashboard() {
             </div>
 
             {communities.length === 0 ? (
-              <Empty message="You are not a member of any community yet." />
+              <Empty message="You are not a member of a community yet." />
             ) : (
               <div className="space-y-3">
                 {communities.slice(0, 5).map((community) => (

@@ -92,7 +92,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return result.insertId;
     } catch (err) {
-      this.logger.error("CommunityRepository", "createCommunity failed", err);
+      this.logger.error("CommunityRepository", "createCommunity failed", String(err));
       return 0;
     } finally {
       db.conn.release();
@@ -117,7 +117,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "deleteCommunity failed", err);
+      this.logger.error("CommunityRepository", "deleteCommunity failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -157,7 +157,7 @@ export class CommunityRepository implements ICommunityRepository {
       this.logger.error(
         "CommunityRepository",
         "getUserCommunities failed",
-        err,
+        String(err),
       );
       return [];
     } finally {
@@ -186,7 +186,7 @@ export class CommunityRepository implements ICommunityRepository {
       );
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "isModerator failed", err);
+      this.logger.error("CommunityRepository", "isModerator failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -226,7 +226,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "updateCommunity failed", err);
+      this.logger.error("CommunityRepository", "updateCommunity failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -254,7 +254,7 @@ export class CommunityRepository implements ICommunityRepository {
       );
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "updateMemberRole failed", err);
+      this.logger.error("CommunityRepository", "updateMemberRole failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -284,7 +284,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return this.mapCommunity(rows[0]);
     } catch (err) {
-      this.logger.error("CommunityRepository", "findById failed", err);
+      this.logger.error("CommunityRepository", "findById failed", String(err));
       return this.emptyCommunity();
     } finally {
       db.conn.release();
@@ -317,7 +317,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return this.mapMember(rows[0]);
     } catch (err) {
-      this.logger.error("CommunityRepository", "findMembership failed", err);
+      this.logger.error("CommunityRepository", "findMembership failed", String(err));
       return this.emptyMember();
     } finally {
       db.conn.release();
@@ -345,7 +345,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "addMember failed", err);
+      this.logger.error("CommunityRepository", "addMember failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -368,7 +368,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return rows.map((row) => this.mapCommunity(row));
     } catch (err) {
-      this.logger.error("CommunityRepository", "findAllPublic failed", err);
+      this.logger.error("CommunityRepository", "findAllPublic failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -393,7 +393,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return rows.map((row) => this.mapCommunity(row));
     } catch (err) {
-      this.logger.error("CommunityRepository", "findAll failed", err);
+      this.logger.error("CommunityRepository", "findAll failed", String(err));
       return [];
     } finally {
       db.conn.release();
@@ -432,7 +432,7 @@ export class CommunityRepository implements ICommunityRepository {
       this.logger.error(
         "CommunityRepository",
         "findMembersByCommunityId failed",
-        err,
+        String(err),
       );
       return [];
     } finally {
@@ -455,7 +455,7 @@ export class CommunityRepository implements ICommunityRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("CommunityRepository", "removeMember failed", err);
+      this.logger.error("CommunityRepository", "removeMember failed", String(err));
       return false;
     } finally {
       db.conn.release();
@@ -485,7 +485,7 @@ export class CommunityRepository implements ICommunityRepository {
       this.logger.error(
         "CommunityRepository",
         "updateMemberStatus failed",
-        err,
+        String(err),
       );
       return false;
     } finally {
@@ -516,7 +516,7 @@ export class CommunityRepository implements ICommunityRepository {
       this.logger.error(
         "CommunityRepository",
         "removePendingMember failed",
-        err,
+        String(err),
       );
       return false;
     } finally {

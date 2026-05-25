@@ -5,6 +5,7 @@ export enum PostError {
 
   InvalidPostId = "INVALID_POST_ID",
   InvalidPostData = "INVALID_POST_DATA",
+  InvalidPostTags = "INVALID_POST_TAGS",
   PostNotFound = "POST_NOT_FOUND",
   AccessDenied = "ACCESS_DENIED",
 

@@ -1,10 +1,11 @@
 
 import {getWriteConnection} from "../../Database/connection/DbConnectionPool";
+import type { JsonValue } from "../types/JsonValue";
 
 interface AuditData{
     userId?: number;
     action: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, JsonValue | undefined>;
 }
 
 

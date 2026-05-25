@@ -4,6 +4,7 @@ import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { IAuditLogRepository } from "../../../Domain/repositories/audit/IAuditLogRepository";
 import { AuditLogDto } from "../../../Domain/DTOs/audit/AuditLogDto";
 import { AuditLogFiltersDto } from "../../../Domain/DTOs/audit/AuditLogFiltersDto";
+import type { JsonValue } from "../../../Domain/types/JsonValue";
 
 export class AuditLogRepository implements IAuditLogRepository {
   public constructor(
@@ -12,11 +13,11 @@ export class AuditLogRepository implements IAuditLogRepository {
   ) {}
 
   private mapAuditLog(row: RowDataPacket): AuditLogDto {
-    let metadata: any | undefined = row.metadata ?? undefined;
+    let metadata: JsonValue | undefined = row.metadata ?? undefined;
 
     if (typeof metadata === "string") {
       try {
-        metadata = JSON.parse(metadata);
+        metadata = JSON.parse(metadata) as JsonValue;
       } catch {
         metadata = row.metadata;
       }
@@ -95,7 +96,7 @@ export class AuditLogRepository implements IAuditLogRepository {
 
       return rows.map((row) => this.mapAuditLog(row));
     } catch (err) {
-      this.logger.error("AuditLogRepository", "findAll failed", err);
+      this.logger.error("AuditLogRepository", "findAll failed", String(err));
       return [];
     } finally {
       db.conn.release();

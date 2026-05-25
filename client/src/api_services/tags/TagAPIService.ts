@@ -19,7 +19,7 @@ export interface TagResponse<T> {
   data?: T;
 }
 
-const err = <T>(e: any, fallback: string): TagResponse<T> => ({
+const err = <T>(e: Error, fallback: string): TagResponse<T> => ({
   success: false,
   message: axios.isAxiosError(e)
     ? ((e.response?.data as { message?: string })?.message ?? fallback)

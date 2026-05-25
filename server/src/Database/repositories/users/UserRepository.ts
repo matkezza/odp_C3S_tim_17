@@ -106,7 +106,7 @@ export class UserRepository implements IUserRepository {
           ),
       );
     } catch (err) {
-      this.logger.error("UserRepository", "findPostsByUserId failed", err);
+      this.logger.error("UserRepository", "findPostsByUserId failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -156,7 +156,7 @@ export class UserRepository implements IUserRepository {
           ),
       );
     } catch (err) {
-      this.logger.error("UserRepository", "findCommentsByUserId failed", err);
+      this.logger.error("UserRepository", "findCommentsByUserId failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -185,7 +185,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "removeFollower failed", err);
+      this.logger.error("UserRepository", "removeFollower failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -219,7 +219,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "updateProfile failed", err);
+      this.logger.error("UserRepository", "updateProfile failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -242,11 +242,11 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      if (this.isDuplicateEntryError(err)) {
+      if (this.isDuplicateEntryError(err as Error | object)) {
         return true;
       }
 
-      this.logger.error("UserRepository", "followUser failed", err);
+      this.logger.error("UserRepository", "followUser failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -273,7 +273,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "unfollowUser failed", err);
+      this.logger.error("UserRepository", "unfollowUser failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -299,7 +299,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "isFollowing failed", err);
+      this.logger.error("UserRepository", "isFollowing failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -323,7 +323,7 @@ export class UserRepository implements IUserRepository {
 
       return Number(rows[0]?.count ?? 0);
     } catch (err) {
-      this.logger.error("UserRepository", "countFollowers failed", err);
+      this.logger.error("UserRepository", "countFollowers failed", String(err));
       return 0;
     } finally {
       res.conn.release();
@@ -347,7 +347,7 @@ export class UserRepository implements IUserRepository {
 
       return Number(rows[0]?.count ?? 0);
     } catch (err) {
-      this.logger.error("UserRepository", "countFollowing failed", err);
+      this.logger.error("UserRepository", "countFollowing failed", String(err));
       return 0;
     } finally {
       res.conn.release();
@@ -394,7 +394,7 @@ export class UserRepository implements IUserRepository {
         String(row.profilePicture ?? ""),
       );
     } catch (err) {
-      this.logger.error("UserRepository", "findProfileById failed", err);
+      this.logger.error("UserRepository", "findProfileById failed", String(err));
       return undefined;
     } finally {
       res.conn.release();
@@ -428,7 +428,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.map((row) => this.mapFollow(row));
     } catch (err) {
-      this.logger.error("UserRepository", "findFollowers failed", err);
+      this.logger.error("UserRepository", "findFollowers failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -462,7 +462,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.map((row) => this.mapFollow(row));
     } catch (err) {
-      this.logger.error("UserRepository", "findFollowing failed", err);
+      this.logger.error("UserRepository", "findFollowing failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -503,7 +503,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.map((row) => this.mapFollow(row));
     } catch (err) {
-      this.logger.error("UserRepository", "searchByUsername failed", err);
+      this.logger.error("UserRepository", "searchByUsername failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -529,7 +529,7 @@ export class UserRepository implements IUserRepository {
 
       return Number(rows[0]?.count ?? 0);
     } catch (err) {
-      this.logger.error("UserRepository", "countPublishedPosts failed", err);
+      this.logger.error("UserRepository", "countPublishedPosts failed", String(err));
       return 0;
     } finally {
       res.conn.release();
@@ -561,7 +561,7 @@ export class UserRepository implements IUserRepository {
       this.logger.error(
         "UserRepository",
         "countActiveCommunityMemberships failed",
-        err,
+        String(err),
       );
       return 0;
     } finally {
@@ -585,7 +585,7 @@ export class UserRepository implements IUserRepository {
       this.logger.error(
         "UserRepository",
         "findByUsernameFromMaster failed",
-        err,
+        String(err),
       );
       return new User();
     } finally {
@@ -606,7 +606,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
-      this.logger.error("UserRepository", "findByEmailFromMaster failed", err);
+      this.logger.error("UserRepository", "findByEmailFromMaster failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -664,7 +664,7 @@ export class UserRepository implements IUserRepository {
       );
     } catch (err) {
       console.error("createRegisteredUser failed:", err);
-      this.logger.error("UserRepository", "createRegisteredUser failed", err);
+      this.logger.error("UserRepository", "createRegisteredUser failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -715,7 +715,7 @@ export class UserRepository implements IUserRepository {
         user.isActive,
       );
     } catch (err) {
-      this.logger.error("UserRepository", "create failed", err);
+      this.logger.error("UserRepository", "create failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -735,7 +735,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
-      this.logger.error("UserRepository", "findById failed", err);
+      this.logger.error("UserRepository", "findById failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -755,7 +755,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
-      this.logger.error("UserRepository", "findByUsername failed", err);
+      this.logger.error("UserRepository", "findByUsername failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -775,7 +775,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
-      this.logger.error("UserRepository", "findByEmail failed", err);
+      this.logger.error("UserRepository", "findByEmail failed", String(err));
       return new User();
     } finally {
       res.conn.release();
@@ -794,7 +794,7 @@ export class UserRepository implements IUserRepository {
 
       return rows.map((row) => this.map(row));
     } catch (err) {
-      this.logger.error("UserRepository", "findAll failed", err);
+      this.logger.error("UserRepository", "findAll failed", String(err));
       return [];
     } finally {
       res.conn.release();
@@ -814,7 +814,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "update failed", err);
+      this.logger.error("UserRepository", "update failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -834,7 +834,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "updateRole failed", err);
+      this.logger.error("UserRepository", "updateRole failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -854,7 +854,7 @@ export class UserRepository implements IUserRepository {
 
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "deactivate failed", err);
+      this.logger.error("UserRepository", "deactivate failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -874,7 +874,7 @@ export class UserRepository implements IUserRepository {
 
       return Number(rows[0]?.cnt ?? 0) > 0;
     } catch (err) {
-      this.logger.error("UserRepository", "exists failed", err);
+      this.logger.error("UserRepository", "exists failed", String(err));
       return false;
     } finally {
       res.conn.release();
@@ -904,7 +904,7 @@ export class UserRepository implements IUserRepository {
     );
   }
 
-  private isDuplicateEntryError(err: any): boolean {
+  private isDuplicateEntryError(err: Error | object): boolean {
     return (
       typeof err === "object" &&
       err !== undefined &&
@@ -913,7 +913,7 @@ export class UserRepository implements IUserRepository {
     );
   }
 
-  private normalizeDate(value: any): string {
+  private normalizeDate(value: Date | string | number | undefined): string {
     if (value instanceof Date) {
       return value.toISOString();
     }
@@ -921,7 +921,7 @@ export class UserRepository implements IUserRepository {
     return value ? String(value) : "";
   }
 
-  private parseTags(rawTags: any) {
+  private parseTags(rawTags: string | undefined) {
     if (typeof rawTags !== "string" || rawTags.trim() === "") {
       return [];
     }
