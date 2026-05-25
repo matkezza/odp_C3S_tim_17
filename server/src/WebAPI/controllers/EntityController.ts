@@ -27,7 +27,7 @@ export class EntityController {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
     const entity = await this.entityService.getById(id);
-    if (!entity) { res.status(404).json({ success: false, message: "Not found" }); return; }
+    if (entity.id === 0) { res.status(404).json({ success: false, message: "Not found" }); return; }
     res.status(200).json({ success: true, data: entity });
   }
 
@@ -41,7 +41,7 @@ export class EntityController {
   private async create(req: Request, res: Response): Promise<void> {
     // : Validate req.body and build CreateEntityDto from it
     const created = await this.entityService.create({ userId: req.user!.id });
-    if (!created) { res.status(500).json({ success: false, message: "Failed to create" }); return; }
+    if (created.id === 0) { res.status(500).json({ success: false, message: "Failed to create" }); return; }
     res.status(201).json({ success: true, data: created });
   }
 

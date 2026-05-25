@@ -9,9 +9,11 @@ import { PostDto } from "../../DTOs/post/PostDto";
 import { UserProfileCommentDto } from "../../DTOs/users/UserProfileCommentDto";
 
 export interface IUserService {
-  getUserPosts(userId: number): Promise<PostDto[] | null>;
+  getUserPosts(userId: number): Promise<Result<PostDto[], UserError>>;
 
-  getUserComments(userId: number): Promise<UserProfileCommentDto[] | null>;
+  getUserComments(
+    userId: number,
+  ): Promise<Result<UserProfileCommentDto[], UserError>>;
 
   removeFollower(
     currentUserId: number,
@@ -27,9 +29,11 @@ export interface IUserService {
 
   getAll(): Promise<UserDto[]>;
 
-  getById(id: number): Promise<UserDto | null>;
+  getById(id: number): Promise<Result<UserDto, UserError>>;
 
-  getDashboardStats(userId: number): Promise<UserDashboardStatsDto | null>;
+  getDashboardStats(
+    userId: number,
+  ): Promise<Result<UserDashboardStatsDto, UserError>>;
 
   updateRole(
     id: number,
@@ -52,11 +56,11 @@ export interface IUserService {
   getUserProfile(
     currentUserId: number | null,
     targetUserId: number,
-  ): Promise<UserProfileDto | null>;
+  ): Promise<Result<UserProfileDto, UserError>>;
 
-  getFollowers(userId: number): Promise<UserFollowDto[] | null>;
+  getFollowers(userId: number): Promise<Result<UserFollowDto[], UserError>>;
 
-  getFollowing(userId: number): Promise<UserFollowDto[] | null>;
+  getFollowing(userId: number): Promise<Result<UserFollowDto[], UserError>>;
 
   searchUsers(
     username: string,

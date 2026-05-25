@@ -3,6 +3,7 @@ import { IPostService } from "../../Domain/services/post/IPostService";
 import {
   authenticate,
   optionalAuthenticate,
+  authorize,
 } from "../../Middlewares/authentification/AuthMiddleware";
 import {
   GetCommunityPostsQueryDto,
@@ -13,6 +14,7 @@ import { CreatePostDto } from "../../Domain/DTOs/post/CreatePostDto";
 import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
+import { UserRole } from "../../Domain/enums/UserRole";
 
 export class PostController {
   private readonly router = Router();
@@ -37,6 +39,13 @@ export class PostController {
     );
 
     this.router.get("/feed", authenticate, this.getFeedPosts.bind(this));
+
+    this.router.get(
+      "/all",
+      authenticate,
+      authorize(UserRole.ADMIN),
+      this.getAllPostsForAdmin.bind(this),
+    );
 
     this.router.post("/", authenticate, this.createPost.bind(this));
 
@@ -452,6 +461,30 @@ export class PostController {
       res.status(500).json({
         success: false,
         message: "Failed to delete post",
+      });
+    }
+  }
+
+  private async getAllPostsForAdmin(req: Request, res: Response): Promise<void> {
+    try {
+      const limit = this.getPageSize(req.query.limit);
+      const offset = this.getOffset(req.query.offset);
+
+      const result = await this.postService.getAllPostsForAdmin(limit, offset);
+
+      if (!result.isSuccess) {
+        this.sendPostError(res, result.error);
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: result.value,
+      });
+    } catch {
+      res.status(500).json({
+        success: false,
+        message: "Failed to load all posts",
       });
     }
   }

@@ -430,7 +430,7 @@ export class CommunityService implements ICommunityService {
 
   private validateCommunityData(
     data: CreateCommunityDto | UpdateCommunityDto,
-  ): CommunityError | null {
+  ): CommunityError | undefined {
     if (!this.isValidCommunityName(data.name)) {
       return CommunityError.InvalidCommunityName;
     }
@@ -447,7 +447,7 @@ export class CommunityService implements ICommunityService {
       return CommunityError.InvalidCommunityAvatar;
     }
 
-    return null;
+    return undefined;
   }
 
   private normalizeCommunityData<
