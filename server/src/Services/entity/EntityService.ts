@@ -12,18 +12,29 @@ export class EntityService implements IEntityService {
     return new PaginatedListDto(items, items.length, page, limit);
   }
 
-  async getById(id: number): Promise<EntityDto | null> {
-    return this.entityRepo.findById(id);
+  async getById(id: number): Promise<EntityDto> {
+    const entity = await this.entityRepo.findById(id);
+
+    return entity ?? new EntityDto();
   }
 
   async getByUserId(userId: number): Promise<EntityDto[]> {
     return this.entityRepo.findByUserId(userId);
   }
 
-  async create(dto: CreateEntityDto): Promise<EntityDto | null> {
+  async create(dto: CreateEntityDto): Promise<EntityDto> {
     const created = await this.entityRepo.create(dto);
-    if (created.id === 0) return null;
-    return new EntityDto(created.id, created.userId, created.status, created.createdAt);
+
+    if (created.id === 0) {
+      return new EntityDto();
+    }
+
+    return new EntityDto(
+      created.id,
+      created.userId,
+      created.status,
+      created.createdAt,
+    );
   }
 
   async update(id: number, fields: Partial<EntityDto>): Promise<boolean> {

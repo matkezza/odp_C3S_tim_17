@@ -16,34 +16,41 @@ export class UserService implements IUserService {
     private readonly userRepo: IUserRepository,
     private readonly auditRepo: IAuditRepository,
   ) {}
-  async getUserPosts(userId: number): Promise<PostDto[] | null> {
+
+  async getUserPosts(
+    userId: number,
+  ): Promise<Result<PostDto[], UserError>> {
     if (!this.isValidId(userId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const user = await this.userRepo.findById(userId);
 
     if (user.id === 0 || user.isActive === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
-    return this.userRepo.findPostsByUserId(userId);
+    const posts = await this.userRepo.findPostsByUserId(userId);
+
+    return Result.ok(posts);
   }
 
   async getUserComments(
     userId: number,
-  ): Promise<UserProfileCommentDto[] | null> {
+  ): Promise<Result<UserProfileCommentDto[], UserError>> {
     if (!this.isValidId(userId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const user = await this.userRepo.findById(userId);
 
     if (user.id === 0 || user.isActive === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
-    return this.userRepo.findCommentsByUserId(userId);
+    const comments = await this.userRepo.findCommentsByUserId(userId);
+
+    return Result.ok(comments);
   }
 
   async removeFollower(
@@ -122,15 +129,15 @@ export class UserService implements IUserService {
 
   async getDashboardStats(
     userId: number,
-  ): Promise<UserDashboardStatsDto | null> {
+  ): Promise<Result<UserDashboardStatsDto, UserError>> {
     if (!this.isValidId(userId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const user = await this.userRepo.findById(userId);
 
     if (user.id === 0 || user.isActive === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
     const [publishedPostsCount, joinedCommunitiesCount] = await Promise.all([
@@ -138,18 +145,20 @@ export class UserService implements IUserService {
       this.userRepo.countActiveCommunityMemberships(userId),
     ]);
 
-    return new UserDashboardStatsDto(
-      publishedPostsCount,
-      joinedCommunitiesCount,
+    return Result.ok(
+      new UserDashboardStatsDto(
+        publishedPostsCount,
+        joinedCommunitiesCount,
+      ),
     );
   }
 
   async getUserProfile(
     currentUserId: number | null,
     targetUserId: number,
-  ): Promise<UserProfileDto | null> {
+  ): Promise<Result<UserProfileDto, UserError>> {
     if (!this.isValidId(targetUserId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const safeCurrentUserId = currentUserId ?? 0;
@@ -157,7 +166,7 @@ export class UserService implements IUserService {
     const profile = await this.userRepo.findProfileById(targetUserId);
 
     if (!profile) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
     profile.followersCount = await this.userRepo.countFollowers(targetUserId);
@@ -169,35 +178,43 @@ export class UserService implements IUserService {
         ? await this.userRepo.isFollowing(safeCurrentUserId, targetUserId)
         : false;
 
-    return profile;
+    return Result.ok(profile);
   }
 
-  async getFollowers(userId: number): Promise<UserFollowDto[] | null> {
+  async getFollowers(
+    userId: number,
+  ): Promise<Result<UserFollowDto[], UserError>> {
     if (!this.isValidId(userId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const user = await this.userRepo.findById(userId);
 
     if (user.id === 0 || user.isActive === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
-    return this.userRepo.findFollowers(userId);
+    const followers = await this.userRepo.findFollowers(userId);
+
+    return Result.ok(followers);
   }
 
-  async getFollowing(userId: number): Promise<UserFollowDto[] | null> {
+  async getFollowing(
+    userId: number,
+  ): Promise<Result<UserFollowDto[], UserError>> {
     if (!this.isValidId(userId)) {
-      return null;
+      return Result.fail(UserError.InvalidUserId);
     }
 
     const user = await this.userRepo.findById(userId);
 
     if (user.id === 0 || user.isActive === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
-    return this.userRepo.findFollowing(userId);
+    const following = await this.userRepo.findFollowing(userId);
+
+    return Result.ok(following);
   }
 
   async searchUsers(
@@ -319,19 +336,25 @@ export class UserService implements IUserService {
     );
   }
 
-  async getById(id: number): Promise<UserDto | null> {
+  async getById(id: number): Promise<Result<UserDto, UserError>> {
+    if (!this.isValidId(id)) {
+      return Result.fail(UserError.InvalidUserId);
+    }
+
     const user = await this.userRepo.findById(id);
 
     if (user.id === 0) {
-      return null;
+      return Result.fail(UserError.UserNotFound);
     }
 
-    return new UserDto(
-      user.id,
-      user.username,
-      user.email,
-      user.role,
-      user.isActive,
+    return Result.ok(
+      new UserDto(
+        user.id,
+        user.username,
+        user.email,
+        user.role,
+        user.isActive,
+      ),
     );
   }
 

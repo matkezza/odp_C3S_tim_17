@@ -126,19 +126,19 @@ export class UserController {
       return;
     }
 
-    const posts = await this.userService.getUserPosts(userId);
+    const result = await this.userService.getUserPosts(userId);
 
-    if (!posts) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: posts,
+      data: result.value,
     });
   }
 
@@ -153,19 +153,19 @@ export class UserController {
       return;
     }
 
-    const comments = await this.userService.getUserComments(userId);
+    const result = await this.userService.getUserComments(userId);
 
-    if (!comments) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: comments,
+      data: result.value,
     });
   }
 
@@ -247,19 +247,19 @@ export class UserController {
       return;
     }
 
-    const stats = await this.userService.getDashboardStats(currentUserId);
+    const result = await this.userService.getDashboardStats(currentUserId);
 
-    if (!stats) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: stats,
+      data: result.value,
     });
   }
 
@@ -302,19 +302,19 @@ export class UserController {
       return;
     }
 
-    const followers = await this.userService.getFollowers(userId);
+    const result = await this.userService.getFollowers(userId);
 
-    if (!followers) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: followers,
+      data: result.value,
     });
   }
 
@@ -329,19 +329,19 @@ export class UserController {
       return;
     }
 
-    const following = await this.userService.getFollowing(userId);
+    const result = await this.userService.getFollowing(userId);
 
-    if (!following) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: following,
+      data: result.value,
     });
   }
 
@@ -357,22 +357,22 @@ export class UserController {
       return;
     }
 
-    const profile = await this.userService.getUserProfile(
+    const result = await this.userService.getUserProfile(
       currentUserId,
       targetUserId,
     );
 
-    if (!profile) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User profile not found.",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: profile,
+      data: result.value,
     });
   }
 
@@ -458,19 +458,19 @@ export class UserController {
       return;
     }
 
-    const user = await this.userService.getById(id);
+    const result = await this.userService.getById(id);
 
-    if (!user) {
-      res.status(404).json({
+    if (!result.isSuccess) {
+      res.status(this.getUserErrorStatus(result.error)).json({
         success: false,
-        message: "User not found",
+        message: this.getUserErrorMessage(result.error),
       });
       return;
     }
 
     res.status(200).json({
       success: true,
-      data: user,
+      data: result.value,
     });
   }
 
