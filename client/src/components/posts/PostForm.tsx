@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PostFormData } from "../../api_services/post/PostAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
 
@@ -29,14 +29,12 @@ function normalizeTag(tag: string): string {
   return tag.trim().toLowerCase().replace(/^#/, "");
 }
 
+const TAG_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{N}_-]{2,50}$/u;
+
 function isValidTag(tag: string): boolean {
   const normalized = normalizeTag(tag);
 
-  return (
-    normalized.length >= 2 &&
-    normalized.length <= 50 &&
-    /^[a-zA-Z0-9_-]+$/.test(normalized)
-  );
+  return TAG_NAME_PATTERN.test(normalized);
 }
 
 export function PostForm({
@@ -52,9 +50,13 @@ export function PostForm({
     initialData?.tags ?? [],
   );
   const [availableTags, setAvailableTags] = useState<TagDto[]>([]);
-  const [customTag, setCustomTag] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+
+  const availableTagNameSet = useMemo(() => {
+    return new Set(availableTags.map((tag) => normalizeTag(tag.name)));
+  }, [availableTags]);
 
   useEffect(() => {
     tagApi.getAll().then((res) => {
@@ -96,7 +98,15 @@ export function PostForm({
     const invalidTag = selectedTags.find((tag) => !isValidTag(tag));
 
     if (invalidTag) {
-      return "Tags must be 2-50 characters and can contain letters, numbers, _ or -.";
+      return "Tags must be 2-50 characters, contain at least one letter, and use only letters, numbers, _ or -.";
+    }
+
+    const tagOutsideGlobalList = selectedTags.find(
+      (tag) => !availableTagNameSet.has(normalizeTag(tag)),
+    );
+
+    if (tagOutsideGlobalList) {
+      return "Only global tags created by admins can be selected.";
     }
 
     return undefined;
@@ -107,39 +117,18 @@ export function PostForm({
 
     setMessage("");
 
-    setSelectedTags((prev) =>
-      prev.includes(normalized)
-        ? prev.filter((tag) => tag !== normalized)
-        : [...prev, normalized],
-    );
-  };
+    setSelectedTags((prev) => {
+      if (prev.includes(normalized)) {
+        return prev.filter((tag) => tag !== normalized);
+      }
 
-  const addCustomTag = () => {
-    const normalized = normalizeTag(customTag);
+      if (prev.length >= 10) {
+        setMessage("You can select up to 10 tags.");
+        return prev;
+      }
 
-    setMessage("");
-
-    if (!normalized) {
-      return;
-    }
-
-    if (!isValidTag(normalized)) {
-      setMessage(
-        "Tags must be 2-50 characters and can contain letters, numbers, _ or -.",
-      );
-      return;
-    }
-
-    if (selectedTags.length >= 10) {
-      setMessage("You can select up to 10 tags.");
-      return;
-    }
-
-    if (!selectedTags.includes(normalized)) {
-      setSelectedTags((prev) => [...prev, normalized]);
-    }
-
-    setCustomTag("");
+      return [...prev, normalized];
+    });
   };
 
   const removeSelectedTag = (tagName: string) => {
@@ -290,29 +279,14 @@ export function PostForm({
           </div>
         )}
 
-        <div className="flex gap-2">
-          <input
-            value={customTag}
-            onChange={(event) => {
-              setCustomTag(event.target.value);
-              setMessage("");
-            }}
-            maxLength={50}
-            placeholder="Add custom tag"
-            className="flex-1 rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
-          />
-
-          <button
-            type="button"
-            onClick={addCustomTag}
-            className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm text-white/70 hover:bg-white/5"
-          >
-            Add
-          </button>
-        </div>
+        {availableTags.length === 0 && (
+          <p className="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white/40">
+            No global tags are available yet. Admins create tags in the admin panel.
+          </p>
+        )}
 
         <p className="mt-1 text-xs text-white/30">
-          Up to 10 tags. Each tag must be 2-50 characters.
+          Up to 10 tags. Users can only choose global tags created by admins.
         </p>
 
         {selectedTags.length > 0 && (

@@ -10,6 +10,22 @@ import {
 } from "../../components/ui/UI";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
 
+const TAG_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{N}_-]{2,50}$/u;
+
+function validateTagName(name: string): string {
+  const normalizedName = name.trim().toLowerCase();
+
+  if (!normalizedName) {
+    return "Tag name is required.";
+  }
+
+  if (!TAG_NAME_PATTERN.test(normalizedName)) {
+    return "Tag must be 2-50 characters, contain at least one letter, and use only letters, numbers, _ or -.";
+  }
+
+  return "";
+}
+
 export default function AdminTagsPage() {
   const [tags, setTags] = useState<TagDto[]>([]);
   const [name, setName] = useState("");
@@ -48,8 +64,10 @@ export default function AdminTagsPage() {
 
     const normalizedName = name.trim().toLowerCase();
 
-    if (!normalizedName) {
-      setError("Tag name is required.");
+    const validationError = validateTagName(normalizedName);
+
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -66,9 +84,11 @@ export default function AdminTagsPage() {
       }
 
       setTags((currentTags) =>
-        [...currentTags, response.data!].sort((a, b) =>
-          a.name.localeCompare(b.name),
-        ),
+        response.data === undefined
+          ? currentTags
+          : [...currentTags, response.data].sort((a, b) =>
+              a.name.localeCompare(b.name),
+            ),
       );
 
       setName("");
@@ -145,7 +165,7 @@ export default function AdminTagsPage() {
           Add new tag
         </label>
 
-        <p className="mt-1 text-sm text-white/35">Tag name must be unique.</p>
+        <p className="mt-1 text-sm text-white/35">Tag name must be unique, contain letters, and use only letters, numbers, _ or -.</p>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <input

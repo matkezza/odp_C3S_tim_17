@@ -1,4 +1,4 @@
-import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { ILoggerService, type LogDetail } from "../../Domain/services/logger/ILoggerService";
 
 const RESET  = "\x1b[0m";
 const GRAY   = "\x1b[90m";
@@ -18,7 +18,7 @@ export class ConsoleLoggerService implements ILoggerService {
     console.warn(`${GRAY}${ts()}${RESET} ${YELLOW}[WARN]${RESET} ${GRAY}[${context}]${RESET} ${message}`);
   }
 
-  error(context: string, message: string, err?: any): void {
+  error(context: string, message: string, err?: LogDetail): void {
     const detail = err instanceof Error ? ` — ${err.message}` : err ? ` — ${String(err)}` : "";
     console.error(`${GRAY}${ts()}${RESET} ${RED}[ERROR]${RESET} ${GRAY}[${context}]${RESET} ${message}${detail}`);
   }

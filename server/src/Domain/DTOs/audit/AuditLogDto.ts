@@ -1,3 +1,5 @@
+import type { JsonValue } from "../../types/JsonValue";
+
 export class AuditLogDto {
   public constructor(
     public id: number,
@@ -6,7 +8,7 @@ export class AuditLogDto {
     public action: string,
     public entityType: string | undefined,
     public entityId: number | undefined,
-    public metadata: any | undefined,
+    public metadata: JsonValue | undefined,
     public createdAt: Date,
   ) {}
 }

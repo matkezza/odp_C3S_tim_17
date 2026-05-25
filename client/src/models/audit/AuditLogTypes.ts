@@ -1,3 +1,5 @@
+import type { JsonValue } from "../../types/common/JsonValue";
+
 export interface AuditLogDto {
   id: number;
   userId: number | undefined;
@@ -5,7 +7,7 @@ export interface AuditLogDto {
   action: string;
   entityType: string | undefined;
   entityId: number | undefined;
-  metadata: any | undefined;
+  metadata: JsonValue | undefined;
   createdAt: string;
 }
 

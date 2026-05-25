@@ -6,7 +6,7 @@ import {
   HEALTH_CHECK_TIMEOUT,
   HEALTH_CHECK_INTERVAL_MS,
 } from "../../Domain/constants/Constants";
-import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { ILoggerService, type LogDetail } from "../../Domain/services/logger/ILoggerService";
 
 dotenv.config();
 
@@ -292,7 +292,7 @@ export class DbManager {
       this.logger.error(
         "DB",
         `${info.name} was promoted, but it cannot be used as a replication source. Enable log-bin on this node and recreate the containers/volumes.`,
-        err,
+        String(err),
       );
       throw err;
     }
@@ -386,7 +386,7 @@ export class DbManager {
           this.logger.error(
             "DB",
             `Could not reconfigure ${replica.name} to follow ${source.name}`,
-            err,
+            String(err),
           );
         }
       }),
@@ -517,7 +517,7 @@ export class DbManager {
       this.logger.error(
         "DB",
         `Automatic failover from ${previousWriter} failed`,
-        err,
+        String(err),
       );
       return false;
     } finally {
@@ -579,7 +579,7 @@ export class DbManager {
         state: this.getClusterState(),
       };
     } catch (err) {
-      this.logger.error("DB", `Manual failover to ${target.name} failed`, err);
+      this.logger.error("DB", `Manual failover to ${target.name} failed`, String(err));
 
       return {
         success: false,
@@ -622,7 +622,7 @@ export class DbManager {
       this.logger.error(
         "DB",
         `Failed to connect to active writer ${writer.name}`,
-        err,
+        String(err),
       );
 
       const recovered = await this.ensureActiveWriterAvailable(
@@ -643,7 +643,7 @@ export class DbManager {
         this.logger.error(
           "DB",
           `Failed to connect to promoted writer ${this.activeWriter.name}`,
-          fallbackErr,
+          String(fallbackErr),
         );
         return undefined;
       }
@@ -691,7 +691,7 @@ export class DbManager {
       this.logger.error(
         "DB",
         `Failed to connect to active writer ${this.activeWriter.name} for fallback read`,
-        err,
+        String(err),
       );
       return undefined;
     }
@@ -748,10 +748,10 @@ class SimpleLogger implements ILoggerService {
   warn(context: string, message: string) {
     console.warn(`[WARN] ${context}: ${message}`);
   }
-  error(context: string, message: string, err?: any) {
+  error(context: string, message: string, err?: LogDetail) {
     console.error(`[ERROR] ${context}: ${message}`, err);
   }
-  debug(context: string, message: string, err?: any) {
+  debug(context: string, message: string, err?: LogDetail) {
     console.debug(`[DEBUG] ${context}: ${message}`);
   }
 }

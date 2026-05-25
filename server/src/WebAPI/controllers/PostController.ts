@@ -16,6 +16,11 @@ import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
 import { UserRole } from "../../Domain/enums/UserRole";
 
+type RequestScalar = string | number | boolean | undefined;
+type RequestBodyValue = RequestScalar | RequestScalar[];
+type RequestBodyRecord = Record<string, RequestBodyValue>;
+type RequestQueryValue = Request["query"][string];
+
 export class PostController {
   private readonly router = Router();
 
@@ -489,7 +494,7 @@ export class PostController {
     }
   }
 
-  private getCreatePostDto(body: any): CreatePostDto | undefined {
+  private getCreatePostDto(body: Request["body"]): CreatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
     }
@@ -503,7 +508,7 @@ export class PostController {
     };
   }
 
-  private getUpdatePostDto(body: any): UpdatePostDto | undefined {
+  private getUpdatePostDto(body: Request["body"]): UpdatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
     }
@@ -530,7 +535,7 @@ export class PostController {
     };
   }
 
-  private parseSortBy(value: any): PostSortBy {
+  private parseSortBy(value: RequestQueryValue): PostSortBy {
     if (
       value === "createdAt" ||
       value === "title" ||
@@ -543,7 +548,7 @@ export class PostController {
     return "createdAt";
   }
 
-  private parseSortDirection(value: any): SortDirection {
+  private parseSortDirection(value: RequestQueryValue): SortDirection {
     if (value === "asc" || value === "desc") {
       return value;
     }
@@ -551,15 +556,15 @@ export class PostController {
     return "desc";
   }
 
-  private isObject(value: any): value is Record<string, any> {
-    return typeof value === "object" && value !== undefined;
+  private isObject(value: Request["body"]): value is RequestBodyRecord {
+    return Object.prototype.toString.call(value) === "[object Object]";
   }
 
-  private getRequiredString(value: any): string {
+  private getRequiredString(value: RequestBodyValue | RequestQueryValue): string {
     return typeof value === "string" ? value.trim() : "";
   }
 
-  private getOptionalString(value: any): string {
+  private getOptionalString(value: RequestBodyValue | RequestQueryValue): string {
     if (typeof value !== "string") {
       return "";
     }
@@ -567,7 +572,7 @@ export class PostController {
     return value.trim();
   }
 
-  private getStringArray(value: any): string[] {
+  private getStringArray(value: RequestBodyValue): string[] {
     if (!Array.isArray(value)) {
       return [];
     }
@@ -578,7 +583,7 @@ export class PostController {
       .filter((item) => item.length > 0);
   }
 
-  private getPositiveNumber(value: any): number {
+  private getPositiveNumber(value: RequestBodyValue | RequestQueryValue): number {
     const numberValue = Number(value);
 
     if (!Number.isInteger(numberValue) || numberValue <= 0) {
@@ -611,7 +616,7 @@ export class PostController {
     }
   }
 
-  private getOffset(value: any): number {
+  private getOffset(value: RequestQueryValue): number {
     const offset = Number(value);
 
     if (!Number.isInteger(offset) || offset < 0) {
@@ -621,7 +626,7 @@ export class PostController {
     return offset;
   }
 
-  private getPage(value: any): number {
+  private getPage(value: RequestQueryValue): number {
     const page = Number(value);
 
     if (!Number.isInteger(page) || page <= 0) {
@@ -631,7 +636,7 @@ export class PostController {
     return page;
   }
 
-  private getPageSize(value: any): number {
+  private getPageSize(value: RequestQueryValue): number {
     const pageSize = Number(value);
 
     if (!Number.isInteger(pageSize) || pageSize <= 0) {
@@ -672,6 +677,7 @@ export class PostController {
       case PostError.InvalidCommunityId:
       case PostError.InvalidPostId:
       case PostError.InvalidPostData:
+      case PostError.InvalidPostTags:
         return 400;
 
       case PostError.CreateFailed:
@@ -698,7 +704,10 @@ export class PostController {
         return "Invalid post id";
 
       case PostError.InvalidPostData:
-        return "Post title or content is invalid";
+        return "Post title, content, media URL or tags are invalid";
+
+      case PostError.InvalidPostTags:
+        return "Only existing global tags can be assigned to posts";
 
       case PostError.PostNotFound:
         return "Post not found";

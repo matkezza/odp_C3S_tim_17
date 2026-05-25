@@ -6,6 +6,7 @@ import type {
   AuditLogDto,
   AuditLogFilters,
 } from "../../models/audit/AuditLogTypes";
+import type { JsonValue } from "../../types/common/JsonValue";
 
 export default function AdminAuditLogsPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
@@ -19,7 +20,7 @@ export default function AdminAuditLogsPage() {
 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
-  const [selectedMetadata, setSelectedMetadata] = useState<any | undefined>(undefined);
+  const [selectedMetadata, setSelectedMetadata] = useState<JsonValue | undefined>(undefined);
 
   async function loadAuditLogs(currentFilters: AuditLogFilters = filters) {
     try {
@@ -112,8 +113,8 @@ export default function AdminAuditLogsPage() {
     return new Date(value).toLocaleString();
   }
 
-  function formatMetadata(metadata: any) {
-    if (!metadata) {
+  function formatMetadata(metadata: JsonValue | undefined) {
+    if (metadata === undefined) {
       return "No metadata.";
     }
 
@@ -249,7 +250,7 @@ export default function AdminAuditLogsPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedMetadata(log.metadata)}
-                          className="text-xs text-white/60 hover:text-white transition-colors"
+                          className="text-xs text-white/60 transition-colors hover:text-white"
                         >
                           Open metadata →
                         </button>
@@ -276,7 +277,7 @@ export default function AdminAuditLogsPage() {
               <button
                 type="button"
                 onClick={() => setSelectedMetadata(undefined)}
-                className="rounded-xl border border-white/10 px-3 py-1 text-sm text-white/60 hover:text-white transition-colors"
+                className="rounded-xl border border-white/10 px-3 py-1 text-sm text-white/60 transition-colors hover:text-white"
               >
                 Close
               </button>

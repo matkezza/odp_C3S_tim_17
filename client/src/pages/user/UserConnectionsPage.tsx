@@ -313,7 +313,7 @@ export default function UserConnectionsPage() {
               <p className="mt-1 text-sm text-white/40">
                 {canRemoveFollowers
                   ? "You can remove users from your followers list."
-                  : "Click any user to open their profile."}
+                  : "Click a user to open their profile."}
               </p>
             </div>
 

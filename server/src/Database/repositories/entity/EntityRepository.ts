@@ -25,7 +25,7 @@ export class EntityRepository implements IEntityRepository {
       const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM entities WHERE id = ?`, [id]);
       return rows.length > 0 ? this.map(rows[0]) : undefined;
     } catch (err) {
-      this.logger.error("EntityRepository", "findById failed", err);
+      this.logger.error("EntityRepository", "findById failed", String(err));
       return undefined;
     } finally { res.conn.release(); }
   }
@@ -40,7 +40,7 @@ export class EntityRepository implements IEntityRepository {
       );
       return rows.map((r) => this.map(r));
     } catch (err) {
-      this.logger.error("EntityRepository", "findAll failed", err);
+      this.logger.error("EntityRepository", "findAll failed", String(err));
       return [];
     } finally { res.conn.release(); }
   }
@@ -54,7 +54,7 @@ export class EntityRepository implements IEntityRepository {
       );
       return rows.map((r) => this.map(r));
     } catch (err) {
-      this.logger.error("EntityRepository", "findByUserId failed", err);
+      this.logger.error("EntityRepository", "findByUserId failed", String(err));
       return [];
     } finally { res.conn.release(); }
   }
@@ -70,7 +70,7 @@ export class EntityRepository implements IEntityRepository {
       if (result.insertId === 0) return new Entity();
       return new Entity(result.insertId, dto.userId);
     } catch (err) {
-      this.logger.error("EntityRepository", "create failed", err);
+      this.logger.error("EntityRepository", "create failed", String(err));
       return new Entity();
     } finally { res.conn.release(); }
   }
@@ -88,7 +88,7 @@ export class EntityRepository implements IEntityRepository {
       );
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("EntityRepository", "update failed", err);
+      this.logger.error("EntityRepository", "update failed", String(err));
       return false;
     } finally { res.conn.release(); }
   }
@@ -102,7 +102,7 @@ export class EntityRepository implements IEntityRepository {
       );
       return result.affectedRows > 0;
     } catch (err) {
-      this.logger.error("EntityRepository", "delete failed", err);
+      this.logger.error("EntityRepository", "delete failed", String(err));
       return false;
     } finally { res.conn.release(); }
   }

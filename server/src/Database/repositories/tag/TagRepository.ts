@@ -43,7 +43,7 @@ export class TagRepository implements ITagRepository {
 
       return rows.length > 0;
     } catch (error) {
-      this.logger.error("TagRepository", "existsByName failed", error);
+      this.logger.error("TagRepository", "existsByName failed", String(error));
       return false;
     } finally {
       db.conn.release();
@@ -72,7 +72,7 @@ export class TagRepository implements ITagRepository {
 
       return new TagDto(result.insertId, name);
     } catch (error) {
-      this.logger.error("TagRepository", "create failed", error);
+      this.logger.error("TagRepository", "create failed", String(error));
       return undefined;
     } finally {
       db.conn.release();
@@ -97,7 +97,7 @@ export class TagRepository implements ITagRepository {
 
       return result.affectedRows > 0;
     } catch (error) {
-      this.logger.error("TagRepository", "deleteById failed", error);
+      this.logger.error("TagRepository", "deleteById failed", String(error));
       return false;
     } finally {
       db.conn.release();
@@ -124,7 +124,7 @@ export class TagRepository implements ITagRepository {
 
       return rows.map((row) => new TagDto(Number(row.id), row.name));
     } catch (error) {
-      this.logger.error("TagRepository", "findAll failed", error);
+      this.logger.error("TagRepository", "findAll failed", String(error));
       return [];
     } finally {
       db.conn.release();

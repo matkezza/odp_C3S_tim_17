@@ -16,6 +16,8 @@ import { CommunityType } from "../../Domain/enums/CommunityType";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { PostActionError } from "../../Domain/enums/PostActionError";
 
+const TAG_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{N}_-]{2,50}$/u;
+
 export class PostService implements IPostService {
   public constructor(
     private readonly postRepo: IPostRepository,
@@ -248,6 +250,12 @@ export class PostService implements IPostService {
       return Result.fail(PostError.InvalidPostData);
     }
 
+    const cleanTags = this.cleanTags(data.tags);
+
+    if (!(await this.postRepo.tagsExistByNames(cleanTags))) {
+      return Result.fail(PostError.InvalidPostTags);
+    }
+
     const community = await this.communityRepo.findById(data.communityId);
 
     if (community.id === 0) {
@@ -273,7 +281,7 @@ export class PostService implements IPostService {
         title: data.title.trim(),
         content: data.content.trim(),
         mediaUrl: data.mediaUrl.trim(),
-        tags: this.cleanTags(data.tags),
+        tags: cleanTags,
       },
       authorId,
     );
@@ -381,9 +389,17 @@ export class PostService implements IPostService {
   ): Promise<Result<boolean, PostError>> {
     if (
       !this.isValidId(postId) ||
-      !this.isValidPostData(data.title, data.content)
+      !this.isValidPostData(data.title, data.content) ||
+      !this.isValidMediaUrl(data.mediaUrl) ||
+      !this.areTagsValid(data.tags)
     ) {
       return Result.fail(PostError.InvalidPostData);
+    }
+
+    const cleanTags = this.cleanTags(data.tags);
+
+    if (!(await this.postRepo.tagsExistByNames(cleanTags))) {
+      return Result.fail(PostError.InvalidPostTags);
     }
 
     const safeUserId = currentUserId ?? 0;
@@ -412,7 +428,7 @@ export class PostService implements IPostService {
       title: data.title.trim(),
       content: data.content.trim(),
       mediaUrl: data.mediaUrl.trim(),
-      tags: this.cleanTags(data.tags),
+      tags: cleanTags,
     });
 
     if (!updated) {
@@ -535,9 +551,7 @@ export class PostService implements IPostService {
           .map((tag) => tag.trim().toLowerCase().replace(/^#/, ""))
           .filter(
             (tag) =>
-              tag.length >= 2 &&
-              tag.length <= 50 &&
-              /^[a-zA-Z0-9_-]+$/.test(tag),
+              TAG_NAME_PATTERN.test(tag),
           ),
       ),
     ).slice(0, 10);
@@ -556,9 +570,7 @@ export class PostService implements IPostService {
       const cleanTag = tag.trim().toLowerCase().replace(/^#/, "");
 
       return (
-        cleanTag.length >= 2 &&
-        cleanTag.length <= 50 &&
-        /^[a-zA-Z0-9_-]+$/.test(cleanTag)
+        TAG_NAME_PATTERN.test(cleanTag)
       );
     });
   }

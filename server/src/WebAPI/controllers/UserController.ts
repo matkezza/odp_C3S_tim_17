@@ -8,6 +8,8 @@ import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { UserError } from "../../Domain/enums/ErrorUser";
 
+type RequestQueryValue = Request["query"][string];
+
 export class UserController {
   private readonly router = Router();
 
@@ -550,7 +552,7 @@ export class UserController {
     return this.router;
   }
 
-  private getQueryString(value: any): string {
+  private getQueryString(value: RequestQueryValue): string {
     return typeof value === "string" ? value.trim() : "";
   }
 

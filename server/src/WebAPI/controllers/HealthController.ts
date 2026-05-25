@@ -5,6 +5,10 @@ import { authenticate } from "../../Middlewares/authentification/AuthMiddleware"
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 
+type RequestScalar = string | number | boolean | undefined;
+type RequestBodyValue = RequestScalar | RequestScalar[];
+type RequestBodyRecord = Record<string, RequestBodyValue>;
+
 
 export class HealthController {
     private router: Router;
@@ -93,12 +97,12 @@ export class HealthController {
         });
     }
 
-    private getTargetNode(body: any): string {
-        if (!body || typeof body !== "object" || !("targetNode" in body)) {
+    private getTargetNode(body: Request["body"]): string {
+        if (Object.prototype.toString.call(body) !== "[object Object]") {
             return "";
         }
 
-        const value = (body as { targetNode?: any }).targetNode;
+        const value = (body as RequestBodyRecord).targetNode;
 
         if (typeof value !== "string") {
             return "";
