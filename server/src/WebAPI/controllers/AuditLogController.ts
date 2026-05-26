@@ -24,43 +24,63 @@ export class AuditLogController {
     );
   }
 
+  private getQueryString(req: Request, key: string): string | undefined {
+    const value = req.query[key];
+
+    if (typeof value !== "string") {
+      return undefined;
+    }
+
+    const trimmed = value.trim();
+    return trimmed !== "" ? trimmed : undefined;
+  }
+
+  private buildDateToFilter(value: string): string {
+    return value.length === 10 ? `${value} 23:59:59` : value;
+  }
+
+  private buildFilters(req: Request): AuditLogFiltersDto {
+    const filters: AuditLogFiltersDto = {};
+
+    const action = this.getQueryString(req, "action");
+    if (action) {
+      filters.action = action;
+    }
+
+    const userId = this.getQueryString(req, "userId");
+    if (userId && !Number.isNaN(Number(userId))) {
+      filters.userId = Number(userId);
+    }
+
+    const entityType = this.getQueryString(req, "entityType");
+    if (entityType) {
+      filters.entityType = entityType;
+    }
+
+    const dateFrom = this.getQueryString(req, "dateFrom");
+    if (dateFrom) {
+      filters.dateFrom = dateFrom;
+    }
+
+    const dateTo = this.getQueryString(req, "dateTo");
+    if (dateTo) {
+      filters.dateTo = this.buildDateToFilter(dateTo);
+    }
+
+    return filters;
+  }
+
   private async getAuditLogs(req: Request, res: Response): Promise<void> {
     try {
-      const filters: AuditLogFiltersDto = {};
-
-      if (typeof req.query.action === "string" && req.query.action.trim()) {
-        filters.action = req.query.action.trim();
-      }
-
-      if (
-        typeof req.query.userId === "string" &&
-        !Number.isNaN(Number(req.query.userId))
-      ) {
-        filters.userId = Number(req.query.userId);
-      }
-
-      if (
-        typeof req.query.entityType === "string" &&
-        req.query.entityType.trim()
-      ) {
-        filters.entityType = req.query.entityType.trim();
-      }
-
-      if (typeof req.query.dateFrom === "string" && req.query.dateFrom.trim()) {
-        filters.dateFrom = req.query.dateFrom.trim();
-      }
-
-      if (typeof req.query.dateTo === "string" && req.query.dateTo.trim()) {
-        filters.dateTo = req.query.dateTo.trim();
-      }
-
-      const auditLogs = await this.auditLogService.getAuditLogs(filters);
+      const auditLogs = await this.auditLogService.getAuditLogs(
+        this.buildFilters(req),
+      );
 
       res.status(200).json({
         success: true,
         data: auditLogs,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load audit logs",
