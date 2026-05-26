@@ -16,8 +16,8 @@ import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
 import { UserRole } from "../../Domain/enums/UserRole";
 import {
-  uploadPostImage,
   getPostImagePath,
+  uploadPostImage,
 } from "../../Middlewares/upload/PostImageUploadMiddleware";
 
 type RequestScalar = string | number | boolean | undefined;
@@ -122,7 +122,6 @@ export class PostController {
         success: false,
         message: "Unauthorized",
       });
-
       return;
     }
 
@@ -147,15 +146,7 @@ export class PostController {
     const postId = Number(req.params.id);
     const tagId = Number(req.body?.tagId);
 
-    if (!currentUserId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-      return;
-    }
-
-    if (!req.user) {
+    if (!currentUserId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -189,15 +180,7 @@ export class PostController {
     const postId = Number(req.params.id);
     const tagId = Number(req.params.tagId);
 
-    if (!currentUserId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-      return;
-    }
-
-    if (!req.user) {
+    if (!currentUserId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -266,7 +249,7 @@ export class PostController {
           postId: result.value,
         },
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to create post",
@@ -297,7 +280,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load feed posts",
@@ -337,7 +320,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load community posts",
@@ -374,7 +357,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load post details",
@@ -429,7 +412,7 @@ export class PostController {
         success: true,
         message: "Post updated successfully",
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to update post",
@@ -474,7 +457,7 @@ export class PostController {
         data: result.value,
         message: "Post deleted successfully",
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to delete post",
@@ -508,7 +491,7 @@ export class PostController {
 
   private getCreatePostDto(
     body: Request["body"],
-    uploadedMediaUrl: string,
+    uploadedImagePath: string,
   ): CreatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
@@ -518,14 +501,14 @@ export class PostController {
       communityId: Number(body.communityId ?? body.community_id),
       title: this.getRequiredString(body.title),
       content: this.getRequiredString(body.content),
-      mediaUrl: uploadedMediaUrl || this.getOptionalString(body.mediaUrl ?? body.media_url),
+      mediaUrl: this.getUploadedOrTypedMediaUrl(body, uploadedImagePath),
       tags: this.getStringArray(body.tags),
     };
   }
 
   private getUpdatePostDto(
     body: Request["body"],
-    uploadedMediaUrl: string,
+    uploadedImagePath: string,
   ): UpdatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
@@ -534,9 +517,20 @@ export class PostController {
     return {
       title: this.getRequiredString(body.title),
       content: this.getRequiredString(body.content),
-      mediaUrl: uploadedMediaUrl || this.getOptionalString(body.mediaUrl ?? body.media_url),
+      mediaUrl: this.getUploadedOrTypedMediaUrl(body, uploadedImagePath),
       tags: this.getStringArray(body.tags),
     };
+  }
+
+  private getUploadedOrTypedMediaUrl(
+    body: RequestBodyRecord,
+    uploadedImagePath: string,
+  ): string {
+    if (uploadedImagePath) {
+      return uploadedImagePath;
+    }
+
+    return this.getOptionalString(body.mediaUrl ?? body.media_url);
   }
 
   private getPostsQueryDto(query: Request["query"]): GetCommunityPostsQueryDto {

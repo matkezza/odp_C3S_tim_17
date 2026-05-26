@@ -1,68 +1,58 @@
-import type { JsonValue } from "../../types/common/JsonValue";
-
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
+import type {
+  AuditLogFilters,
+  AuditLogResponse,
+} from "../../models/audit/AuditLogTypes";
 
 const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const BASE = `${API_URL}/audits/logs`;
 
-export interface AuditLogDto {
-  id: number;
-  userId: number | undefined;
-  username: string | undefined;
-  action: string;
-  entityType: string | undefined;
-  entityId: number | undefined;
-  metadata: JsonValue | undefined;
-  createdAt: string;
-}
-
-export interface AuditLogFilters {
-  action?: string;
-  userId?: string;
-  entityType?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}
-
-const authHeader = () => {
+const authHeader = (): Record<string, string> => {
   const token = readItem("authToken");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+
+  if (!token) {
+    return {};
+  }
+
+  return { Authorization: `Bearer ${token}` };
 };
 
 function cleanFilters(filters: AuditLogFilters): AuditLogFilters {
   const cleaned: AuditLogFilters = {};
 
-  if (filters.action?.trim()) {
-    cleaned.action = filters.action.trim();
+  const action = filters.action?.trim();
+  const userId = filters.userId?.trim();
+  const entityType = filters.entityType?.trim();
+  const dateFrom = filters.dateFrom?.trim();
+  const dateTo = filters.dateTo?.trim();
+
+  if (action) {
+    cleaned.action = action;
   }
 
-  if (filters.userId?.trim()) {
-    cleaned.userId = filters.userId.trim();
+  if (userId) {
+    cleaned.userId = userId;
   }
 
-  if (filters.entityType?.trim()) {
-    cleaned.entityType = filters.entityType.trim();
+  if (entityType) {
+    cleaned.entityType = entityType;
   }
 
-  if (filters.dateFrom?.trim()) {
-    cleaned.dateFrom = filters.dateFrom.trim();
+  if (dateFrom) {
+    cleaned.dateFrom = dateFrom;
   }
 
-  if (filters.dateTo?.trim()) {
-    cleaned.dateTo = filters.dateTo.trim();
+  if (dateTo) {
+    cleaned.dateTo = dateTo;
   }
 
   return cleaned;
 }
 
 export const auditLogApi = {
-  async getAll(filters: AuditLogFilters = {}) {
-    const response = await axios.get<{
-      success: boolean;
-      data: AuditLogDto[];
-      message?: string;
-    }>(BASE, {
+  async getAll(filters: AuditLogFilters = {}): Promise<AuditLogResponse> {
+    const response = await axios.get<AuditLogResponse>(BASE, {
       headers: authHeader(),
       params: cleanFilters(filters),
     });

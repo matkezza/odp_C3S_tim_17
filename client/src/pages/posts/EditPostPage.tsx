@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { PostForm } from "../../components/posts/PostForm";
 import { postApi } from "../../api_services/post/PostAPIService";
 import type { PostFormData } from "../../api_services/post/PostAPIService";
+import { PostForm } from "../../components/posts/PostForm";
 
 type EditPostFormData = Omit<PostFormData, "communityId">;
 
@@ -38,7 +38,7 @@ export default function EditPostPage() {
         setInitialData({
           title: res.data.title,
           content: res.data.content,
-          mediaUrl: res.data.mediaUrl ?? "",
+          mediaUrl: res.data.mediaUrl || "",
           tags: res.data.tags.map((tag) => tag.name),
         });
       })

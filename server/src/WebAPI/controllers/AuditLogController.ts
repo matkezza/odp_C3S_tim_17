@@ -1,9 +1,9 @@
 import { Request, Response, Router } from "express";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
-import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { AuditLogFiltersDto } from "../../Domain/DTOs/audit/AuditLogFiltersDto";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { IAuditLogService } from "../../Domain/services/audit/IAuditLogService";
-import { AuditLogFiltersDto } from "../../Domain/DTOs/audit/AuditLogFiltersDto";
+import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 
 export class AuditLogController {
   private readonly router = Router();
@@ -24,52 +24,82 @@ export class AuditLogController {
     );
   }
 
+  private getQueryString(req: Request, key: string): string | undefined {
+    const value = req.query[key];
+
+    if (typeof value !== "string") {
+      return undefined;
+    }
+
+    const trimmed = value.trim();
+
+    if (trimmed.length === 0) {
+      return undefined;
+    }
+
+    return trimmed;
+  }
+
+  private isDateFilter(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
+  }
+
+  private buildFilters(req: Request): AuditLogFiltersDto {
+    const filters: AuditLogFiltersDto = {};
+
+    const action = this.getQueryString(req, "action");
+
+    if (action) {
+      filters.action = action;
+    }
+
+    const userId = this.getQueryString(req, "userId");
+
+    if (userId) {
+      const parsedUserId = Number(userId);
+
+      if (Number.isInteger(parsedUserId) && parsedUserId > 0) {
+        filters.userId = parsedUserId;
+      }
+    }
+
+    const entityType = this.getQueryString(req, "entityType");
+
+    if (entityType) {
+      filters.entityType = entityType;
+    }
+
+    const dateFrom = this.getQueryString(req, "dateFrom");
+
+    if (dateFrom && this.isDateFilter(dateFrom)) {
+      filters.dateFrom = dateFrom;
+    }
+
+    const dateTo = this.getQueryString(req, "dateTo");
+
+    if (dateTo && this.isDateFilter(dateTo)) {
+      filters.dateTo = dateTo;
+    }
+
+    return filters;
+  }
+
   private async getAuditLogs(req: Request, res: Response): Promise<void> {
     try {
-      const filters: AuditLogFiltersDto = {};
-
-      if (typeof req.query.action === "string" && req.query.action.trim()) {
-        filters.action = req.query.action.trim();
-      }
-
-      if (
-        typeof req.query.userId === "string" &&
-        !Number.isNaN(Number(req.query.userId))
-      ) {
-        filters.userId = Number(req.query.userId);
-      }
-
-      if (
-        typeof req.query.entityType === "string" &&
-        req.query.entityType.trim()
-      ) {
-        filters.entityType = req.query.entityType.trim();
-      }
-
-      if (this.isDateFilter(req.query.dateFrom)) {
-        filters.dateFrom = req.query.dateFrom.trim();
-      }
-
-      if (this.isDateFilter(req.query.dateTo)) {
-        filters.dateTo = req.query.dateTo.trim();
-      }
-
-      const auditLogs = await this.auditLogService.getAuditLogs(filters);
+      const auditLogs = await this.auditLogService.getAuditLogs(
+        this.buildFilters(req),
+      );
 
       res.status(200).json({
         success: true,
         data: auditLogs,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load audit logs",
       });
     }
-  }
-
-  private isDateFilter(value: Request["query"][string]): value is string {
-    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
   }
 
   public getRouter(): Router {

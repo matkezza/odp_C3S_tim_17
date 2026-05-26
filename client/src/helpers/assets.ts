@@ -2,7 +2,7 @@ const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const BACKEND_ASSET_BASE = API_URL.replace(/\/api(?:\/v\d+)?$/i, "");
 
 export function resolveAssetUrl(value: string | undefined): string {
-  const cleanValue = value?.trim() ?? "";
+  const cleanValue = value?.trim() || "";
 
   if (!cleanValue) {
     return "";
@@ -17,4 +17,8 @@ export function resolveAssetUrl(value: string | undefined): string {
   }
 
   return cleanValue;
+}
+
+export function getAssetUrl(value: string | undefined): string {
+  return resolveAssetUrl(value);
 }
