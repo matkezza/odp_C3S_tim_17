@@ -72,15 +72,6 @@ const app = express();
 app.use(express.json());
 app.use(cors({ origin: process.env.CLIENT_URL ?? "*" }));
 
-console.log("APP.TS LOADED FROM:", __filename);
-
-app.get("/__debug", (_req, res) => {
-  res.json({
-    message: "THIS IS THE SERVER I AM RUNNING",
-    file: __filename,
-    time: new Date().toISOString(),
-  });
-});
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 

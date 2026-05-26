@@ -436,7 +436,7 @@ export class CommentService implements ICommentService {
   }
 
   private isValidCommentContent(content: string): boolean {
-    if (content.length < 3 || content.length > 1000) {
+    if (content.length < 1 || content.length > 2000) {
       return false;
     }
 

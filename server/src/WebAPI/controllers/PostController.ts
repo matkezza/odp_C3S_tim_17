@@ -234,8 +234,6 @@ export class PostController {
         return;
       }
 
-      console.log("CREATE POST USER:", req.user);
-      console.log("CREATE POST BODY:", req.body);
       const result = await this.postService.createPost(
         data,
         currentUserId,

@@ -14,8 +14,10 @@ export default function CreateCommunityPage() {
       throw new Error(res.message);
     }
 
-    if (res.data?.id) {
-      navigate(`/communities/${res.data.id}`);
+    const createdCommunityId = res.data?.id ?? res.data?.communityId;
+
+    if (createdCommunityId) {
+      navigate(`/communities/${createdCommunityId}`);
     } else {
       navigate("/communities");
     }

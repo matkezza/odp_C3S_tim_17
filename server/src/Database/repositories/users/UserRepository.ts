@@ -617,11 +617,9 @@ export class UserRepository implements IUserRepository {
     const res = await this.db.getWriteConnection();
 
     if (!res) {
-      console.log("NO WRITE CONNECTION IN createRegisteredUser");
       return new User();
     }
 
-    console.log("INSERTING USER INTO DB:", data);
 
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
