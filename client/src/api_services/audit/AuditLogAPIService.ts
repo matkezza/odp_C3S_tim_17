@@ -1,44 +1,33 @@
-import type { JsonValue } from "../../types/common/JsonValue";
-
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
+import type {
+  AuditLogFilters,
+  AuditLogResponse,
+} from "../../models/audit/AuditLogTypes";
 
-const BASE = `${import.meta.env.VITE_API_URL}/audits/logs`;
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+const BASE = `${API_URL.replace(/\/$/, "")}/audits/logs`;
 
-export interface AuditLogDto {
-  id: number;
-  userId: number | undefined;
-  username: string | undefined;
-  action: string;
-  entityType: string | undefined;
-  entityId: number | undefined;
-  metadata: JsonValue | undefined;
-  createdAt: string;
-}
-
-export interface AuditLogFilters {
-  action?: string;
-  userId?: string;
-  entityType?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}
-
-
-const authHeader = () => {
+const authHeader = (): Record<string, string> => {
   const token = readItem("authToken");
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+function cleanFilters(filters: AuditLogFilters): AuditLogFilters {
+  return {
+    action: filters.action?.trim() || undefined,
+    userId: filters.userId?.trim() || undefined,
+    entityType: filters.entityType?.trim() || undefined,
+    dateFrom: filters.dateFrom?.trim() || undefined,
+    dateTo: filters.dateTo?.trim() || undefined,
+  };
+}
+
 export const auditLogApi = {
-  async getAll(filters: AuditLogFilters = {}) {
-    const response = await axios.get<{
-      success: boolean;
-      data: AuditLogDto[];
-      message?: string;
-    }>(BASE, {
+  async getAll(filters: AuditLogFilters = {}): Promise<AuditLogResponse> {
+    const response = await axios.get<AuditLogResponse>(BASE, {
       headers: authHeader(),
-      params: filters,
+      params: cleanFilters(filters),
     });
 
     return response.data;

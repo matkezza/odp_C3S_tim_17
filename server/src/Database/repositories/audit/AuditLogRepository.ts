@@ -6,39 +6,66 @@ import { AuditLogDto } from "../../../Domain/DTOs/audit/AuditLogDto";
 import { AuditLogFiltersDto } from "../../../Domain/DTOs/audit/AuditLogFiltersDto";
 import type { JsonValue } from "../../../Domain/types/JsonValue";
 
+interface AuditLogRow extends RowDataPacket {
+  id: number;
+  user_id: number;
+  username: string;
+  action: string;
+  entity_type: string;
+  entity_id: number;
+  metadata: string | JsonValue;
+  created_at: Date | string;
+}
+
 export class AuditLogRepository implements IAuditLogRepository {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,
   ) {}
 
-  private mapAuditLog(row: RowDataPacket): AuditLogDto {
-    let metadata: JsonValue | undefined = row.metadata ?? undefined;
-
-    if (typeof metadata === "string") {
-      try {
-        metadata = JSON.parse(metadata) as JsonValue;
-      } catch {
-        metadata = row.metadata;
-      }
+  private parseMetadata(metadata: string | JsonValue): JsonValue | undefined {
+    if (typeof metadata !== "string") {
+      return metadata;
     }
+
+    if (metadata.trim() === "") {
+      return undefined;
+    }
+
+    try {
+      return JSON.parse(metadata) as JsonValue;
+    } catch {
+      return metadata;
+    }
+  }
+
+  private mapAuditLog(row: AuditLogRow): AuditLogDto {
+    const userId = row.user_id > 0 ? row.user_id : undefined;
+    const username = row.username.trim() !== "" ? row.username : undefined;
+    const entityType =
+      row.entity_type.trim() !== "" ? row.entity_type : undefined;
+    const entityId = row.entity_id > 0 ? row.entity_id : undefined;
 
     return new AuditLogDto(
       row.id,
-      row.user_id ?? undefined,
-      row.username ?? undefined,
+      userId,
+      username,
       row.action,
-      row.entity_type ?? undefined,
-      row.entity_id ?? undefined,
-      metadata,
+      entityType,
+      entityId,
+      this.parseMetadata(row.metadata),
       new Date(row.created_at),
     );
   }
 
   public async findAll(filters: AuditLogFiltersDto): Promise<AuditLogDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
+      this.logger.warn(
+        "AuditLogRepository",
+        "Audit log read skipped because writer connection is unavailable",
+      );
       return [];
     }
 
@@ -50,7 +77,7 @@ export class AuditLogRepository implements IAuditLogRepository {
       params.push(`%${filters.action}%`);
     }
 
-    if (filters.userId) {
+    if (filters.userId !== undefined) {
       conditions.push("al.user_id = ?");
       params.push(filters.userId);
     }
@@ -74,15 +101,15 @@ export class AuditLogRepository implements IAuditLogRepository {
       conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
     try {
-      const [rows] = await db.conn.execute<RowDataPacket[]>(
+      const [rows] = await db.conn.execute<AuditLogRow[]>(
         `
         SELECT
           al.id,
-          al.user_id,
-          u.username,
+          COALESCE(al.user_id, 0) AS user_id,
+          COALESCE(u.username, '') AS username,
           al.action,
-          al.entity_type,
-          al.entity_id,
+          COALESCE(al.entity_type, '') AS entity_type,
+          COALESCE(al.entity_id, 0) AS entity_id,
           '' AS metadata,
           al.created_at
         FROM audit_logs al
