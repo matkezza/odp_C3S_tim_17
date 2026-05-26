@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { Layout } from "../../components/layout/Layout";
 import { PostForm } from "../../components/posts/PostForm";
 import { postApi } from "../../api_services/post/PostAPIService";
 import type { PostFormData } from "../../api_services/post/PostAPIService";
@@ -27,11 +26,7 @@ export default function CreatePostPage() {
   };
 
   if (Number.isNaN(parsedCommunityId)) {
-    return (
-      <Layout>
-        <p className="text-white/40">Invalid community.</p>
-      </Layout>
-    );
+    return <p className="text-white/40">Invalid community.</p>;
   }
 
   return (

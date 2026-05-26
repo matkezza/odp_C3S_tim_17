@@ -18,15 +18,35 @@ export default function CommunitiesPage() {
     setLoading(true);
 
     try {
-      const res = await communityApi.getAll();
+      const publicResponse = await communityApi.getAll();
 
-      if (res.success) {
-        const filteredCommunities = deletedCommunityId
-          ? res.data.filter((community) => community.id !== deletedCommunityId)
-          : res.data;
+      const mineResponse = isAuthenticated
+        ? await communityApi.getMine()
+        : { success: true, data: [] as CommunityDto[] };
 
-        setCommunities(filteredCommunities);
+      const mergedCommunities = new Map<number, CommunityDto>();
+
+      if (publicResponse.success) {
+        publicResponse.data.forEach((community) => {
+          mergedCommunities.set(community.id, community);
+        });
       }
+
+      if (mineResponse.success) {
+        mineResponse.data.forEach((community) => {
+          mergedCommunities.set(community.id, community);
+        });
+      }
+
+      const nextCommunities = Array.from(mergedCommunities.values())
+        .filter((community) => community.id !== deletedCommunityId)
+        .sort((first, second) =>
+          first.name.localeCompare(second.name, undefined, {
+            sensitivity: "base",
+          }),
+        );
+
+      setCommunities(nextCommunities);
     } finally {
       setLoading(false);
 
@@ -34,10 +54,9 @@ export default function CommunitiesPage() {
         window.history.replaceState({}, "");
       }
     }
-  }, [deletedCommunityId]);
+  }, [deletedCommunityId, isAuthenticated]);
 
-  useEffect(() => 
-  {
+  useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       void loadCommunities();
     }, 0);

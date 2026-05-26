@@ -121,7 +121,8 @@ export class CommentController {
       res.status(201).json({
         success: true,
         data: {
-          commentId: result.value,
+          id: result.value,
+          communityId: result.value,
         },
         message: "Comment added successfully",
       });
@@ -393,10 +394,10 @@ export class CommentController {
         return "Invalid comment id";
 
       case CommentError.InvalidCommentContent:
-        return "Comment must be 3-1000 characters and contain meaningful text";
+        return "Comment must be 1-2000 characters and contain meaningful text";
 
       case CommentError.InvalidParentComment:
-        return "Invalid parent comment. Reply is allowed only on a root comment from the same post";
+        return "Invalid parent comment. Parent comment must belong to the same post";
 
       case CommentError.CommentCreateFailed:
         return "Failed to create comment";

@@ -64,7 +64,7 @@ export const communityApi = {
     const response = await axios.post<{
       success: boolean;
       message: string;
-      data?: { id: number };
+      data?: { id?: number; communityId?: number };
     }>(BASE, data, {
       headers: authHeader(),
     });

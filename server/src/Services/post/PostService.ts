@@ -521,8 +521,8 @@ export class PostService implements IPostService {
     return (
       cleanTitle.length >= 3 &&
       cleanTitle.length <= 200 &&
-      cleanContent.length >= 1 &&
-      cleanContent.length <= 2000
+      cleanContent.length >= 10 &&
+      cleanContent.length <= 10000
     );
   }
 

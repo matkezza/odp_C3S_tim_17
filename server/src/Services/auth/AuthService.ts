@@ -52,14 +52,12 @@ export class AuthService implements IAuthService {
     if (byName.id !== 0) {
       return new AuthUserDto();
     }
-    // console.log("CHECK USERNAME:", byName);
 
     const byEmail = await this.userRepo.findByEmailFromMaster(normalizedEmail);
 
     if (byEmail.id !== 0) {
       return new AuthUserDto();
     }
-    // console.log("CHECK EMAIL:", byEmail);
 
     const hash = await bcrypt.hash(password, this.saltRounds).catch((err) => {
       console.error("BCRYPT HASH FAILED:", err);
@@ -67,7 +65,6 @@ export class AuthService implements IAuthService {
     });
 
     if (!hash) {
-      // console.log("REGISTRATION FAILED: hash is empty");
       return new AuthUserDto();
     }
 
@@ -82,7 +79,6 @@ export class AuthService implements IAuthService {
     });
 
     if (created.id === 0) {
-      // console.log("REGISTRATION FAILED: created user id is 0");
       return new AuthUserDto();
     }
 

@@ -17,7 +17,6 @@ export class HealthController {
         private readonly db: DbManager,
         private readonly auditRepository: AuditRepository,
     ) {
-        console.log("HealthController loaded");
         this.router = Router();
         this.initRoutes();
     }

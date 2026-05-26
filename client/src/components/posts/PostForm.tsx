@@ -79,8 +79,8 @@ export function PostForm({
       return "Title must be between 3 and 200 characters.";
     }
 
-    if (cleanContent.length < 1 || cleanContent.length > 2000) {
-      return "Content must be between 1 and 2000 characters.";
+    if (cleanContent.length < 10 || cleanContent.length > 10000) {
+      return "Content must be between 10 and 10000 characters.";
     }
 
     if (cleanMediaUrl.length > 500) {
@@ -224,13 +224,13 @@ export function PostForm({
             setContent(event.target.value);
             setMessage("");
           }}
-          maxLength={2000}
+          maxLength={10000}
           placeholder="Write your post using markdown..."
           className="min-h-40 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white outline-none focus:border-white/30"
         />
 
         <p className="mt-1 text-xs text-white/30">
-          {content.trim().length}/2000 characters.
+          {content.trim().length}/10000 characters. Minimum 10 characters.
         </p>
       </div>
 
