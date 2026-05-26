@@ -9,7 +9,11 @@ import type {
   PostDetailsDto,
 } from "../../models/posts/PostTypes";
 
-type CommentSort = "newest" | "popular" | "alphabetical" | "reverse-alphabetical";
+type CommentSort =
+  | "newest"
+  | "popular"
+  | "alphabetical"
+  | "reverse-alphabetical";
 
 interface CommentCardProps {
   comment: PostCommentDto;
@@ -76,10 +80,12 @@ function sortComments(
     );
   });
 
-  return sorted.map((comment): PostCommentDto => ({
-    ...comment,
-    replies: sortComments(comment.replies ?? [], sort),
-  }));
+  return sorted.map(
+    (comment): PostCommentDto => ({
+      ...comment,
+      replies: sortComments(comment.replies ?? [], sort),
+    }),
+  );
 }
 
 function updateCommentTree(
@@ -835,7 +841,6 @@ export default function PostDetailsPage() {
                 </Link>
               )}
 
-
               {post.canDelete && (
                 <button
                   type="button"
@@ -961,14 +966,13 @@ export default function PostDetailsPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-semibold">Comments</h2>
-            <p className="mt-1 text-sm text-white/40">
-              Root komentar + jedan nivo reply-ja. Dublje od toga nije dozvoljeno.
-            </p>
           </div>
 
           <select
             value={commentSort}
-            onChange={(event) => setCommentSort(event.target.value as CommentSort)}
+            onChange={(event) =>
+              setCommentSort(event.target.value as CommentSort)
+            }
             className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none"
           >
             <option value="newest">Newest</option>
