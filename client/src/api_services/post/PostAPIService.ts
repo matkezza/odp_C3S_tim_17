@@ -15,6 +15,29 @@ export interface PostFormData {
   content: string;
   mediaUrl: string;
   tags: string[];
+  postImage?: File;
+}
+
+function buildPostFormData(data: PostFormData | Omit<PostFormData, "communityId">) {
+  const formData = new FormData();
+
+  if ("communityId" in data) {
+    formData.append("communityId", String(data.communityId));
+  }
+
+  formData.append("title", data.title);
+  formData.append("content", data.content);
+  formData.append("mediaUrl", data.mediaUrl);
+
+  data.tags.forEach((tag) => {
+    formData.append("tags", tag);
+  });
+
+  if (data.postImage) {
+    formData.append("_postImage", data.postImage);
+  }
+
+  return formData;
 }
 
 export const postApi = {
@@ -25,7 +48,7 @@ export const postApi = {
         postId: number;
       };
       message?: string;
-    }>(BASE, data, {
+    }>(BASE, buildPostFormData(data), {
       headers: authHeader(),
     });
 
@@ -36,7 +59,7 @@ export const postApi = {
     const response = await axios.put<{
       success: boolean;
       message?: string;
-    }>(`${BASE}/${id}`, data, {
+    }>(`${BASE}/${id}`, buildPostFormData(data), {
       headers: authHeader(),
     });
 
@@ -190,4 +213,3 @@ export const postApi = {
     return response.data;
   },
 };
- 

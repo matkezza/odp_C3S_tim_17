@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import type { PostFormData } from "../../api_services/post/PostAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
+import { getAssetUrl } from "../../helpers/assets";
 
 interface PostFormProps {
   mode: "create" | "edit";
@@ -30,11 +32,29 @@ function normalizeTag(tag: string): string {
 }
 
 const TAG_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{N}_-]{2,50}$/u;
+const POST_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/gif"];
+const POST_IMAGE_SIZE_LIMIT = 5 * 1024 * 1024;
 
 function isValidTag(tag: string): boolean {
   const normalized = normalizeTag(tag);
 
   return TAG_NAME_PATTERN.test(normalized);
+}
+
+function validatePostImage(file: File | undefined): string | undefined {
+  if (!file) {
+    return undefined;
+  }
+
+  if (!POST_IMAGE_TYPES.includes(file.type)) {
+    return "Post image must be jpeg, jpg, png or gif.";
+  }
+
+  if (file.size > POST_IMAGE_SIZE_LIMIT) {
+    return "Post image cannot be larger than 5MB.";
+  }
+
+  return undefined;
 }
 
 export function PostForm({
@@ -46,6 +66,9 @@ export function PostForm({
   const [title, setTitle] = useState(initialData?.title ?? "");
   const [content, setContent] = useState(initialData?.content ?? "");
   const [mediaUrl, setMediaUrl] = useState(initialData?.mediaUrl ?? "");
+  const [postImage, setPostImage] = useState<File | undefined>(undefined);
+  const [postImagePreviewUrl, setPostImagePreviewUrl] = useState("");
+  const [postImageName, setPostImageName] = useState("No image selected");
   const [selectedTags, setSelectedTags] = useState<string[]>(
     initialData?.tags ?? [],
   );
@@ -53,10 +76,14 @@ export function PostForm({
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-
   const availableTagNameSet = useMemo(() => {
     return new Set(availableTags.map((tag) => normalizeTag(tag.name)));
   }, [availableTags]);
+
+  const typedMediaPreviewUrl = isValidMediaUrl(mediaUrl)
+    ? getAssetUrl(mediaUrl.trim())
+    : "";
+  const mediaPreviewUrl = postImagePreviewUrl || typedMediaPreviewUrl;
 
   useEffect(() => {
     tagApi.getAll().then((res) => {
@@ -66,10 +93,19 @@ export function PostForm({
     });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (postImagePreviewUrl) {
+        URL.revokeObjectURL(postImagePreviewUrl);
+      }
+    };
+  }, [postImagePreviewUrl]);
+
   const validateForm = (): string | undefined => {
     const cleanTitle = title.trim();
     const cleanContent = content.trim();
     const cleanMediaUrl = mediaUrl.trim();
+    const imageMessage = validatePostImage(postImage);
 
     if (mode === "create" && (!communityId || communityId <= 0)) {
       return "Community is required.";
@@ -89,6 +125,10 @@ export function PostForm({
 
     if (!isValidMediaUrl(cleanMediaUrl)) {
       return "Media URL must start with http://, https:// or /uploads/.";
+    }
+
+    if (imageMessage) {
+      return imageMessage;
     }
 
     if (selectedTags.length > 10) {
@@ -136,7 +176,22 @@ export function PostForm({
     setSelectedTags((prev) => prev.filter((tag) => tag !== tagName));
   };
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? undefined;
+    const imageMessage = validatePostImage(file);
+
+    setMessage(imageMessage ?? "");
+    setPostImage(file);
+    setPostImageName(file ? file.name : "No image selected");
+
+    if (postImagePreviewUrl) {
+      URL.revokeObjectURL(postImagePreviewUrl);
+    }
+
+    setPostImagePreviewUrl(file ? URL.createObjectURL(file) : "");
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage("");
 
@@ -153,14 +208,17 @@ export function PostForm({
       new Set(selectedTags.map((tag) => normalizeTag(tag))),
     );
 
+    const resolvedCommunityId = communityId ?? 0;
+
     try {
       if (mode === "create") {
         await onSubmit({
-          communityId: communityId!,
+          communityId: resolvedCommunityId,
           title: title.trim(),
           content: content.trim(),
           mediaUrl: mediaUrl.trim(),
           tags: cleanTags,
+          postImage,
         });
       } else {
         await onSubmit({
@@ -168,6 +226,7 @@ export function PostForm({
           content: content.trim(),
           mediaUrl: mediaUrl.trim(),
           tags: cleanTags,
+          postImage,
         });
       }
     } catch (error) {
@@ -190,7 +249,7 @@ export function PostForm({
         </h1>
 
         <p className="mt-1 text-sm text-white/40">
-          Write markdown content, add media URL and choose tags.
+          Write markdown content, choose an image and choose tags.
         </p>
       </div>
 
@@ -235,6 +294,47 @@ export function PostForm({
       </div>
 
       <div>
+        <label className="mb-1 block text-sm text-white/60">Post image</label>
+
+        <input
+          id="post-image-upload"
+          name="postImage"
+          type="file"
+          accept=".jpeg,.jpg,.png,.gif"
+          className="hidden"
+          onChange={handleImageChange}
+        />
+
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/20 p-4 sm:flex-row sm:items-center">
+          <div className="flex h-24 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5 sm:w-32">
+            {mediaPreviewUrl ? (
+              <img
+                src={mediaPreviewUrl}
+                alt="Post image preview"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="text-sm text-white/35">Image preview</span>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor="post-image-upload"
+              className="flex cursor-pointer flex-col gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white transition-colors hover:bg-white/[0.08] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <span className="font-medium text-white">Choose image</span>
+              <span className="truncate text-white/40">{postImageName}</span>
+            </label>
+
+            <p className="mt-2 text-xs text-white/30">
+              jpeg, jpg, png or gif. Max 5MB. Chosen image overrides Media URL.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div>
         <label className="mb-1 block text-sm text-white/60">Media URL</label>
 
         <input
@@ -249,7 +349,7 @@ export function PostForm({
         />
 
         <p className="mt-1 text-xs text-white/30">
-          Optional. Allowed: http://, https:// or /uploads/.
+          Optional fallback. Allowed: http://, https:// or /uploads/.
         </p>
       </div>
 
