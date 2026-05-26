@@ -9,6 +9,7 @@ import type {
 } from "../../models/community/CommunityTypes";
 import type { PostDto } from "../../models/posts/PostTypes";
 import { useAuth } from "../../hooks/auth/useAuthHook";
+import { getAssetUrl } from "../../helpers/assets";
 
 type PostSortBy = "createdAt" | "title" | "likes" | "comments";
 type PostSortDirection = "asc" | "desc";
@@ -631,49 +632,61 @@ export default function CommunityDetailsPage() {
                 )}
 
               {!postsLoading &&
-                sortedFilteredPosts.map((post) => (
-                  <Link
-                    key={post.id}
-                    to={`/posts/${post.id}`}
-                    className="block rounded-2xl border border-white/10 bg-black/20 p-5 transition hover:bg-white/6"
-                  >
-                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                      <div>
-                        <h3 className="text-base font-semibold text-white">
-                          {post.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-white/35">
-                          @{post.authorUsername} ·{" "}
-                          {new Date(post.createdAt).toLocaleString()}
-                        </p>
+                sortedFilteredPosts.map((post) => {
+                  const postMediaUrl = getAssetUrl(post.mediaUrl);
+
+                  return (
+                    <Link
+                      key={post.id}
+                      to={`/posts/${post.id}`}
+                      className="block rounded-2xl border border-white/10 bg-black/20 p-5 transition hover:bg-white/6"
+                    >
+                      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                        <div>
+                          <h3 className="text-base font-semibold text-white">
+                            {post.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-white/35">
+                            @{post.authorUsername} ·{" "}
+                            {new Date(post.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 gap-3 text-xs text-white/40">
+                          <span>{post.likeCount} likes</span>
+                          <span>{post.commentCount} comments</span>
+                        </div>
                       </div>
 
-                      <div className="flex shrink-0 gap-3 text-xs text-white/40">
-                        <span>{post.likeCount} likes</span>
-                        <span>{post.commentCount} comments</span>
-                      </div>
-                    </div>
-
-                    <p className="mt-3 line-clamp-2 text-sm leading-6 text-white/50">
-                      {post.content}
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {post.tags.length > 0 ? (
-                        post.tags.map((tag) => (
-                          <span
-                            key={tag.id}
-                            className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/55"
-                          >
-                            #{tag.name}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-xs text-white/30">No tags</span>
+                      {postMediaUrl && (
+                        <img
+                          src={postMediaUrl}
+                          alt={post.title}
+                          className="mt-4 max-h-56 w-full rounded-xl object-cover"
+                        />
                       )}
-                    </div>
-                  </Link>
-                ))}
+
+                      <p className="mt-3 line-clamp-2 text-sm leading-6 text-white/50">
+                        {post.content}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {post.tags.length > 0 ? (
+                          post.tags.map((tag) => (
+                            <span
+                              key={tag.id}
+                              className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/55"
+                            >
+                              #{tag.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-white/30">No tags</span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
             </div>
           </div>
         )}

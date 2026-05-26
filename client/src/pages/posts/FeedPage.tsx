@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "../../components/ui/UI";
 import { postApi } from "../../api_services/post/PostAPIService";
 import type { PostDto } from "../../models/posts/PostTypes";
+import { getAssetUrl } from "../../helpers/assets";
 
 type FeedMode = "personalized" | "explore";
 
@@ -13,6 +14,8 @@ type FeedPageProps = {
 const EXPLORE_PAGE_SIZE = 20;
 
 function PostCard({ post }: { post: PostDto }) {
+  const postMediaUrl = getAssetUrl(post.mediaUrl);
+
   return (
     <Link
       to={`/posts/${post.id}`}
@@ -33,6 +36,14 @@ function PostCard({ post }: { post: PostDto }) {
           {new Date(post.createdAt).toLocaleString()}
         </div>
       </div>
+
+      {postMediaUrl && (
+        <img
+          src={postMediaUrl}
+          alt={post.title}
+          className="mt-4 max-h-60 w-full rounded-xl object-cover"
+        />
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {post.tags.length > 0 ? (

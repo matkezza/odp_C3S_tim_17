@@ -8,6 +8,7 @@ import type {
   PostCommentDto,
   PostDetailsDto,
 } from "../../models/posts/PostTypes";
+import { getAssetUrl } from "../../helpers/assets";
 
 type CommentSort =
   | "newest"
@@ -809,6 +810,7 @@ export default function PostDetailsPage() {
   }
 
   const visibleTags = post.tags ?? [];
+  const postMediaUrl = getAssetUrl(post.mediaUrl);
   const tagsForSelect = availableTags.filter(
     (tag) => !visibleTags.some((postTag) => postTag.id === tag.id),
   );
@@ -854,9 +856,9 @@ export default function PostDetailsPage() {
           )}
         </div>
 
-        {post.mediaUrl && (
+        {postMediaUrl && (
           <img
-            src={post.mediaUrl}
+            src={postMediaUrl}
             alt={post.title}
             className="mt-6 max-h-105 w-full rounded-2xl object-cover"
           />

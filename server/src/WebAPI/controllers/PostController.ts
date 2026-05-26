@@ -15,6 +15,10 @@ import { UpdatePostDto } from "../../Domain/DTOs/post/UpdatePostDto";
 import { PostError } from "../../Domain/enums/PostError";
 import { PostActionError } from "../../Domain/enums/PostActionError";
 import { UserRole } from "../../Domain/enums/UserRole";
+import {
+  getPostImagePath,
+  uploadPostImage,
+} from "../../Middlewares/upload/PostImageUploadMiddleware";
 
 type RequestScalar = string | number | boolean | undefined;
 type RequestBodyValue = RequestScalar | RequestScalar[];
@@ -52,7 +56,12 @@ export class PostController {
       this.getAllPostsForAdmin.bind(this),
     );
 
-    this.router.post("/", authenticate, this.createPost.bind(this));
+    this.router.post(
+      "/",
+      authenticate,
+      uploadPostImage,
+      this.createPost.bind(this),
+    );
 
     this.router.get(
       "/explore",
@@ -66,7 +75,12 @@ export class PostController {
       this.getPostDetails.bind(this),
     );
 
-    this.router.put("/:id", authenticate, this.updatePost.bind(this));
+    this.router.put(
+      "/:id",
+      authenticate,
+      uploadPostImage,
+      this.updatePost.bind(this),
+    );
 
     this.router.delete("/:id", authenticate, this.deletePost.bind(this));
   }
@@ -224,7 +238,7 @@ export class PostController {
         return;
       }
 
-      const data = this.getCreatePostDto(req.body);
+      const data = this.getCreatePostDto(req.body, getPostImagePath(req));
 
       if (!data || !this.isValidId(data.communityId)) {
         res.status(400).json({
@@ -389,7 +403,7 @@ export class PostController {
         return;
       }
 
-      const data = this.getUpdatePostDto(req.body);
+      const data = this.getUpdatePostDto(req.body, getPostImagePath(req));
 
       if (!data) {
         res.status(400).json({
@@ -492,7 +506,10 @@ export class PostController {
     }
   }
 
-  private getCreatePostDto(body: Request["body"]): CreatePostDto | undefined {
+  private getCreatePostDto(
+    body: Request["body"],
+    uploadedImagePath: string,
+  ): CreatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
     }
@@ -501,12 +518,15 @@ export class PostController {
       communityId: Number(body.communityId ?? body.community_id),
       title: this.getRequiredString(body.title),
       content: this.getRequiredString(body.content),
-      mediaUrl: this.getOptionalString(body.mediaUrl ?? body.media_url),
+      mediaUrl: this.getUploadedOrTypedMediaUrl(body, uploadedImagePath),
       tags: this.getStringArray(body.tags),
     };
   }
 
-  private getUpdatePostDto(body: Request["body"]): UpdatePostDto | undefined {
+  private getUpdatePostDto(
+    body: Request["body"],
+    uploadedImagePath: string,
+  ): UpdatePostDto | undefined {
     if (!this.isObject(body)) {
       return undefined;
     }
@@ -514,9 +534,20 @@ export class PostController {
     return {
       title: this.getRequiredString(body.title),
       content: this.getRequiredString(body.content),
-      mediaUrl: this.getOptionalString(body.mediaUrl ?? body.media_url),
+      mediaUrl: this.getUploadedOrTypedMediaUrl(body, uploadedImagePath),
       tags: this.getStringArray(body.tags),
     };
+  }
+
+  private getUploadedOrTypedMediaUrl(
+    body: RequestBodyRecord,
+    uploadedImagePath: string,
+  ): string {
+    if (uploadedImagePath) {
+      return uploadedImagePath;
+    }
+
+    return this.getOptionalString(body.mediaUrl ?? body.media_url);
   }
 
   private getPostsQueryDto(query: Request["query"]): GetCommunityPostsQueryDto {
@@ -571,6 +602,11 @@ export class PostController {
   }
 
   private getStringArray(value: RequestBodyValue): string[] {
+    if (typeof value === "string") {
+      const trimmedValue = value.trim();
+      return trimmedValue ? [trimmedValue] : [];
+    }
+
     if (!Array.isArray(value)) {
       return [];
     }

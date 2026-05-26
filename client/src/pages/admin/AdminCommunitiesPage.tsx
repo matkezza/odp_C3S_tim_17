@@ -11,6 +11,7 @@ import {
 } from "../../components/ui/UI";
 import { communityApi } from "../../api_services/communities/CommunityAPIServices";
 import type { CommunityDto } from "../../models/community/CommunityTypes";
+import { getAssetUrl } from "../../helpers/assets";
 
 export default function AdminCommunitiesPage() {
   const [communities, setCommunities] = useState<CommunityDto[]>([]);
@@ -132,6 +133,7 @@ export default function AdminCommunitiesPage() {
           <tbody>
             {communities.map((community) => {
               const isDeleting = deletingCommunityId === community.id;
+              const avatarUrl = getAssetUrl(community.avatarPicture);
 
               return (
                 <tr
@@ -143,7 +145,25 @@ export default function AdminCommunitiesPage() {
                   </td>
 
                   <td className="px-5 py-3.5 text-sm text-white/80">
-                    {community.name}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={community.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-sm font-semibold text-white/40">
+                            {community.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+
+                      <span className="font-medium text-white/80">
+                        {community.name}
+                      </span>
+                    </div>
                   </td>
 
                   <td className="px-5 py-3.5">
