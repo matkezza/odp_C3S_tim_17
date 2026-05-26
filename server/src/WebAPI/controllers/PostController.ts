@@ -122,7 +122,6 @@ export class PostController {
         success: false,
         message: "Unauthorized",
       });
-
       return;
     }
 
@@ -147,15 +146,7 @@ export class PostController {
     const postId = Number(req.params.id);
     const tagId = Number(req.body?.tagId);
 
-    if (!currentUserId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-      return;
-    }
-
-    if (!req.user) {
+    if (!currentUserId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -189,15 +180,7 @@ export class PostController {
     const postId = Number(req.params.id);
     const tagId = Number(req.params.tagId);
 
-    if (!currentUserId) {
-      res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-      });
-      return;
-    }
-
-    if (!req.user) {
+    if (!currentUserId || !req.user) {
       res.status(401).json({
         success: false,
         message: "Unauthorized",
@@ -266,7 +249,7 @@ export class PostController {
           postId: result.value,
         },
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to create post",
@@ -297,7 +280,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load feed posts",
@@ -337,7 +320,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load community posts",
@@ -374,7 +357,7 @@ export class PostController {
         success: true,
         data: result.value,
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to load post details",
@@ -429,7 +412,7 @@ export class PostController {
         success: true,
         message: "Post updated successfully",
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to update post",
@@ -474,7 +457,7 @@ export class PostController {
         data: result.value,
         message: "Post deleted successfully",
       });
-    } catch (error) {
+    } catch {
       res.status(500).json({
         success: false,
         message: "Failed to delete post",
@@ -603,8 +586,10 @@ export class PostController {
 
   private getStringArray(value: RequestBodyValue): string[] {
     if (typeof value === "string") {
-      const trimmedValue = value.trim();
-      return trimmedValue ? [trimmedValue] : [];
+      return value
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
     }
 
     if (!Array.isArray(value)) {

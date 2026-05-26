@@ -2,11 +2,17 @@ import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
 import type { PostDetailsDto, PostDto } from "../../models/posts/PostTypes";
 
-const BASE = import.meta.env.VITE_API_URL + "/posts";
+const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const BASE = `${API_URL}/posts`;
 
-const authHeader = () => {
+const authHeader = (): Record<string, string> => {
   const token = readItem("authToken");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+
+  if (!token) {
+    return {};
+  }
+
+  return { Authorization: `Bearer ${token}` };
 };
 
 export interface PostFormData {
@@ -15,10 +21,12 @@ export interface PostFormData {
   content: string;
   mediaUrl: string;
   tags: string[];
-  postImage?: File;
+  imageFile?: File;
 }
 
-function buildPostFormData(data: PostFormData | Omit<PostFormData, "communityId">) {
+type PostUpdateFormData = Omit<PostFormData, "communityId">;
+
+function buildPostFormData(data: PostFormData | PostUpdateFormData): FormData {
   const formData = new FormData();
 
   if ("communityId" in data) {
@@ -33,8 +41,8 @@ function buildPostFormData(data: PostFormData | Omit<PostFormData, "communityId"
     formData.append("tags", tag);
   });
 
-  if (data.postImage) {
-    formData.append("_postImage", data.postImage);
+  if (data.imageFile instanceof File) {
+    formData.append("_postImage", data.imageFile);
   }
 
   return formData;
@@ -55,7 +63,7 @@ export const postApi = {
     return response.data;
   },
 
-  async update(id: number, data: Omit<PostFormData, "communityId">) {
+  async update(id: number, data: PostUpdateFormData) {
     const response = await axios.put<{
       success: boolean;
       message?: string;

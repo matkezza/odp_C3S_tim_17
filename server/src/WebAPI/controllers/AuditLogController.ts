@@ -1,9 +1,9 @@
 import { Request, Response, Router } from "express";
-import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
-import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { AuditLogFiltersDto } from "../../Domain/DTOs/audit/AuditLogFiltersDto";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { IAuditLogService } from "../../Domain/services/audit/IAuditLogService";
-import { AuditLogFiltersDto } from "../../Domain/DTOs/audit/AuditLogFiltersDto";
+import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 
 export class AuditLogController {
   private readonly router = Router();
@@ -32,39 +32,53 @@ export class AuditLogController {
     }
 
     const trimmed = value.trim();
-    return trimmed !== "" ? trimmed : undefined;
+
+    if (trimmed.length === 0) {
+      return undefined;
+    }
+
+    return trimmed;
   }
 
-  private buildDateToFilter(value: string): string {
-    return value.length === 10 ? `${value} 23:59:59` : value;
+  private isDateFilter(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
   }
 
   private buildFilters(req: Request): AuditLogFiltersDto {
     const filters: AuditLogFiltersDto = {};
 
     const action = this.getQueryString(req, "action");
+
     if (action) {
       filters.action = action;
     }
 
     const userId = this.getQueryString(req, "userId");
-    if (userId && !Number.isNaN(Number(userId))) {
-      filters.userId = Number(userId);
+
+    if (userId) {
+      const parsedUserId = Number(userId);
+
+      if (Number.isInteger(parsedUserId) && parsedUserId > 0) {
+        filters.userId = parsedUserId;
+      }
     }
 
     const entityType = this.getQueryString(req, "entityType");
+
     if (entityType) {
       filters.entityType = entityType;
     }
 
     const dateFrom = this.getQueryString(req, "dateFrom");
-    if (dateFrom) {
+
+    if (dateFrom && this.isDateFilter(dateFrom)) {
       filters.dateFrom = dateFrom;
     }
 
     const dateTo = this.getQueryString(req, "dateTo");
-    if (dateTo) {
-      filters.dateTo = this.buildDateToFilter(dateTo);
+
+    if (dateTo && this.isDateFilter(dateTo)) {
+      filters.dateTo = dateTo;
     }
 
     return filters;

@@ -88,12 +88,12 @@ export class AuditLogRepository implements IAuditLogRepository {
     }
 
     if (filters.dateFrom) {
-      conditions.push("al.created_at >= ?");
+      conditions.push("DATE(al.created_at) >= ?");
       params.push(filters.dateFrom);
     }
 
     if (filters.dateTo) {
-      conditions.push("al.created_at <= ?");
+      conditions.push("DATE(al.created_at) <= ?");
       params.push(filters.dateTo);
     }
 

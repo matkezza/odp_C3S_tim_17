@@ -1,14 +1,24 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "";
-const SERVER_URL = API_URL.replace(/\/api\/v1\/?$/, "");
+const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const BACKEND_ASSET_BASE = API_URL.replace(/\/api(?:\/v\d+)?$/i, "");
 
-export function getAssetUrl(pathOrUrl: string | undefined): string {
-  if (!pathOrUrl) {
+export function resolveAssetUrl(value: string | undefined): string {
+  const cleanValue = value?.trim() || "";
+
+  if (!cleanValue) {
     return "";
   }
 
-  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
-    return pathOrUrl;
+  if (cleanValue.startsWith("http://") || cleanValue.startsWith("https://")) {
+    return cleanValue;
   }
 
-  return `${SERVER_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+  if (cleanValue.startsWith("/uploads/")) {
+    return BACKEND_ASSET_BASE ? `${BACKEND_ASSET_BASE}${cleanValue}` : cleanValue;
+  }
+
+  return cleanValue;
+}
+
+export function getAssetUrl(value: string | undefined): string {
+  return resolveAssetUrl(value);
 }

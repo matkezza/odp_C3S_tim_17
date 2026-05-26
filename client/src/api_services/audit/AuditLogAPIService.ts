@@ -5,22 +5,49 @@ import type {
   AuditLogResponse,
 } from "../../models/audit/AuditLogTypes";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "";
-const BASE = `${API_URL.replace(/\/$/, "")}/audits/logs`;
+const API_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const BASE = `${API_URL}/audits/logs`;
 
 const authHeader = (): Record<string, string> => {
   const token = readItem("authToken");
-  return token ? { Authorization: `Bearer ${token}` } : {};
+
+  if (!token) {
+    return {};
+  }
+
+  return { Authorization: `Bearer ${token}` };
 };
 
 function cleanFilters(filters: AuditLogFilters): AuditLogFilters {
-  return {
-    action: filters.action?.trim() || undefined,
-    userId: filters.userId?.trim() || undefined,
-    entityType: filters.entityType?.trim() || undefined,
-    dateFrom: filters.dateFrom?.trim() || undefined,
-    dateTo: filters.dateTo?.trim() || undefined,
-  };
+  const cleaned: AuditLogFilters = {};
+
+  const action = filters.action?.trim();
+  const userId = filters.userId?.trim();
+  const entityType = filters.entityType?.trim();
+  const dateFrom = filters.dateFrom?.trim();
+  const dateTo = filters.dateTo?.trim();
+
+  if (action) {
+    cleaned.action = action;
+  }
+
+  if (userId) {
+    cleaned.userId = userId;
+  }
+
+  if (entityType) {
+    cleaned.entityType = entityType;
+  }
+
+  if (dateFrom) {
+    cleaned.dateFrom = dateFrom;
+  }
+
+  if (dateTo) {
+    cleaned.dateTo = dateTo;
+  }
+
+  return cleaned;
 }
 
 export const auditLogApi = {

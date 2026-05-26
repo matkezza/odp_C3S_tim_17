@@ -4,11 +4,11 @@ import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
+import { resolveAssetUrl } from "../../helpers/assets";
 import type {
   PostCommentDto,
   PostDetailsDto,
 } from "../../models/posts/PostTypes";
-import { getAssetUrl } from "../../helpers/assets";
 
 type CommentSort =
   | "newest"
@@ -132,6 +132,7 @@ function CommentCard({
     }
 
     setBusy(true);
+
     try {
       await onReply(comment.id, trimmed);
       setReplyText("");
@@ -149,6 +150,7 @@ function CommentCard({
     }
 
     setBusy(true);
+
     try {
       await onEdit(comment.id, trimmed);
       setEditOpen(false);
@@ -159,6 +161,7 @@ function CommentCard({
 
   const runAction = async (action: () => Promise<void>) => {
     setBusy(true);
+
     try {
       await action();
     } finally {
@@ -173,6 +176,7 @@ function CommentCard({
           <p className="text-sm font-semibold text-white">
             @{comment.authorUsername}
           </p>
+
           <p className="mt-1 text-xs text-white/35">
             {new Date(comment.createdAt).toLocaleString()}
           </p>
@@ -202,6 +206,7 @@ function CommentCard({
             >
               Save
             </button>
+
             <button
               type="button"
               onClick={() => {
@@ -302,6 +307,7 @@ function CommentCard({
             placeholder={`Reply to @${comment.authorUsername}`}
             className="min-h-20 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none placeholder:text-white/25"
           />
+
           <button
             type="button"
             onClick={submitReply}
@@ -400,6 +406,7 @@ export default function PostDetailsPage() {
       setPost(response.data);
 
       const commentsResponse = await commentApi.getByPost(postId);
+
       if (commentsResponse.success && commentsResponse.data) {
         setPost({
           ...response.data,
@@ -594,6 +601,7 @@ export default function PostDetailsPage() {
 
     try {
       setError("");
+
       const response = comment.isProblematic
         ? await commentApi.unmarkProblematic(comment.id)
         : await commentApi.markProblematic(comment.id);
@@ -639,6 +647,7 @@ export default function PostDetailsPage() {
 
     try {
       setError("");
+
       const response = comment.isLiked
         ? await commentApi.unlike(comment.id)
         : await commentApi.like(comment.id);
@@ -810,7 +819,7 @@ export default function PostDetailsPage() {
   }
 
   const visibleTags = post.tags ?? [];
-  const postMediaUrl = getAssetUrl(post.mediaUrl);
+  const postMediaUrl = resolveAssetUrl(post.mediaUrl);
   const tagsForSelect = availableTags.filter(
     (tag) => !visibleTags.some((postTag) => postTag.id === tag.id),
   );
@@ -912,6 +921,7 @@ export default function PostDetailsPage() {
                       ? "No available tags"
                       : "Select tag"}
                   </option>
+
                   {tagsForSelect.map((tag) => (
                     <option key={tag.id} value={tag.id}>
                       #{tag.name}
@@ -1007,6 +1017,7 @@ export default function PostDetailsPage() {
             <p className="text-sm text-white/45">
               Guests can read comments, but must sign in to comment or reply.
             </p>
+
             <Link
               to="/login"
               className="mt-3 inline-flex rounded-xl bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-white/90"
