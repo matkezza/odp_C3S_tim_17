@@ -46,11 +46,11 @@ export class AuditLogController {
         filters.entityType = req.query.entityType.trim();
       }
 
-      if (typeof req.query.dateFrom === "string" && req.query.dateFrom.trim()) {
+      if (this.isDateFilter(req.query.dateFrom)) {
         filters.dateFrom = req.query.dateFrom.trim();
       }
 
-      if (typeof req.query.dateTo === "string" && req.query.dateTo.trim()) {
+      if (this.isDateFilter(req.query.dateTo)) {
         filters.dateTo = req.query.dateTo.trim();
       }
 
@@ -66,6 +66,10 @@ export class AuditLogController {
         message: "Failed to load audit logs",
       });
     }
+  }
+
+  private isDateFilter(value: Request["query"][string]): value is string {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
   }
 
   public getRouter(): Router {

@@ -4,6 +4,7 @@ import { postApi } from "../../api_services/post/PostAPIService";
 import { commentApi } from "../../api_services/comment/CommentAPIService";
 import { tagApi, type TagDto } from "../../api_services/tags/TagAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
+import { resolveAssetUrl } from "../../helpers/assets";
 import type {
   PostCommentDto,
   PostDetailsDto,
@@ -856,7 +857,7 @@ export default function PostDetailsPage() {
 
         {post.mediaUrl && (
           <img
-            src={post.mediaUrl}
+            src={resolveAssetUrl(post.mediaUrl)}
             alt={post.title}
             className="mt-6 max-h-105 w-full rounded-2xl object-cover"
           />

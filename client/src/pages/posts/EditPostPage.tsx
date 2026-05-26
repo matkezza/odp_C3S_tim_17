@@ -53,6 +53,7 @@ export default function EditPostPage() {
       content: data.content,
       mediaUrl: data.mediaUrl,
       tags: data.tags,
+      imageFile: data.imageFile,
     };
 
     const res = await postApi.update(postId, editData);

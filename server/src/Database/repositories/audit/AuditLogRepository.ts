@@ -36,7 +36,7 @@ export class AuditLogRepository implements IAuditLogRepository {
   }
 
   public async findAll(filters: AuditLogFiltersDto): Promise<AuditLogDto[]> {
-    const db = await this.db.getReadConnection();
+    const db = await this.db.getWriteConnection();
 
     if (!db) {
       return [];
@@ -61,12 +61,12 @@ export class AuditLogRepository implements IAuditLogRepository {
     }
 
     if (filters.dateFrom) {
-      conditions.push("al.created_at >= ?");
+      conditions.push("DATE(al.created_at) >= ?");
       params.push(filters.dateFrom);
     }
 
     if (filters.dateTo) {
-      conditions.push("al.created_at <= ?");
+      conditions.push("DATE(al.created_at) <= ?");
       params.push(filters.dateTo);
     }
 
