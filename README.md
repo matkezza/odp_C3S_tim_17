@@ -1,87 +1,60 @@
-# Project Template
+# PulseNet
 
-Full-stack TypeScript template with:
-- **Client**: React 19 + Vite + TailwindCSS v4 + React Router v7
-- **Server**: Node.js + Express 5 + TypeScript
-- **Database**: MySQL 8 with Master + 2 Slave replication via Docker
-- **Auth**: JWT-based authentication with role-based access control
+A full-stack social networking platform developed as a university team project at FTN Novi Sad. It combines community-based discussions with moderation, role-based access and a replicated database architecture.
+
+## Features
+
+- Registration, login and JWT authorization
+- Communities, membership and moderator roles
+- Posts, comments, tags and user profiles
+- Administration and audit logs
+- MySQL replication, health monitoring and failover logic
 
 ## Stack
 
-| Layer      | Technology                              |
-|------------|-----------------------------------------|
-| Frontend   | React, Vite, TailwindCSS, Axios         |
-| Backend    | Node.js, Express, TypeScript            |
-| Auth       | JWT (jsonwebtoken), bcryptjs            |
-| Database   | MySQL 8, mysql2, Master-Slave replication |
-| DevOps     | Docker, docker-compose                  |
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, Axios |
+| Backend | Node.js, Express, TypeScript |
+| Auth | JWT, bcrypt |
+| Data | MySQL, mysql2 |
+| Infrastructure | Docker Compose |
 
-## Project Structure
+## Architecture
 
-```
-project/
-├── client/                  # React frontend (Vite)
-│   └── src/
-│       ├── api_services/    # Axios API service classes (Interface + Implementation)
-│       ├── components/      # Reusable UI components
-│       ├── contexts/        # React contexts (AuthContext)
-│       ├── helpers/         # Utility functions (localStorage wrapper)
-│       ├── hooks/           # Custom React hooks
-│       ├── models/          # Client-side DTOs / types
-│       ├── pages/           # Page components (admin/, user/, auth/, not_found/)
-│       └── types/           # TypeScript type definitions
-│
-├── server/                  # Express backend
-│   └── src/
-│       ├── Database/
-│       │   ├── connection/  # DbManager — Master/Slave pool with health checks
-│       │   └── repositories/ # Concrete repository implementations
-│       ├── Domain/          # Domain layer (no framework dependencies)
-│       │   ├── DTOs/        # Data Transfer Objects
-│       │   ├── constants/   # App-wide constants
-│       │   ├── enums/       # TypeScript enums
-│       │   ├── models/      # Domain entity classes
-│       │   ├── repositories/ # Repository interfaces (IXxxRepository)
-│       │   ├── services/    # Service interfaces (IXxxService)
-│       │   └── types/       # Shared types (JwtPayload, ValidationResult)
-│       ├── Middlewares/     # Express middlewares (auth, authorization)
-│       ├── Services/        # Service implementations
-│       └── WebAPI/
-│           ├── controllers/ # Express route controllers
-│           └── validators/  # Input validation functions
-│
-└── docker/                  # MySQL replication setup
-    ├── master/              # Master node config + init.sql
-    ├── slave1/              # Slave 1 config
-    ├── slave2/              # Slave 2 config
-    └── setup-replication.sh # Replication bootstrap script
+
+```mermaid
+flowchart LR
+    Client[React client] --> API[Express REST API]
+    API --> DB[Database connection pool]
+    DB --> Master[(MySQL master)]
+    DB --> Slave1[(Replica 1)]
+    DB --> Slave2[(Replica 2)]
+    Master --> Slave1
+    Master --> Slave2
 ```
 
-## Getting Started
+The backend separates controllers, services, domain interfaces and repositories. The database layer manages connections to the three nodes and monitors their state.
 
-### 1. Start the database
+## Local development
+
+Requires Node.js, npm and Docker Compose. From the repository root:
 
 ```bash
-docker-compose up -d
-```
-
-### 2. Set up replication
-
-```bash
+docker compose up -d
 docker cp docker/setup-replication.sh project_master:/setup.sh
 docker exec project_master sh /setup.sh
 ```
 
-### 3. Start the server
+Configure the database connection and authentication environment variables in a local untracked .env file. See server/src/Database/connection/DbConnectionPool.ts and docker-compose.yml for the database configuration. The repository does not include a tracked .env.example.
 
 ```bash
 cd server
-cp .env.example .env   # fill in your values
 npm install
 npm run dev
 ```
 
-### 4. Start the client
+In another terminal:
 
 ```bash
 cd client
@@ -89,12 +62,12 @@ npm install
 npm run dev
 ```
 
-## Customisation Checklist
+The API defaults to port 4000. Check the frontend API configuration if using another port.
 
-- [ ] Rename `project_db` → your database name (docker-compose.yml, setup-replication.sh, .env.example)
-- [ ] Replace `Entity` / `entities` with your domain model name throughout
-- [ ] Update `UserRole` enum if you need different roles
-- [ ] Update nav items in `Layout.tsx` to match your routes
-- [ ] Add your domain-specific routes in `App.tsx`
-- [ ] Update table schema in `setup-replication.sh`
-- [ ] Replace `AppName` in `Layout.tsx` with your app name
+## Structure
+
+- client/ — pages, UI components, authentication and API services
+- server/ — REST API, domain logic, repositories and middleware
+- docker/ — MySQL setup and replication
+
+This is my fork of the FTN team project and reflects the work of the team, not a solo implementation.
